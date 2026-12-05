@@ -1,3 +1,4 @@
+import { FieldsWidgetLabelWidthProvider } from '@/page-layout/widgets/fields/components/FieldsWidgetLabelWidthProvider';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { RecordFieldListComponentInstanceContext } from '@/object-record/record-field-list/states/contexts/RecordFieldListComponentInstanceContext';
 import { FieldDescriptionTooltipProvider } from '@/object-record/record-field/ui/components/FieldDescriptionTooltipProvider';
@@ -116,7 +117,9 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
 
   return (
     <FieldDescriptionTooltipProvider>
-      <StyledWidgetScrollContainer>
+      <FieldsWidgetLabelWidthProvider
+        isLabelWidthAutoFit={fieldsConfiguration.isLabelWidthAutoFit}
+      >
         <RecordFieldListComponentInstanceContext.Provider
           value={{
             instanceId,
@@ -169,7 +172,7 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
             flattenedFieldMetadataItems={flattenedFieldMetadataItems}
           />
         </RecordFieldListComponentInstanceContext.Provider>
-      </StyledWidgetScrollContainer>
+      </FieldsWidgetLabelWidthProvider>
     </FieldDescriptionTooltipProvider>
   );
 };

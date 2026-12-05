@@ -104,10 +104,14 @@ export class FieldsWidgetUpsertService {
 
     if (
       !isDefined(widget) ||
-      !isFlatPageLayoutWidgetConfigurationOfType(
+      (!isFlatPageLayoutWidgetConfigurationOfType(
         widget,
         WidgetConfigurationType.FIELDS,
-      )
+      ) &&
+        !isFlatPageLayoutWidgetConfigurationOfType(
+          widget,
+          WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
+        ))
     ) {
       throw new ViewFieldGroupException(
         t`Fields widget not found`,
@@ -176,6 +180,9 @@ export class FieldsWidgetUpsertService {
         applicationId: workspaceCustomFlatApplication.id,
         applicationUniversalIdentifier:
           workspaceCustomFlatApplication.universalIdentifier,
+        shouldIncludeLabelIdentifierField:
+          widget.configuration.configurationType ===
+          WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
         labelIdentifierFieldMetadataId,
         flatFieldMetadataMaps,
         flatViewMaps,
@@ -191,6 +198,9 @@ export class FieldsWidgetUpsertService {
         applicationId: workspaceCustomFlatApplication.id,
         applicationUniversalIdentifier:
           workspaceCustomFlatApplication.universalIdentifier,
+        shouldIncludeLabelIdentifierField:
+          widget.configuration.configurationType ===
+          WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
         labelIdentifierFieldMetadataId,
         flatFieldMetadataMaps,
         flatViewMaps,
@@ -219,6 +229,7 @@ export class FieldsWidgetUpsertService {
     workspaceId,
     applicationId,
     applicationUniversalIdentifier,
+    shouldIncludeLabelIdentifierField,
     labelIdentifierFieldMetadataId,
     flatFieldMetadataMaps,
     flatViewMaps,
@@ -232,6 +243,7 @@ export class FieldsWidgetUpsertService {
     applicationId: string;
     applicationUniversalIdentifier: string;
     labelIdentifierFieldMetadataId: string | null;
+    shouldIncludeLabelIdentifierField: boolean;
     flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
     flatViewMaps: FlatViewMaps;
     flatViewFieldGroupMaps: FlatViewFieldGroupMaps;
@@ -506,6 +518,7 @@ export class FieldsWidgetUpsertService {
         if (
           !isDefined(fieldMetadata) ||
           !isFieldMetadataEligibleForFieldsWidget({
+            shouldIncludeLabelIdentifierField,
             fieldName: fieldMetadata.name,
             fieldType: fieldMetadata.type,
             isLabelIdentifierField:
@@ -617,6 +630,7 @@ export class FieldsWidgetUpsertService {
     workspaceId,
     applicationId,
     applicationUniversalIdentifier,
+    shouldIncludeLabelIdentifierField,
     labelIdentifierFieldMetadataId,
     flatFieldMetadataMaps,
     flatViewMaps,
@@ -629,6 +643,7 @@ export class FieldsWidgetUpsertService {
     applicationId: string;
     applicationUniversalIdentifier: string;
     labelIdentifierFieldMetadataId: string | null;
+    shouldIncludeLabelIdentifierField: boolean;
     flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
     flatViewMaps: FlatViewMaps;
   }): Promise<void> {
@@ -780,6 +795,7 @@ export class FieldsWidgetUpsertService {
       if (
         !isDefined(fieldMetadata) ||
         !isFieldMetadataEligibleForFieldsWidget({
+          shouldIncludeLabelIdentifierField,
           fieldName: fieldMetadata.name,
           fieldType: fieldMetadata.type,
           isLabelIdentifierField:

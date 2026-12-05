@@ -1,3 +1,4 @@
+import { FieldsGroupFromRelationWidget } from '@/page-layout/widgets/fields-group-from-relation/components/FieldsGroupFromRelationWidget';
 import { type PageLayoutWidget } from '@/page-layout/types/PageLayoutWidget';
 import { CalendarWidget } from '@/page-layout/widgets/calendar/components/CalendarWidget';
 import { CallRecordingWidget } from '@/page-layout/widgets/call-recording/components/CallRecordingWidget';
@@ -38,6 +39,9 @@ export const WidgetContentRenderer = ({
 
     case WidgetType.FIELD:
       return <FieldWidget widget={widget} />;
+
+    case WidgetType.FIELDS_GROUP_FROM_RELATION:
+      return <FieldsGroupFromRelationWidget widget={widget} />;
 
     case WidgetType.FIELDS:
       return <FieldsWidget widget={widget} />;

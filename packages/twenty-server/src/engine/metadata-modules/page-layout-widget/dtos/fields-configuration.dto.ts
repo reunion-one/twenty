@@ -35,4 +35,9 @@ export class FieldsConfigurationDTO implements FieldsConfiguration {
   @IsOptional()
   @IsBoolean()
   shouldAllowUserToSeeHiddenFields?: boolean;
+
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  isLabelWidthAutoFit?: boolean;
 }

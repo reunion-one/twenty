@@ -13,12 +13,14 @@ type UseFieldsWidgetHiddenFieldsForDisplayParams = {
   widgetId: string;
   viewId: string | null;
   objectNameSingular: string;
+  shouldIncludeLabelIdentifierField?: boolean;
 };
 
 export const useFieldsWidgetHiddenFieldsForDisplay = ({
   widgetId,
   viewId,
   objectNameSingular,
+  shouldIncludeLabelIdentifierField = false,
 }: UseFieldsWidgetHiddenFieldsForDisplayParams) => {
   const isPageLayoutInEditMode = useIsPageLayoutInEditMode();
 
@@ -36,6 +38,7 @@ export const useFieldsWidgetHiddenFieldsForDisplay = ({
 
   const { hiddenFields: viewHiddenFields } = useFieldsWidgetHiddenFields({
     viewId,
+    shouldIncludeLabelIdentifierField,
     objectNameSingular,
   });
 

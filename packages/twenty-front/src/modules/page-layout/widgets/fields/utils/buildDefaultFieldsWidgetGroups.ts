@@ -8,10 +8,12 @@ import { v4 as uuidv4 } from 'uuid';
 
 export const buildDefaultFieldsWidgetGroups = ({
   fields,
+  shouldIncludeLabelIdentifierField = false,
   labelIdentifierFieldMetadataItemId,
   workspaceCustomApplicationId,
 }: {
   fields: FieldMetadataItem[];
+  shouldIncludeLabelIdentifierField?: boolean;
   labelIdentifierFieldMetadataItemId: string | undefined;
   workspaceCustomApplicationId?: string | null;
 }): FieldsWidgetGroup[] => {
@@ -19,17 +21,28 @@ export const buildDefaultFieldsWidgetGroups = ({
     (field) =>
       field.isActive &&
       isFieldMetadataEligibleForFieldsWidget({
+        shouldIncludeLabelIdentifierField,
         fieldName: field.name,
         fieldType: field.type,
         isLabelIdentifierField: field.id === labelIdentifierFieldMetadataItemId,
       }),
   );
 
-  const nonCustomFields = eligibleFields.filter(
-    (field) => !getIsMetadataItemCustom(field, workspaceCustomApplicationId),
+  const isTitleField = (field: FieldMetadataItem) =>
+    shouldIncludeLabelIdentifierField &&
+    field.id === labelIdentifierFieldMetadataItemId;
+  eligibleFields.sort(
+    (left, right) => Number(isTitleField(right)) - Number(isTitleField(left)),
   );
-  const customFields = eligibleFields.filter((field) =>
-    getIsMetadataItemCustom(field, workspaceCustomApplicationId),
+  const nonCustomFields = eligibleFields.filter(
+    (field) =>
+      isTitleField(field) ||
+      !getIsMetadataItemCustom(field, workspaceCustomApplicationId),
+  );
+  const customFields = eligibleFields.filter(
+    (field) =>
+      !isTitleField(field) &&
+      getIsMetadataItemCustom(field, workspaceCustomApplicationId),
   );
 
   const isFieldVisible = (fieldType: FieldMetadataType) =>
@@ -48,7 +61,7 @@ export const buildDefaultFieldsWidgetGroups = ({
       fields: nonCustomFields.map((field, index) => ({
         fieldMetadataItem: field,
         position: index,
-        isVisible: isFieldVisible(field.type),
+        isVisible: isTitleField(field) || isFieldVisible(field.type),
         globalIndex: globalIndex++,
       })),
     });
@@ -63,7 +76,7 @@ export const buildDefaultFieldsWidgetGroups = ({
       fields: customFields.map((field, index) => ({
         fieldMetadataItem: field,
         position: index,
-        isVisible: isFieldVisible(field.type),
+        isVisible: isTitleField(field) || isFieldVisible(field.type),
         globalIndex: globalIndex++,
       })),
     });

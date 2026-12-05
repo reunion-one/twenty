@@ -1,3 +1,4 @@
+import { FieldsGroupFromRelationWidgetSettings } from '@/page-layout/widgets/fields-group-from-relation/components/FieldsGroupFromRelationWidgetSettings';
 import { SidePanelCommandMenuItemDisplayPage } from '@/command-menu-item/display/components/SidePanelCommandMenuItemDisplayPage';
 import { SidePanelCommandMenuItemEditPage } from '@/command-menu-item/edit/components/SidePanelCommandMenuItemEditPage';
 import { SidePanelCoreAgentDataAccessPage } from '@/object-core/agents/components/SidePanelCoreAgentDataAccessPage';
@@ -99,6 +100,10 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
   [
     SidePanelPages.DashboardRecordTableSettings,
     <SidePanelDashboardRecordTableSettings />,
+  ],
+  [
+    SidePanelPages.FieldsGroupFromRelationSettings,
+    <FieldsGroupFromRelationWidgetSettings />,
   ],
   [
     SidePanelPages.RecordPageFieldsSettings,

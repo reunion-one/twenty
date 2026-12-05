@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { FieldsWidgetLabelWidthContext } from '@/page-layout/widgets/fields/contexts/FieldsWidgetLabelWidthContext';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { formatFieldMetadataItemAsColumnDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsColumnDefinition';
@@ -41,12 +43,13 @@ export const FieldsWidgetFieldItem = ({
   instanceId,
   onMouseEnter,
 }: FieldsWidgetFieldItemProps) => {
+  const labelWidth = useContext(FieldsWidgetLabelWidthContext);
   const fieldDefinition = formatFieldMetadataItemAsColumnDefinition({
     field: fieldMetadataItem,
     position: globalIndex,
     objectMetadataItem,
     showLabel: true,
-    labelWidth: 90,
+    labelWidth,
   });
 
   const isFieldRestricted = restrictedFieldNames.includes(

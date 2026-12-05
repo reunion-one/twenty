@@ -18,11 +18,13 @@ import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 type UseFieldsWidgetGroupsParams = {
   viewId: string | null;
   objectNameSingular: string;
+  shouldIncludeLabelIdentifierField?: boolean;
 };
 
 export const useFieldsWidgetGroups = ({
   viewId,
   objectNameSingular,
+  shouldIncludeLabelIdentifierField = false,
 }: UseFieldsWidgetGroupsParams) => {
   const { view } = useViewById(viewId);
   const { objectMetadataItem } = useObjectMetadataItem({
@@ -99,7 +101,10 @@ export const useFieldsWidgetGroups = ({
       return { groups: resultGroups, displayMode: 'grouped' };
     }
 
-    if (isDefined(view) && isNonEmptyArray(view.viewFields)) {
+    if (
+      isDefined(view) &&
+      (isNonEmptyArray(view.viewFields) || shouldIncludeLabelIdentifierField)
+    ) {
       let globalIndex = 0;
 
       const fields: FieldsWidgetGroupField[] = [...view.viewFields]
@@ -143,6 +148,7 @@ export const useFieldsWidgetGroups = ({
     return {
       groups: filterDraftGroupsForDisplay(
         buildDefaultFieldsWidgetGroups({
+          shouldIncludeLabelIdentifierField,
           fields: visibleFields,
           labelIdentifierFieldMetadataItemId:
             labelIdentifierFieldMetadataItem?.id,
@@ -158,6 +164,7 @@ export const useFieldsWidgetGroups = ({
     view,
     viewId,
     workspaceCustomApplicationId,
+    shouldIncludeLabelIdentifierField,
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     i18n.locale,
   ]);

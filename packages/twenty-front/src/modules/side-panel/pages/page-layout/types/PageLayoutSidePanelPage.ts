@@ -8,5 +8,6 @@ export type PageLayoutSidePanelPage =
   | SidePanelPages.DashboardIframeSettings
   | SidePanelPages.DashboardRecordTableSettings
   | SidePanelPages.RecordPageFieldsSettings
+  | SidePanelPages.FieldsGroupFromRelationSettings
   | SidePanelPages.RecordPageFieldSettings
   | SidePanelPages.PageLayoutRecordPageWidgetTypeSelect;

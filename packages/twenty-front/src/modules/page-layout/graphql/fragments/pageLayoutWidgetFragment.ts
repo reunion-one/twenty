@@ -195,6 +195,17 @@ export const PAGE_LAYOUT_WIDGET_FRAGMENT = gql`
         viewId
         newFieldDefaultVisibility
         shouldAllowUserToSeeHiddenFields
+        isLabelWidthAutoFit
+      }
+      ... on FieldsGroupFromRelationConfiguration {
+        relationFieldMetadataId
+        isReadOnly
+        configurationType
+        viewId
+        newFieldDefaultVisibility
+        shouldAllowUserToSeeHiddenFields
+        isLabelWidthAutoFit
+        nestedRelationFieldMetadataId
       }
       ... on FormFieldConfiguration {
         configurationType

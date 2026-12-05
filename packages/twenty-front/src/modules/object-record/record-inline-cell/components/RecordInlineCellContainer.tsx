@@ -112,7 +112,7 @@ export const RecordInlineCellContainer = () => {
               </StyledIconContainer>
             )}
             {showLabel && (
-              <StyledLabelContainer width={labelWidth}>
+              <StyledLabelContainer width={labelWidth} data-field-label>
                 <FieldDescriptionTooltip
                   label={label}
                   description={fieldDefinition?.metadata?.description}

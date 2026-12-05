@@ -4,10 +4,12 @@ export const isFieldMetadataEligibleForFieldsWidget = ({
   fieldName,
   fieldType,
   isLabelIdentifierField,
+  shouldIncludeLabelIdentifierField = false,
 }: {
   fieldName: string;
   fieldType: FieldMetadataType;
   isLabelIdentifierField: boolean;
+  shouldIncludeLabelIdentifierField?: boolean;
 }): boolean => {
   if (fieldName === 'deletedAt') {
     return false;
@@ -25,7 +27,7 @@ export const isFieldMetadataEligibleForFieldsWidget = ({
     return false;
   }
 
-  if (isLabelIdentifierField) {
+  if (isLabelIdentifierField && !shouldIncludeLabelIdentifierField) {
     return false;
   }
 

@@ -272,6 +272,54 @@ export const fromUniversalConfigurationToFlatPageLayoutWidgetConfiguration = ({
       return { ...rest, viewId, newFieldDefaultVisibility };
     }
 
+    case WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION: {
+      const {
+        viewUniversalIdentifier,
+        relationFieldMetadataUniversalIdentifier,
+        nestedRelationFieldMetadataUniversalIdentifier,
+        newFieldDefaultVisibility,
+        ...rest
+      } = universalConfiguration;
+
+      let viewId: string | null = null;
+
+      if (isDefined(viewUniversalIdentifier)) {
+        const flatView = findFlatEntityByUniversalIdentifier({
+          flatEntityMaps: flatViewMaps,
+          universalIdentifier: viewUniversalIdentifier,
+        });
+
+        if (!isDefined(flatView)) {
+          throw new FlatEntityMapsException(
+            `View not found for universal identifier: ${viewUniversalIdentifier}`,
+            FlatEntityMapsExceptionCode.ENTITY_NOT_FOUND,
+          );
+        }
+
+        viewId = flatView.id;
+      }
+
+      return {
+        ...rest,
+        viewId,
+        newFieldDefaultVisibility,
+        nestedRelationFieldMetadataId: isDefined(
+          nestedRelationFieldMetadataUniversalIdentifier,
+        )
+          ? resolveFieldMetadataIdOrThrow({
+              fieldMetadataUniversalIdentifier:
+                nestedRelationFieldMetadataUniversalIdentifier,
+              flatFieldMetadataMaps,
+            })
+          : nestedRelationFieldMetadataUniversalIdentifier,
+        relationFieldMetadataId: resolveFieldMetadataIdOrThrow({
+          fieldMetadataUniversalIdentifier:
+            relationFieldMetadataUniversalIdentifier,
+          flatFieldMetadataMaps,
+        }),
+      };
+    }
+
     case WidgetConfigurationType.RECORD_TABLE: {
       const { viewUniversalIdentifier, ...rest } = universalConfiguration;
 
