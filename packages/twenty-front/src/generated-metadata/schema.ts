@@ -2813,11 +2813,15 @@ export type Field = {
 
 export type FieldConfiguration = {
   __typename?: 'FieldConfiguration';
+  cardViewIds?: Maybe<Array<Scalars['String']['output']>>;
   configurationType: WidgetConfigurationType;
   fieldDisplayMode: FieldDisplayMode;
   fieldMetadataId: Scalars['String']['output'];
+  isLabelWidthAutoFit?: Maybe<Scalars['Boolean']['output']>;
   isUIEditable?: Maybe<Scalars['Boolean']['output']>;
   nestedRelationFieldMetadataId?: Maybe<Scalars['String']['output']>;
+  newFieldDefaultVisibility?: Maybe<Scalars['Boolean']['output']>;
+  shouldAllowUserToSeeHiddenFields?: Maybe<Scalars['Boolean']['output']>;
   viewId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -8667,6 +8671,7 @@ export type UpsertFieldsWidgetInput = {
   fields?: InputMaybe<Array<UpsertFieldsWidgetFieldInput>>;
   /** The groups (with nested fields) to upsert. Mutually exclusive with "fields". */
   groups?: InputMaybe<Array<UpsertFieldsWidgetGroupInput>>;
+  viewId?: InputMaybe<Scalars['UUID']['input']>;
   /** The id of the fields widget whose groups and fields to upsert */
   widgetId: Scalars['UUID']['input'];
 };

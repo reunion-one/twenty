@@ -1769,11 +1769,15 @@ export interface Field {
 }
 
 export interface FieldConfiguration {
+    cardViewIds?: Scalars['String'][]
     configurationType: WidgetConfigurationType
     fieldDisplayMode: FieldDisplayMode
     fieldMetadataId: Scalars['String']
+    isLabelWidthAutoFit?: Scalars['Boolean']
     isUIEditable?: Scalars['Boolean']
     nestedRelationFieldMetadataId?: Scalars['String']
+    newFieldDefaultVisibility?: Scalars['Boolean']
+    shouldAllowUserToSeeHiddenFields?: Scalars['Boolean']
     viewId?: Scalars['String']
     __typename: 'FieldConfiguration'
 }
@@ -6770,11 +6774,15 @@ export interface FieldGenqlSelection{
 }
 
 export interface FieldConfigurationGenqlSelection{
+    cardViewIds?: boolean | number
     configurationType?: boolean | number
     fieldDisplayMode?: boolean | number
     fieldMetadataId?: boolean | number
+    isLabelWidthAutoFit?: boolean | number
     isUIEditable?: boolean | number
     nestedRelationFieldMetadataId?: boolean | number
+    newFieldDefaultVisibility?: boolean | number
+    shouldAllowUserToSeeHiddenFields?: boolean | number
     viewId?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
@@ -9484,7 +9492,7 @@ export interface UpsertFieldsWidgetInput {
 /** The ungrouped fields to upsert. When provided, all existing groups are deleted and fields are detached from groups. Mutually exclusive with "groups". */
 fields?: (UpsertFieldsWidgetFieldInput[] | null),
 /** The groups (with nested fields) to upsert. Mutually exclusive with "fields". */
-groups?: (UpsertFieldsWidgetGroupInput[] | null),
+groups?: (UpsertFieldsWidgetGroupInput[] | null),viewId?: (Scalars['UUID'] | null),
 /** The id of the fields widget whose groups and fields to upsert */
 widgetId: Scalars['UUID']}
 

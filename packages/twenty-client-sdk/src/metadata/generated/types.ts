@@ -5601,6 +5601,9 @@ export default {
             ]
         },
         "FieldConfiguration": {
+            "cardViewIds": [
+                4
+            ],
             "configurationType": [
                 727
             ],
@@ -5610,11 +5613,20 @@ export default {
             "fieldMetadataId": [
                 4
             ],
+            "isLabelWidthAutoFit": [
+                1
+            ],
             "isUIEditable": [
                 1
             ],
             "nestedRelationFieldMetadataId": [
                 4
+            ],
+            "newFieldDefaultVisibility": [
+                1
+            ],
+            "shouldAllowUserToSeeHiddenFields": [
+                1
             ],
             "viewId": [
                 4
@@ -16330,6 +16342,9 @@ export default {
             ],
             "groups": [
                 660
+            ],
+            "viewId": [
+                584
             ],
             "widgetId": [
                 584

@@ -2673,11 +2673,15 @@ type Field {
 }
 
 type FieldConfiguration {
+  cardViewIds: [String!]
   configurationType: WidgetConfigurationType!
   fieldDisplayMode: FieldDisplayMode!
   fieldMetadataId: String!
+  isLabelWidthAutoFit: Boolean
   isUIEditable: Boolean
   nestedRelationFieldMetadataId: String
+  newFieldDefaultVisibility: Boolean
+  shouldAllowUserToSeeHiddenFields: Boolean
   viewId: String
 }
 
@@ -6199,6 +6203,7 @@ input UpsertFieldsWidgetInput {
   The groups (with nested fields) to upsert. Mutually exclusive with "fields".
   """
   groups: [UpsertFieldsWidgetGroupInput!]
+  viewId: UUID
 
   """The id of the fields widget whose groups and fields to upsert"""
   widgetId: UUID!
