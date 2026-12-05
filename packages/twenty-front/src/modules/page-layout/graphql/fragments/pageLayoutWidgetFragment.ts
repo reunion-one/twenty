@@ -184,6 +184,10 @@ export const PAGE_LAYOUT_WIDGET_FRAGMENT = gql`
         fieldDisplayMode
         fieldMetadataId
         viewId
+        cardViewIds
+        shouldAllowUserToSeeHiddenFields
+        isLabelWidthAutoFit
+        newFieldDefaultVisibility
         nestedRelationFieldMetadataId
         isUIEditable
       }

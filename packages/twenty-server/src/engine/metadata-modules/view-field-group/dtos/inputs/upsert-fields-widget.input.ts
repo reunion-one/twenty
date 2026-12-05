@@ -23,6 +23,11 @@ export class UpsertFieldsWidgetInput {
   widgetId: string;
 
   @IsOptional()
+  @IsUUID()
+  @Field(() => UUIDScalarType, { nullable: true })
+  viewId?: string;
+
+  @IsOptional()
   @ValidateNested({ each: true })
   @Type(() => UpsertFieldsWidgetGroupInput)
   @Field(() => [UpsertFieldsWidgetGroupInput], {

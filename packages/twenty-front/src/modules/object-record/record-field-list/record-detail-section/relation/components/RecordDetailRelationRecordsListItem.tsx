@@ -4,7 +4,7 @@ import { RecordChip } from '@/object-record/components/RecordChip';
 import { useDeleteOneRecord } from '@/object-record/hooks/useDeleteOneRecord';
 import { useObjectPermissionsForObject } from '@/object-record/hooks/useObjectPermissionsForObject';
 import { useUpdateOneRecord } from '@/object-record/hooks/useUpdateOneRecord';
-import { RecordFieldList } from '@/object-record/record-field-list/components/RecordFieldList';
+import { FieldWidgetCardExpandedFields } from '@/page-layout/widgets/field/card-fields/FieldWidgetCardExpandedFields';
 import { useRecordFieldsScopeContextOrThrow } from '@/object-record/record-field-list/contexts/RecordFieldsScopeContext';
 import { RecordDetailRecordsListItemContainer } from '@/object-record/record-field-list/record-detail-section/components/RecordDetailRecordsListItemContainer';
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
@@ -262,7 +262,7 @@ export const RecordDetailRelationRecordsListItem = ({
       </RecordDetailRecordsListItemContainer>
       <Collapsible.Root open={isExpanded}>
         <Collapsible.Panel containAnimation={false}>
-          <RecordFieldList
+          <FieldWidgetCardExpandedFields
             instanceId={`${scopeInstanceId}-relation-${relationRecord.id}`}
             objectNameSingular={relationObjectMetadataNameSingular}
             objectRecordId={relationRecord.id}

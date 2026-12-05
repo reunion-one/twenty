@@ -12,6 +12,7 @@ import { type MetadataFlatEntityMaps } from 'src/engine/metadata-modules/flat-en
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { type FlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget.type';
 import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
+import { fromCardViewUniversalIdentifiersToIds } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/action-handlers/page-layout-widget/services/utils/from-card-view-universal-identifiers-to-ids.util';
 
 const resolveFieldMetadataIdOrThrow = ({
   fieldMetadataUniversalIdentifier,
@@ -394,6 +395,7 @@ export const fromUniversalConfigurationToFlatPageLayoutWidgetConfiguration = ({
       const {
         fieldMetadataId: fieldMetadataUniversalIdentifier,
         viewId: viewUniversalIdentifier,
+        cardViewIds: cardViewUniversalIdentifiers,
         nestedRelationFieldMetadataId:
           nestedRelationFieldMetadataUniversalIdentifier,
         ...rest
@@ -426,6 +428,10 @@ export const fromUniversalConfigurationToFlatPageLayoutWidgetConfiguration = ({
         ...rest,
         fieldMetadataId,
         viewId: flatView?.id,
+        cardViewIds: fromCardViewUniversalIdentifiersToIds({
+          cardViewUniversalIdentifiers,
+          flatViewMaps,
+        }),
         ...(isDefined(nestedRelationFieldMetadataId)
           ? { nestedRelationFieldMetadataId }
           : {}),

@@ -102,6 +102,10 @@ export type FieldConfiguration = {
   fieldMetadataId: string;
   fieldDisplayMode: 'CARD' | 'EDITOR' | 'FIELD' | 'VIEW' | 'TABLE';
   viewId?: string;
+  cardViewIds?: string[] | null;
+  shouldAllowUserToSeeHiddenFields?: boolean;
+  isLabelWidthAutoFit?: boolean;
+  newFieldDefaultVisibility?: boolean | null;
   // One-to-many relation field on the target object, for records two hops away (e.g. Company -> People -> Owned opportunities).
   nestedRelationFieldMetadataId?: string | null;
   isUIEditable?: boolean;

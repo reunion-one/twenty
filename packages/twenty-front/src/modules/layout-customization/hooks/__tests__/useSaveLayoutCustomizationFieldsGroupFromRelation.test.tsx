@@ -49,6 +49,14 @@ jest.mock('@/page-layout/hooks/useCreatePendingFieldsWidgetViews', () => ({
     createPendingFieldsWidgetViews: mockCreateFieldsViews,
   }),
 }));
+jest.mock(
+  '@/page-layout/widgets/field/card-fields/useCreatePendingCardFieldsViews',
+  () => ({
+    useCreatePendingCardFieldsViews: () => ({
+      createPendingCardFieldsViews: jest.fn(),
+    }),
+  }),
+);
 jest.mock('@/page-layout/hooks/useCreatePendingRecordTableWidgetViews', () => ({
   useCreatePendingRecordTableWidgetViews: () => ({
     createPendingRecordTableWidgetViews: mockCreateTableViews,

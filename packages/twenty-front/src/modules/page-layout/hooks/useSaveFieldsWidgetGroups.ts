@@ -4,6 +4,8 @@ import { fieldsWidgetEditorModeDraftComponentState } from '@/page-layout/states/
 import { fieldsWidgetEditorModePersistedComponentState } from '@/page-layout/states/fieldsWidgetEditorModePersistedComponentState';
 import { fieldsWidgetGroupsDraftComponentState } from '@/page-layout/states/fieldsWidgetGroupsDraftComponentState';
 import { fieldsWidgetGroupsPersistedComponentState } from '@/page-layout/states/fieldsWidgetGroupsPersistedComponentState';
+import { pageLayoutDraftComponentState } from '@/page-layout/states/pageLayoutDraftComponentState';
+import { resolveFieldsWidgetDraftTarget } from '@/page-layout/widgets/field/card-fields/resolveFieldsWidgetDraftTarget';
 import { fieldsWidgetUngroupedFieldsDraftComponentState } from '@/page-layout/states/fieldsWidgetUngroupedFieldsDraftComponentState';
 import { fieldsWidgetUngroupedFieldsPersistedComponentState } from '@/page-layout/states/fieldsWidgetUngroupedFieldsPersistedComponentState';
 import { useMutation } from '@apollo/client/react';
@@ -59,6 +61,18 @@ export const useSaveFieldsWidgetGroups = () => {
       ]);
 
       for (const widgetId of widgetIds) {
+        const target = resolveFieldsWidgetDraftTarget(
+          widgetId,
+          store.get(
+            pageLayoutDraftComponentState.atomFamily({
+              instanceId: pageLayoutId,
+            }),
+          ),
+        );
+        if (!isDefined(target)) {
+          continue;
+        }
+
         const editorMode = allEditorModes[widgetId] ?? 'ungrouped';
 
         if (editorMode === 'grouped') {
@@ -67,7 +81,7 @@ export const useSaveFieldsWidgetGroups = () => {
           await upsertFieldsWidgetMutation({
             variables: {
               input: {
-                widgetId,
+                ...target,
                 groups: draftGroups.map((group) => ({
                   id: group.id,
                   name: group.name,
@@ -92,7 +106,7 @@ export const useSaveFieldsWidgetGroups = () => {
           await upsertFieldsWidgetMutation({
             variables: {
               input: {
-                widgetId,
+                ...target,
                 fields: ungroupedFields.map((field) => ({
                   ...(isDefined(field.viewFieldId)
                     ? { viewFieldId: field.viewFieldId }

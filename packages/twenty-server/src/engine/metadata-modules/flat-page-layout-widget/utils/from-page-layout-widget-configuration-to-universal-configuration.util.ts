@@ -9,6 +9,7 @@ import {
   FlatEntityMapsExceptionCode,
 } from 'src/engine/metadata-modules/flat-entity/exceptions/flat-entity-maps.exception';
 import { type FlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget.type';
+import { fromCardViewIdsToUniversalIdentifiers } from 'src/engine/metadata-modules/flat-page-layout-widget/utils/from-card-view-ids-to-universal-identifiers.util';
 import { type PageLayoutWidgetEntity } from 'src/engine/metadata-modules/page-layout-widget/entities/page-layout-widget.entity';
 import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
 
@@ -409,6 +410,10 @@ export const fromPageLayoutWidgetConfigurationToUniversalConfiguration = ({
         fieldDisplayMode,
         configurationType,
         viewId,
+        cardViewIds,
+        shouldAllowUserToSeeHiddenFields,
+        isLabelWidthAutoFit,
+        newFieldDefaultVisibility,
         nestedRelationFieldMetadataId,
         isUIEditable,
       } = configuration;
@@ -452,6 +457,14 @@ export const fromPageLayoutWidgetConfigurationToUniversalConfiguration = ({
         fieldMetadataId: fieldMetadataUniversalIdentifier ?? fieldMetadataId,
         fieldDisplayMode,
         viewId: viewUniversalIdentifier,
+        cardViewIds: fromCardViewIdsToUniversalIdentifiers({
+          cardViewIds,
+          viewUniversalIdentifierById,
+          shouldThrowOnMissingIdentifier,
+        }),
+        shouldAllowUserToSeeHiddenFields,
+        isLabelWidthAutoFit,
+        newFieldDefaultVisibility,
         ...(isDefined(nestedRelationFieldMetadataUniversalIdentifier)
           ? {
               nestedRelationFieldMetadataId:

@@ -43,6 +43,8 @@ import {
   IconPencil,
 } from 'twenty-ui/icon';
 import { FieldDisplayMode, ViewType } from '~/generated-metadata/graphql';
+import { CardFieldsSwitches } from '@/page-layout/widgets/field/card-fields/CardFieldsSwitches';
+import { useCardFieldsSettings } from '@/page-layout/widgets/field/card-fields/useCardFieldsSettings';
 
 const StyledContainer = styled.div`
   display: flex;
@@ -87,6 +89,11 @@ export const SidePanelRecordPageFieldSettings = () => {
     useFieldMetadataItemById(currentFieldMetadataId ?? '');
 
   const { objectMetadataItems } = useObjectMetadataItems();
+  const {
+    targetObjects: cardTargetObjects,
+    openCardFields,
+    totalVisibleFieldCount: cardVisibleFieldCount,
+  } = useCardFieldsSettings(pageLayoutId);
 
   const { recordTableWidgetViewFieldItems } =
     useRecordTableWidgetViewFieldItems({
@@ -141,6 +148,9 @@ export const SidePanelRecordPageFieldSettings = () => {
   }
 
   const isTableDisplayMode = currentDisplayMode === FieldDisplayMode.TABLE;
+  const showCardFields =
+    currentDisplayMode === FieldDisplayMode.CARD &&
+    cardTargetObjects.length > 0;
 
   const showViewLayoutRows =
     isTableDisplayMode &&
@@ -163,6 +173,11 @@ export const SidePanelRecordPageFieldSettings = () => {
   ).length;
 
   const handleNavigateToFields = () => {
+    if (showCardFields) {
+      openCardFields();
+      return;
+    }
+
     navigateToSidePanelSubPage(
       SidePanelSubPages.PageLayoutFieldRelationTableFields,
     );
@@ -203,7 +218,14 @@ export const SidePanelRecordPageFieldSettings = () => {
           isLayoutRowHidden: true,
         })
       : []),
-    ...(isTableDisplayMode ? ['fields'] : []),
+    ...(isTableDisplayMode || showCardFields ? ['fields'] : []),
+    ...(showCardFields
+      ? [
+          'display-more-fields-button',
+          'fit-labels-to-content',
+          'new-field-default-visibility',
+        ]
+      : []),
     ...(showViewLayoutRows ? ['record-table-filter', 'record-table-sort'] : []),
     ...(isTableDisplayMode && isWidgetContentEditingSupported
       ? ['field-allow-editing']
@@ -277,7 +299,7 @@ export const SidePanelRecordPageFieldSettings = () => {
                   isLayoutRowHidden
                 />
               )}
-            {isTableDisplayMode && (
+            {(isTableDisplayMode || showCardFields) && (
               <SelectableListItem
                 itemId="fields"
                 onEnter={handleNavigateToFields}
@@ -288,10 +310,17 @@ export const SidePanelRecordPageFieldSettings = () => {
                   Icon={IconListDetails}
                   hasSubMenu
                   onClick={handleNavigateToFields}
-                  description={t`${visibleFieldsCount} visible fields`}
+                  description={
+                    isTableDisplayMode
+                      ? t`${visibleFieldsCount} visible fields`
+                      : t`${cardVisibleFieldCount} visible fields`
+                  }
                   contextualTextPosition="right"
                 />
               </SelectableListItem>
+            )}
+            {showCardFields && (
+              <CardFieldsSwitches pageLayoutId={pageLayoutId} />
             )}
             {showViewLayoutRows && (
               <RecordTableSettingsFilterAndSortRows view={embeddedWidgetView} />
