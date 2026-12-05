@@ -64,7 +64,7 @@ export default defineApplication({
     },
     [MEET_PUBSUB_AUDIENCE_SERVER_VARIABLE_NAME]: {
       description:
-        'Audience set on the Pub/Sub push subscription that delivers Meet events to Twenty.',
+        'Audience set on the Pub/Sub push subscription that delivers Meet events to Web3 CRM.',
       isSecret: false,
       isRequired: true,
     },

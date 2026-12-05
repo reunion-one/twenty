@@ -98,7 +98,7 @@ export default defineLogicFunction({
   universalIdentifier: WHATSAPP_SEND_MESSAGE_UNIVERSAL_IDENTIFIER,
   name: 'whatsapp-send-message',
   description:
-    'Sends a reply written in Twenty, with its attachments, to its WhatsApp conversation through Unipile.',
+    'Sends a reply written in Web3 CRM, with its attachments, to its WhatsApp conversation through Unipile.',
   timeoutSeconds: WHATSAPP_SEND_MESSAGE_TIMEOUT_SECONDS,
   handler: whatsappSendMessageHandler,
 });

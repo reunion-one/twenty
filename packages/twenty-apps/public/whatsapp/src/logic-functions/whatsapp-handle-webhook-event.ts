@@ -34,7 +34,7 @@ const NOT_IMPORTED_REASON_BY_SKIPPED_REASON: Record<
   NOT_SELECTED: 'Conversation is not selected',
   NO_MESSAGES: 'Message carries no content',
   NO_PHONE: 'WhatsApp hides the phone number of the people in this chat',
-  NO_CONTACT: 'Nobody in this chat is in Twenty',
+  NO_CONTACT: 'Nobody in this chat is in Web3 CRM',
 };
 
 const ingestUnipileMessage = async ({

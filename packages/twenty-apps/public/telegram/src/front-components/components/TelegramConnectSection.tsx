@@ -63,7 +63,7 @@ export const TelegramConnectSection = () => {
       <Section.Header
         title={t('Your Telegram account')}
         description={t(
-          'Connect your own Telegram account so the Twenty bot knows who you are when you message it.',
+          'Connect your own Telegram account so the Web3 CRM bot knows who you are when you message it.',
         )}
       />
       <StyledActions>

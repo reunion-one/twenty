@@ -7,7 +7,7 @@ import {
 
 export default defineApplicationRole({
   universalIdentifier: DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
-  label: 'Twenty Telegram tools role',
+  label: 'Web3 CRM Telegram tools role',
   description:
     'Reads workspace members to check that the member connecting a Telegram account still exists, and keeps Telegram user links so a connected account is remembered and can be disconnected. Tracks assistant requests received from Telegram and runs the Telegram Assistant agent as the linked member, reading and editing the records of any object, custom ones included, within the permissions of that member. Only Telegram user links are ever permanently deleted.',
   canReadAllObjectRecords: true,

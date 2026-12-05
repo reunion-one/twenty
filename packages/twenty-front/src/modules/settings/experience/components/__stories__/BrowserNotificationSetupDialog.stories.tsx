@@ -138,11 +138,13 @@ export const SystemSettingsOnMacSafari: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openSetupDialogInCanvas({
       canvasElement,
-      title: 'Allow Twenty in macOS settings',
+      title: 'Allow Web3 CRM in macOS settings',
     });
 
     await waitFor(() =>
-      expect(within(dialog).getByText('Notifications › Twenty')).toBeVisible(),
+      expect(
+        within(dialog).getByText('Notifications › Web3 CRM'),
+      ).toBeVisible(),
     );
   },
 };

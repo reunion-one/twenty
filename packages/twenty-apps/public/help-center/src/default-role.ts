@@ -9,7 +9,7 @@ export default defineApplicationRole({
   universalIdentifier: DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
   label: `${APP_DISPLAY_NAME} default role`,
   description:
-    'Reads no workspace data: the app only declares the public Twenty documentation MCP server.',
+    'Reads no workspace data: the app only declares the public Web3 CRM documentation MCP server.',
   recordsPermissions: {
     canReadAllRecords: false,
     canCreateAllRecords: false,

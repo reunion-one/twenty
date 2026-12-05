@@ -20,7 +20,7 @@ describe('buildTelegramAssistantAnswerText', () => {
       TELEGRAM_RICH_MESSAGE_MAX_LENGTH,
     );
     expect(answerText).toMatch(
-      /x{99}\n\n_Shortened to fit Telegram\. \[Read the full answer in Twenty\]\(https:\/\/acme\.twenty\.example\/object\/telegramAssistantRequest\/request-1\)_$/,
+      /x{99}\n\n_Shortened to fit Telegram\. \[Read the full answer in Web3 CRM\]\(https:\/\/acme\.twenty\.example\/object\/telegramAssistantRequest\/request-1\)_$/,
     );
   });
 
@@ -37,7 +37,7 @@ describe('buildTelegramAssistantAnswerText', () => {
       TELEGRAM_PLAIN_MESSAGE_MAX_LENGTH,
     );
     expect(answerText).toMatch(
-      /x{99}\n\nShortened to fit Telegram\. Read the full answer in Twenty: https:\/\/acme\.twenty\.example\/object\/telegramAssistantRequest\/request-1$/,
+      /x{99}\n\nShortened to fit Telegram\. Read the full answer in Web3 CRM: https:\/\/acme\.twenty\.example\/object\/telegramAssistantRequest\/request-1$/,
     );
   });
 

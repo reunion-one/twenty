@@ -31,7 +31,7 @@ export default defineObject({
   labelSingular: 'Telegram Assistant Request',
   labelPlural: 'Telegram Assistant Requests',
   description:
-    'A request sent to the Twenty assistant in a Telegram direct chat, with its processing status and response.',
+    'A request sent to the Web3 CRM assistant in a Telegram direct chat, with its processing status and response.',
   icon: 'IconMessage',
   labelIdentifierFieldMetadataUniversalIdentifier:
     TELEGRAM_ASSISTANT_REQUEST_NAME_FIELD_UNIVERSAL_IDENTIFIER,

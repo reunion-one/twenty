@@ -1,6 +1,6 @@
 # Data Model
 
-Use this reference for Twenty app objects, fields, relations, roles, and permissions.
+Use this reference for Web3 CRM app objects, fields, relations, roles, and permissions.
 
 ## Objects And Fields
 
@@ -11,7 +11,7 @@ When adding or modifying data model entities:
 - Prefer generated app entity patterns from `twenty app add`.
 - Use clear object and field names that map to user-facing language.
 - Add relations only when users need to navigate or report across records.
-- Avoid duplicating data that already exists on core Twenty objects.
+- Avoid duplicating data that already exists on core Web3 CRM objects.
 - Keep field types specific enough to support filtering, views, and automation.
 
 ### Usable Object Pattern
@@ -95,7 +95,7 @@ For select fields, default values must be quoted string expressions like `"'PLAN
 
 An option can also take an optional `description` (up to 255 characters), shown as a tooltip in pickers and group headers.
 
-A workspace can relabel, recolor, describe, reorder and deactivate the options an app ships, and add its own; it cannot remove them or change their `value`. Those changes survive later syncs, so changing an option's `label`, `color`, `description` or `position` in the app only changes the default. In a field's `options` read from the metadata API, `isActive: false` marks an option the workspace deactivated, and a read-only `applicationId` is present on an option owned by another application than the field, such as one the workspace added. Twenty sets both; do not declare them in the app.
+A workspace can relabel, recolor, describe, reorder and deactivate the options an app ships, and add its own; it cannot remove them or change their `value`. Those changes survive later syncs, so changing an option's `label`, `color`, `description` or `position` in the app only changes the default. In a field's `options` read from the metadata API, `isActive: false` marks an option the workspace deactivated, and a read-only `applicationId` is present on an option owned by another application than the field, such as one the workspace added. Web3 CRM sets both; do not declare them in the app.
 
 An option can carry its own `id`. When set, it must be a lowercase UUID (version 4 or later) used by one option only: a sync fails if two fields share an option `id`.
 

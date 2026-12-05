@@ -17,12 +17,12 @@ const buildTruncationNotice = ({
   isPlainText: boolean;
 }): string => {
   if (!isNonEmptyString(requestUrl)) {
-    return `\n\n${SHORTENED_NOTICE} The full answer is on this request in Twenty.`;
+    return `\n\n${SHORTENED_NOTICE} The full answer is on this request in Web3 CRM.`;
   }
 
   return isPlainText
-    ? `\n\n${SHORTENED_NOTICE} Read the full answer in Twenty: ${requestUrl}`
-    : `\n\n_${SHORTENED_NOTICE} [Read the full answer in Twenty](${requestUrl})_`;
+    ? `\n\n${SHORTENED_NOTICE} Read the full answer in Web3 CRM: ${requestUrl}`
+    : `\n\n_${SHORTENED_NOTICE} [Read the full answer in Web3 CRM](${requestUrl})_`;
 };
 
 export const buildTelegramAssistantAnswerText = ({

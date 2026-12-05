@@ -21,11 +21,11 @@ const buildRecordReferenceSection = (
   workspaceBaseUrl: string | undefined,
 ): string => {
   if (!isNonEmptyString(workspaceBaseUrl)) {
-    return 'This workspace URL could not be resolved, so record links are unavailable. Name records in plain text and never write a Twenty URL, not even a guessed one.';
+    return 'This workspace URL could not be resolved, so record links are unavailable. Name records in plain text and never write a Web3 CRM URL, not even a guessed one.';
   }
 
   return [
-    `Every CRM record you name must be a Markdown link to its page in Twenty, written as [Record Name](${workspaceBaseUrl}/object/<objectNameSingular>/<recordId>).`,
+    `Every CRM record you name must be a Markdown link to its page in Web3 CRM, written as [Record Name](${workspaceBaseUrl}/object/<objectNameSingular>/<recordId>).`,
     '- objectNameSingular is the singular API name of the object, such as person, company, opportunity, note or task',
     '- use the record id the tool returned; never guess or invent an id',
     '- link the record name itself, with no bare URLs and no "click here"',
