@@ -1,3 +1,4 @@
+import { useListenToRelationPathRecordOperation } from '@/page-layout/widgets/field/relation-path/useListenToRelationPathRecordOperation';
 import { useListenToObjectRecordOperationBrowserEvent } from '@/browser-event/hooks/useListenToObjectRecordOperationBrowserEvent';
 import { type ObjectRecordOperationBrowserEventDetail } from '@/browser-event/types/ObjectRecordOperationBrowserEventDetail';
 import { RecordTableWidgetContext } from '@/object-record/record-table-widget/contexts/RecordTableWidgetContext';
@@ -10,9 +11,10 @@ export const useListenToJunctionRecordOperation = ({
 }: {
   onJunctionRecordOperation: () => void;
 }) => {
-  const junctionCreateThrough = useContext(
-    RecordTableWidgetContext,
-  )?.junctionCreateThrough;
+  useListenToRelationPathRecordOperation(onJunctionRecordOperation);
+
+  const widgetContext = useContext(RecordTableWidgetContext);
+  const junctionCreateThrough = widgetContext?.junctionCreateThrough;
 
   const handleJunctionRecordOperation = ({
     operation,
@@ -43,6 +45,8 @@ export const useListenToJunctionRecordOperation = ({
   useListenToObjectRecordOperationBrowserEvent({
     onObjectRecordOperationBrowserEvent: handleJunctionRecordOperation,
     objectMetadataItemId: junctionCreateThrough?.junctionObjectMetadataId,
-    enabled: isDefined(junctionCreateThrough),
+    enabled:
+      isDefined(junctionCreateThrough) &&
+      !isDefined(widgetContext?.relationPathObjectMetadataIds),
   });
 };

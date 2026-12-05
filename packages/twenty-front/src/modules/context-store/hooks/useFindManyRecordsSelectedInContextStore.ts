@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { contextStoreAnyFieldFilterValueComponentState } from '@/context-store/states/contextStoreAnyFieldFilterValueComponentState';
 import { contextStoreCurrentObjectMetadataItemIdComponentState } from '@/context-store/states/contextStoreCurrentObjectMetadataItemIdComponentState';
 import { contextStoreFilterGroupsComponentState } from '@/context-store/states/contextStoreFilterGroupsComponentState';
@@ -21,6 +22,7 @@ export const useFindManyRecordsSelectedInContextStore = ({
   instanceId?: string;
   limit?: number;
 }) => {
+  const applyScopeFilter = useRecordTableScopeFilter(instanceId);
   const contextStoreCurrentObjectMetadataItemId = useAtomComponentStateValue(
     contextStoreCurrentObjectMetadataItemIdComponentState,
     instanceId,
@@ -79,10 +81,11 @@ export const useFindManyRecordsSelectedInContextStore = ({
     contextStoreAnyFieldFilterValue,
     currentViewPresetFilterAsRecordGqlOperationFilter,
   });
+  const scopedQueryFilter = applyScopeFilter(queryFilter);
 
   const { records, loading, totalCount } = useFindManyRecords({
     objectNameSingular: objectMetadataItem?.nameSingular ?? '',
-    filter: queryFilter,
+    filter: scopedQueryFilter,
     withSoftDeleted: isSoftDeleteFilterActive,
     orderBy: [
       {

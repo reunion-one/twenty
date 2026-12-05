@@ -36,14 +36,6 @@ const personPreviousCompaniesField = personObjectMetadataItem.fields.find(
   (field) => field.name === 'previousCompanies',
 );
 
-const companyPreviousEmployeesField = companyObjectMetadataItem.fields.find(
-  (field) => field.name === 'previousEmployees',
-);
-
-const employmentHistoryPersonField = getMockObjectMetadataItemOrThrow(
-  'employmentHistory',
-).fields.find((field) => field.name === 'person');
-
 const getWrapper =
   (store: ReturnType<typeof createStore>) =>
   ({ children }: { children: ReactNode }) => (
@@ -96,7 +88,7 @@ describe('useResolveFieldWidgetRelationTableViewIdChange', () => {
     );
   });
 
-  it('should regenerate a view for a many-to-one first hop chain', () => {
+  it('regenerates an unscoped view for a many-to-one first hop chain @custom', () => {
     const { result, store } = renderResolveHook();
 
     let change: { viewId?: string | null } | undefined;
@@ -123,16 +115,10 @@ describe('useResolveFieldWidgetRelationTableViewIdChange', () => {
     expect(draft[WIDGET_ID].view.objectMetadataId).toBe(
       opportunityObjectMetadataItem.id,
     );
-    expect(draft[WIDGET_ID].viewFilters).toEqual([
-      expect.objectContaining({
-        fieldMetadataId:
-          companyOpportunitiesField?.relation?.targetFieldMetadata.id,
-        relationTargetFieldMetadataId: null,
-      }),
-    ]);
+    expect(draft[WIDGET_ID].viewFilters).toEqual([]);
   });
 
-  it('should regenerate a view on the junction target for a junction relation', () => {
+  it('regenerates an unscoped view on the junction target @custom', () => {
     const { result, store } = renderResolveHook();
 
     let change: { viewId?: string | null } | undefined;
@@ -158,12 +144,7 @@ describe('useResolveFieldWidgetRelationTableViewIdChange', () => {
     expect(draft[WIDGET_ID].view.objectMetadataId).toBe(
       companyObjectMetadataItem.id,
     );
-    expect(draft[WIDGET_ID].viewFilters).toEqual([
-      expect.objectContaining({
-        fieldMetadataId: companyPreviousEmployeesField?.id,
-        relationTargetFieldMetadataId: employmentHistoryPersonField?.id,
-      }),
-    ]);
+    expect(draft[WIDGET_ID].viewFilters).toEqual([]);
   });
 
   it('should regenerate a missing view even when the chain is unchanged', () => {
@@ -220,5 +201,30 @@ describe('useResolveFieldWidgetRelationTableViewIdChange', () => {
     });
 
     expect(change).toEqual({ viewId: undefined });
+  });
+  it('creates an unscoped final-object view for a many-to-one last hop @custom', () => {
+    const { result, store } = renderResolveHook();
+    const nested = companyObjectMetadataItem.fields.find(
+      (field) => field.name === 'accountOwner',
+    )!;
+    act(() => {
+      result.current.resolveFieldWidgetRelationTableViewIdChange({
+        selectedField: personCompanyField,
+        selectedNestedField: nested,
+        nextDisplayMode: FieldDisplayMode.TABLE,
+        isSelectingDifferentChain: true,
+        widgetId: WIDGET_ID,
+        currentViewId: undefined,
+      });
+    });
+    const snapshot = store.get(
+      recordTableWidgetViewDraftComponentState.atomFamily({
+        instanceId: PAGE_LAYOUT_ID,
+      }),
+    )[WIDGET_ID];
+    expect(snapshot.view.objectMetadataId).toBe(
+      nested.relation?.targetObjectMetadata.id,
+    );
+    expect(snapshot.viewFilters).toEqual([]);
   });
 });

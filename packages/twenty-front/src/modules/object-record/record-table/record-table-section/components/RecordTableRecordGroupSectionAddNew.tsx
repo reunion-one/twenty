@@ -59,7 +59,10 @@ export const RecordTableRecordGroupSectionAddNew = () => {
     objectMetadataItem.id,
   );
 
-  if (isRecordTableCellsNonEditable) {
+  if (
+    isRecordTableCellsNonEditable ||
+    recordTableWidgetContext?.isAddNewHidden === true
+  ) {
     return null;
   }
 

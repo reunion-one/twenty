@@ -1,3 +1,5 @@
+import { useListenToRelationPathRecordOperation } from '@/page-layout/widgets/field/relation-path/useListenToRelationPathRecordOperation';
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
@@ -43,6 +45,7 @@ export const useRecordIndexGroupsAggregatesGroupBy = ({
   recordIndexGroupAggregateFieldMetadataItem: Nullable<FieldMetadataItem>;
   recordIndexGroupAggregateOperation: ExtendedAggregateOperations;
 }) => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const apolloCoreClient = useApolloCoreClient();
 
   const currentRecordFilterGroups = useAtomComponentStateValue(
@@ -65,6 +68,7 @@ export const useRecordIndexGroupsAggregatesGroupBy = ({
     recordFilterGroups: currentRecordFilterGroups,
     fieldMetadataItems: flattenedFieldMetadataItems,
   });
+  const scopedRequestFilters = applyScopeFilter(requestFilters);
 
   const { recordAggregateGqlField } =
     useAggregateGqlFieldsFromRecordIndexGroupAggregates({
@@ -124,7 +128,7 @@ export const useRecordIndexGroupsAggregatesGroupBy = ({
   const currentViewPresetFilterAsRecordGqlOperationFilter =
     useCurrentViewPresetFilterAsRecordGqlOperationFilter();
 
-  const { data, loading, error } = useQuery(groupByAggregateQuery, {
+  const { data, loading, error, refetch } = useQuery(groupByAggregateQuery, {
     skip:
       !isDefined(objectMetadataItem) ||
       !hasReadPermission ||
@@ -133,7 +137,7 @@ export const useRecordIndexGroupsAggregatesGroupBy = ({
     variables: {
       filter: combineFilters([
         anyFieldFilter,
-        requestFilters,
+        scopedRequestFilters,
         recordGroupOptionsFilter,
         currentViewPresetFilterAsRecordGqlOperationFilter,
       ]),
@@ -146,6 +150,12 @@ export const useRecordIndexGroupsAggregatesGroupBy = ({
         : {}),
     },
     client: apolloCoreClient,
+  });
+
+  useListenToRelationPathRecordOperation(() => {
+    if (!skip && hasReadPermission && isDefined(recordAggregateGqlField)) {
+      void refetch();
+    }
   });
 
   return {

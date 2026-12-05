@@ -4,7 +4,10 @@ import { RelationType } from 'src/engine/metadata-modules/field-metadata/interfa
 
 import { TwentyOrmException } from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
 import { applyFindOptionsToQueryBuilder } from 'src/engine/twenty-orm/query-builder/utils/apply-find-options.util';
-import { buildQueryBuilder } from 'src/engine/twenty-orm/query-builder/__tests__/workspace-select-query-builder-test-shapes.util';
+import {
+  buildQueryBuilder,
+  companyTableShape,
+} from 'src/engine/twenty-orm/query-builder/__tests__/workspace-select-query-builder-test-shapes.util';
 import { WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
 
 describe('WorkspaceSelectQueryBuilder relation-keyed where', () => {
@@ -247,5 +250,44 @@ describe('WorkspaceSelectQueryBuilder relation-keyed where', () => {
         'delete',
       ),
     ).toThrow(TwentyOrmException);
+  });
+});
+
+describe('deep EXISTS aliases @custom', () => {
+  it('keeps four long relation aliases distinct from all ancestors @custom', () => {
+    const fieldName = 'aVeryLongRelationFieldNameThatWouldCollide';
+    const { queryBuilder } = buildQueryBuilder();
+    const aliases = [queryBuilder.alias];
+    const addFilter = (builder: WorkspaceSelectQueryBuilder, depth: number) => {
+      builder.tableShape.relationShapeByFieldName[fieldName] = {
+        ...builder.tableShape.relationShapeByFieldName[
+          Object.keys(builder.tableShape.relationShapeByFieldName)[0]
+        ],
+        fieldName,
+      };
+      builder.where(
+        builder.addRelationExistsFilter({
+          relationFieldName: fieldName,
+          applyWhere: (nestedBuilder) => {
+            aliases.push(nestedBuilder.alias);
+            if (depth < 4) {
+              addFilter(nestedBuilder, depth + 1);
+            }
+          },
+        }),
+      );
+    };
+    try {
+      addFilter(queryBuilder, 1);
+      const sql = queryBuilder
+        .setFindOptions({ select: { id: true } })
+        .getQuery();
+      expect(sql.match(/EXISTS \(/g)).toHaveLength(4);
+      expect(new Set(aliases.map((alias) => alias.slice(0, 63))).size).toBe(5);
+      expect(aliases.every((alias) => alias.length <= 50)).toBe(true);
+    } finally {
+      delete queryBuilder.tableShape.relationShapeByFieldName[fieldName];
+      delete companyTableShape.relationShapeByFieldName[fieldName];
+    }
   });
 });

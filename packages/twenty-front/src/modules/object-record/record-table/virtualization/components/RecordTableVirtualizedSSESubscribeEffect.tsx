@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useCallback, useMemo } from 'react';
 
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
@@ -16,6 +17,7 @@ import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomState
 import { computeRecordGqlOperationFilter } from 'twenty-shared/utils';
 
 export const RecordTableVirtualizedSSESubscribeEffect = () => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
   const { objectNameSingular } = useRecordTableContextOrThrow();
   const { filterValueDependencies } = useFilterValueDependencies();
@@ -78,9 +80,20 @@ export const RecordTableVirtualizedSSESubscribeEffect = () => {
     ],
   );
 
+  const scopedOperationSignature = useMemo(
+    () => ({
+      ...operationSignature,
+      variables: {
+        ...operationSignature.variables,
+        filter: applyScopeFilter(operationSignature.variables.filter),
+      },
+    }),
+    [operationSignature, applyScopeFilter],
+  );
+
   useListenToEventsForQuery({
     queryId,
-    operationSignature,
+    operationSignature: scopedOperationSignature,
     onSseReconnected: reloadTable,
   });
 

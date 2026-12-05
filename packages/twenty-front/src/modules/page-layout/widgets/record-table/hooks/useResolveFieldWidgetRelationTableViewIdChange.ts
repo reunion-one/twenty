@@ -1,8 +1,8 @@
+import { isFieldWidgetEligibleNestedField } from '@/page-layout/widgets/field/utils/isFieldWidgetEligibleNestedField';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { isOneToManyRelationField } from '@/object-metadata/utils/isOneToManyRelationField';
-import { getFieldWidgetRelationTraversal } from '@/page-layout/widgets/field/utils/getFieldWidgetRelationTraversal';
-import { isFieldWidgetEligibleNestedParentField } from '@/page-layout/widgets/field/utils/isFieldWidgetEligibleNestedParentField';
+import { resolveFieldWidgetRelationPath } from '@/page-layout/widgets/field/relation-path/resolveFieldWidgetRelationPath';
 import { useAddDraftViewForFieldRelationTableWidget } from '@/page-layout/widgets/record-table/hooks/useAddDraftViewForFieldRelationTableWidget';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { isDefined } from 'twenty-shared/utils';
@@ -39,21 +39,19 @@ export const useResolveFieldWidgetRelationTableViewIdChange = (
   }: ResolveFieldWidgetRelationTableViewIdChangeArgs):
     | Pick<FieldConfiguration, 'viewId'>
     | undefined => {
-    const {
-      targetObjectMetadataId,
-      inverseFieldMetadataId,
-      relationTargetFieldMetadataId,
-    } = getFieldWidgetRelationTraversal({
+    const path = resolveFieldWidgetRelationPath({
       sourceFieldMetadataItem: selectedField,
-      nestedRelationFieldMetadataItem: selectedNestedField,
+      nestedRelationFieldMetadataId: selectedNestedField?.id,
       objectMetadataItems,
     });
+    const targetObjectMetadataId = path?.targetObjectMetadataId;
+    const inverseFieldMetadataId = path?.hops.at(-1)?.inverseField.id;
 
     const isValidRelationChain =
       isDefined(selectedField) &&
       (isDefined(selectedNestedField)
-        ? isFieldWidgetEligibleNestedParentField(selectedField) &&
-          isOneToManyRelationField(selectedNestedField)
+        ? isFieldWidgetEligibleNestedField(selectedField) &&
+          isFieldWidgetEligibleNestedField(selectedNestedField)
         : isOneToManyRelationField(selectedField));
 
     const shouldRegenerateRelationTableView =
@@ -69,7 +67,6 @@ export const useResolveFieldWidgetRelationTableViewIdChange = (
           widgetId,
           targetObjectMetadataId,
           inverseFieldMetadataId,
-          relationTargetFieldMetadataId,
         })
       : undefined;
 

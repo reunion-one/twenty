@@ -70,6 +70,7 @@ export const FieldWidgetLayoutDropdownContent = () => {
   const { objectMetadataItems } = useObjectMetadataItems();
 
   const resolvedNestedRelation = resolveFieldWidgetNestedRelation({
+    sourceFieldMetadataItem: fieldMetadataItem,
     objectMetadataItems,
     relationTargetObjectMetadataId:
       fieldMetadataItem?.relation?.targetObjectMetadata.id,

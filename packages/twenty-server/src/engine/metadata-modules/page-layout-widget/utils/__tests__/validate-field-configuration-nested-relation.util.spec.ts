@@ -203,13 +203,14 @@ describe('validateFieldConfigurationNestedRelationOrThrow', () => {
     ).toThrow(/not found/);
   });
 
-  it('should throw when the nested field is not a one-to-many relation', () => {
+  it('should throw when the nested field is not a relation', () => {
     expect(() =>
       validateFieldConfigurationNestedRelationOrThrow({
         widgetConfiguration: buildFieldConfiguration({
-          nestedRelationFieldMetadataId: PERSON_COMPANY_FIELD_ID,
+          fieldMetadataId: PERSON_COMPANY_FIELD_ID,
+          nestedRelationFieldMetadataId: COMPANY_NAME_FIELD_ID,
         }),
-        widgetObjectMetadataId: COMPANY_OBJECT_ID,
+        widgetObjectMetadataId: PERSON_OBJECT_ID,
         flatFieldMetadataMaps,
       }),
     ).toThrow(/one-to-many/);
@@ -244,7 +245,7 @@ describe('validateFieldConfigurationNestedRelationOrThrow', () => {
     ).toThrow(/one-to-many or many-to-one/);
   });
 
-  it('should throw when the nested field is a junction relation', () => {
+  it('rejects a junction with a missing target @custom', () => {
     const junctionField = getFlatFieldMetadataMock({
       id: 'person-junction-field-id',
       universalIdentifier: 'person-junction-field-ui',
@@ -299,5 +300,223 @@ describe('validateFieldConfigurationNestedRelationOrThrow', () => {
         ]),
       }),
     ).toThrow(/does not belong to the relation target/);
+  });
+});
+
+describe('many-to-one nested Field widgets @custom', () => {
+  it.each([RelationType.MANY_TO_ONE, RelationType.ONE_TO_MANY])(
+    'accepts a %s first hop followed by a many-to-one hop',
+    (relationType) => {
+      const sourceField = getFlatFieldMetadataMock({
+        ...peopleField,
+        type: FieldMetadataType.RELATION,
+        settings: { relationType },
+      });
+      expect(() =>
+        validateFieldConfigurationNestedRelationOrThrow({
+          widgetConfiguration: buildFieldConfiguration({
+            nestedRelationFieldMetadataId: personCompanyField.id,
+          }),
+          widgetObjectMetadataId: COMPANY_OBJECT_ID,
+          flatFieldMetadataMaps: buildFlatFieldMetadataMaps([
+            sourceField,
+            personCompanyField,
+          ]),
+        }),
+      ).not.toThrow();
+    },
+  );
+
+  it.each([0, 1])(
+    'rejects invalid junction and polymorphic fields at hop %s',
+    (hopIndex) => {
+      for (const type of [
+        FieldMetadataType.RELATION,
+        FieldMetadataType.MORPH_RELATION,
+      ]) {
+        const fields = [peopleField, personCompanyField].map((field, index) =>
+          index !== hopIndex
+            ? field
+            : getFlatFieldMetadataMock({
+                ...field,
+                type,
+                settings: {
+                  relationType: RelationType.MANY_TO_ONE,
+                  ...(type === FieldMetadataType.RELATION
+                    ? { junctionTargetFieldId: 'junction-target' }
+                    : {}),
+                },
+              }),
+        );
+        expect(() =>
+          validateFieldConfigurationNestedRelationOrThrow({
+            widgetConfiguration: buildFieldConfiguration({
+              nestedRelationFieldMetadataId: personCompanyField.id,
+            }),
+            widgetObjectMetadataId: COMPANY_OBJECT_ID,
+            flatFieldMetadataMaps: buildFlatFieldMetadataMaps(fields),
+          }),
+        ).toThrow(/one-to-many or many-to-one/);
+      }
+    },
+  );
+});
+
+describe('polymorphic inverse validation @custom', () => {
+  it('accepts a plain second-box field whose inverse is polymorphic @custom', () => {
+    const inverse = getFlatFieldMetadataMock({
+      id: 'attachment-target',
+      universalIdentifier: 'attachment-target',
+      objectMetadataId: 'attachment-object',
+      type: FieldMetadataType.MORPH_RELATION,
+      name: 'target',
+      settings: { relationType: RelationType.MANY_TO_ONE },
+      relationTargetObjectMetadataId: PERSON_OBJECT_ID,
+      relationTargetFieldMetadataId: OWNED_OPPORTUNITIES_FIELD_ID,
+    });
+    const nested = getFlatFieldMetadataMock({
+      ...ownedOpportunitiesField,
+      type: FieldMetadataType.RELATION,
+      name: 'attachments',
+      relationTargetObjectMetadataId: inverse.objectMetadataId,
+      relationTargetFieldMetadataId: inverse.id,
+    });
+    expect(() =>
+      validateFieldConfigurationNestedRelationOrThrow({
+        widgetConfiguration: buildFieldConfiguration(),
+        widgetObjectMetadataId: COMPANY_OBJECT_ID,
+        flatFieldMetadataMaps: buildFlatFieldMetadataMaps([
+          peopleField,
+          nested,
+          inverse,
+        ]),
+      }),
+    ).not.toThrow();
+  });
+});
+
+describe('junction relation paths @custom', () => {
+  const buildJunctionPath = (
+    firstJunction: boolean,
+    secondJunction: boolean,
+    lastRelationType = RelationType.ONE_TO_MANY,
+  ) => {
+    const source = getFlatFieldMetadataMock({
+      ...peopleField,
+      type: FieldMetadataType.RELATION,
+      settings: {
+        relationType: RelationType.ONE_TO_MANY,
+        ...(firstJunction
+          ? { junctionTargetFieldId: personCompanyField.id }
+          : {}),
+      },
+    });
+    const nested = getFlatFieldMetadataMock({
+      ...ownedOpportunitiesField,
+      objectMetadataId: firstJunction ? COMPANY_OBJECT_ID : PERSON_OBJECT_ID,
+      type: FieldMetadataType.RELATION,
+      settings: {
+        relationType: lastRelationType,
+        ...(secondJunction ? { junctionTargetFieldId: 'nested-target' } : {}),
+      },
+    });
+    const target = getFlatFieldMetadataMock({
+      ...personCompanyField,
+      id: 'nested-target',
+      universalIdentifier: 'nested-target',
+      objectMetadataId: OPPORTUNITY_OBJECT_ID,
+    });
+    return [source, nested, personCompanyField, target];
+  };
+
+  it.each([
+    [true, false, RelationType.MANY_TO_ONE],
+    [true, false, RelationType.ONE_TO_MANY],
+    [false, true, RelationType.ONE_TO_MANY],
+    [true, true, RelationType.ONE_TO_MANY],
+  ] as const)(
+    'accepts junction boxes %s / %s ending %s on the far-side object @custom',
+    (first, second, lastRelationType) => {
+      expect(() =>
+        validateFieldConfigurationNestedRelationOrThrow({
+          widgetConfiguration: buildFieldConfiguration(),
+          widgetObjectMetadataId: COMPANY_OBJECT_ID,
+          flatFieldMetadataMaps: buildFlatFieldMetadataMaps(
+            buildJunctionPath(first, second, lastRelationType),
+          ),
+        }),
+      ).not.toThrow();
+    },
+  );
+
+  it.each(['morph', 'inactive', 'wrong-object', 'one-to-many'])(
+    'rejects a %s junction target @custom',
+    (kind) => {
+      const fields = buildJunctionPath(true, true);
+      const target = fields[3];
+      fields[3] = getFlatFieldMetadataMock({
+        ...target,
+        ...(kind === 'morph' ? { type: FieldMetadataType.MORPH_RELATION } : {}),
+        ...(kind === 'inactive' ? { isActive: false } : {}),
+        ...(kind === 'wrong-object'
+          ? { objectMetadataId: COMPANY_OBJECT_ID }
+          : {}),
+        ...(kind === 'one-to-many'
+          ? { settings: { relationType: RelationType.ONE_TO_MANY } }
+          : {}),
+      });
+      expect(() =>
+        validateFieldConfigurationNestedRelationOrThrow({
+          widgetConfiguration: buildFieldConfiguration(),
+          widgetObjectMetadataId: COMPANY_OBJECT_ID,
+          flatFieldMetadataMaps: buildFlatFieldMetadataMaps(fields),
+        }),
+      ).toThrow();
+    },
+  );
+});
+
+describe('reverse junction path validation @custom', () => {
+  it('uses the configured owning side to resolve a reverse junction @custom', () => {
+    const target = getFlatFieldMetadataMock({
+      ...personCompanyField,
+      id: 'junction-target',
+      universalIdentifier: 'junction-target',
+      relationTargetObjectMetadataId: OPPORTUNITY_OBJECT_ID,
+    });
+    const owner = getFlatFieldMetadataMock({
+      ...peopleField,
+      type: FieldMetadataType.RELATION,
+      settings: {
+        relationType: RelationType.ONE_TO_MANY,
+        junctionTargetFieldId: target.id,
+      },
+    });
+    const source = getFlatFieldMetadataMock({
+      ...peopleField,
+      id: 'reverse-source',
+      universalIdentifier: 'reverse-source',
+      objectMetadataId: OPPORTUNITY_OBJECT_ID,
+      relationTargetFieldMetadataId: target.id,
+    });
+    const owningSource = getFlatFieldMetadataMock({
+      ...personCompanyField,
+      relationTargetFieldMetadataId: owner.id,
+    });
+    expect(() =>
+      validateFieldConfigurationNestedRelationOrThrow({
+        widgetConfiguration: buildFieldConfiguration({
+          fieldMetadataId: source.id,
+          nestedRelationFieldMetadataId: owner.id,
+        }),
+        widgetObjectMetadataId: OPPORTUNITY_OBJECT_ID,
+        flatFieldMetadataMaps: buildFlatFieldMetadataMaps([
+          source,
+          owner,
+          target,
+          owningSource,
+        ]),
+      }),
+    ).not.toThrow();
   });
 });

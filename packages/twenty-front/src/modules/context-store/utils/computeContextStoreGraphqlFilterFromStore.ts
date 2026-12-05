@@ -1,3 +1,4 @@
+import { recordTableScopeFilterComponentState } from '@/page-layout/widgets/field/relation-path/recordTableScopeFilterComponentState';
 import type { Store } from 'jotai/vanilla/store';
 
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
@@ -12,7 +13,7 @@ import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/fl
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { viewFromViewIdFamilySelector } from '@/views/states/selectors/viewFromViewIdFamilySelector';
 import { turnViewPresetFilterIntoRecordGqlOperationFilter } from 'twenty-shared/ai';
-import { isDefined } from 'twenty-shared/utils';
+import { combineFilters, isDefined } from 'twenty-shared/utils';
 
 export const computeContextStoreGraphqlFilterFromStore = ({
   store,
@@ -58,7 +59,7 @@ export const computeContextStoreGraphqlFilterFromStore = ({
       )
     : undefined;
 
-  return computeContextStoreFilters({
+  const filter = computeContextStoreFilters({
     contextStoreTargetedRecordsRule: store.get(
       contextStoreTargetedRecordsRuleComponentState.atomFamily({
         instanceId: contextStoreInstanceId,
@@ -91,4 +92,13 @@ export const computeContextStoreGraphqlFilterFromStore = ({
       }),
     ),
   });
+
+  return combineFilters([
+    store.get(
+      recordTableScopeFilterComponentState.atomFamily({
+        instanceId: contextStoreInstanceId,
+      }),
+    ) ?? {},
+    filter ?? {},
+  ]);
 };

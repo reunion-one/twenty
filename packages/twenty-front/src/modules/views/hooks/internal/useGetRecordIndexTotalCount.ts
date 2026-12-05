@@ -1,3 +1,5 @@
+import { useListenToRelationPathRecordOperation } from '@/page-layout/widgets/field/relation-path/useListenToRelationPathRecordOperation';
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useContextStoreObjectMetadataItemOrThrow } from '@/context-store/hooks/useContextStoreObjectMetadataItemOrThrow';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
 import { useAggregateRecords } from '@/object-record/hooks/useAggregateRecords';
@@ -18,6 +20,7 @@ import {
 } from 'twenty-shared/utils';
 
 export const useGetRecordIndexTotalCount = () => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { objectMetadataItem } = useContextStoreObjectMetadataItemOrThrow();
 
   const currentRecordFilterGroups = useAtomComponentStateValue(
@@ -61,17 +64,23 @@ export const useGetRecordIndexTotalCount = () => {
   const currentViewPresetFilterAsRecordGqlOperationFilter =
     useCurrentViewPresetFilterAsRecordGqlOperationFilter();
 
-  const { data, loading } = useAggregateRecords<{
+  const scopedFilter = applyScopeFilter({ ...filter, ...anyFieldFilter });
+
+  const { data, loading, refetch } = useAggregateRecords<{
     id: { COUNT: number };
   }>({
     objectNameSingular: objectMetadataItem.nameSingular,
     filter: combineFilters([
-      { ...filter, ...anyFieldFilter },
+      scopedFilter,
       currentViewPresetFilterAsRecordGqlOperationFilter,
     ]),
     recordGqlFieldsAggregate: {
       id: [AggregateOperations.COUNT],
     },
+  });
+
+  useListenToRelationPathRecordOperation(() => {
+    void refetch();
   });
 
   const totalCount = data?.id?.COUNT;

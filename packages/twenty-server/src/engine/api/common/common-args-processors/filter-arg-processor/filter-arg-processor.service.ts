@@ -293,10 +293,10 @@ export class FilterArgProcessorService {
 
     if (depth >= MAX_RELATION_FILTER_DEPTH) {
       throw new CommonQueryRunnerException(
-        `Relation filter nesting deeper than ${MAX_RELATION_FILTER_DEPTH} hop is not supported`,
+        `Relation filter nesting deeper than ${MAX_RELATION_FILTER_DEPTH} relations is not supported`,
         CommonQueryRunnerExceptionCode.INVALID_ARGS_FILTER,
         {
-          userFriendlyMessage: msg`Relation filters can only traverse one relation deep`,
+          userFriendlyMessage: msg`Relation filters can traverse at most ${MAX_RELATION_FILTER_DEPTH} relations`,
         },
       );
     }

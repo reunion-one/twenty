@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useListenToObjectRecordOperationBrowserEvent } from '@/browser-event/hooks/useListenToObjectRecordOperationBrowserEvent';
 import { type ObjectRecordOperationBrowserEventDetail } from '@/browser-event/types/ObjectRecordOperationBrowserEventDetail';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
@@ -21,6 +22,7 @@ import { useCallback, useMemo } from 'react';
 import { computeRecordGqlOperationFilter } from 'twenty-shared/utils';
 
 export const RecordTableEmptyHasNewRecordEffect = () => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
 
   const store = useStore();
@@ -81,9 +83,20 @@ export const RecordTableEmptyHasNewRecordEffect = () => {
     ],
   );
 
+  const scopedOperationSignature = useMemo(
+    () => ({
+      ...operationSignature,
+      variables: {
+        ...operationSignature.variables,
+        filter: applyScopeFilter(operationSignature.variables.filter),
+      },
+    }),
+    [operationSignature, applyScopeFilter],
+  );
+
   useListenToEventsForQuery({
     queryId,
-    operationSignature,
+    operationSignature: scopedOperationSignature,
   });
 
   const handleObjectRecordOperation = useCallback(

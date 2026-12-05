@@ -1,3 +1,5 @@
+import { recordTableScopeFilterComponentState } from '@/page-layout/widgets/field/relation-path/recordTableScopeFilterComponentState';
+import { type RecordGqlOperationFilter } from 'twenty-shared/types';
 import { type ContextStoreTargetedRecordsRule } from '@/context-store/states/contextStoreTargetedRecordsRuleComponentState';
 import { currentRecordFieldsComponentState } from '@/object-record/record-field/states/currentRecordFieldsComponentState';
 import { useRecordIndexExportParameters } from '@/object-record/record-index/export/hooks/useRecordIndexExportParameters';
@@ -34,13 +36,22 @@ describe('useRecordIndexExportParameters', () => {
     (field) => field.name === 'emails',
   )!;
 
-  const exportParameters = (selection: ContextStoreTargetedRecordsRule) => {
+  const exportParameters = (
+    selection: ContextStoreTargetedRecordsRule,
+    scopeFilter?: RecordGqlOperationFilter,
+  ) => {
     const wrapper = getJestMetadataAndApolloMocksAndCommandMenuWrapper({
       apolloMocks: [],
       componentInstanceId: 'recordIndexId',
       contextStoreTargetedRecordsRule: selection,
       contextStoreCurrentObjectMetadataNameSingular: 'person',
       onInitializeJotaiStore: (store) => {
+        store.set(
+          recordTableScopeFilterComponentState.atomFamily({
+            instanceId: 'recordIndexId',
+          }),
+          scopeFilter,
+        );
         store.set(
           currentRecordFieldsComponentState.atomFamily({
             instanceId: 'recordIndexId',
@@ -109,6 +120,16 @@ describe('useRecordIndexExportParameters', () => {
     });
     expect(result.current.filter).toEqual({
       and: expect.arrayContaining([{ not: { id: { in: ['excluded'] } } }]),
+    });
+  });
+  it('keeps runtime scope outside Select all exclusions @custom', () => {
+    const scope = { company: { people: { id: { eq: 'current-record' } } } };
+    const result = exportParameters(
+      { mode: 'exclusion', excludedRecordIds: ['excluded'] },
+      scope,
+    );
+    expect(result.current.filter).toEqual({
+      and: expect.arrayContaining([scope]),
     });
   });
 });

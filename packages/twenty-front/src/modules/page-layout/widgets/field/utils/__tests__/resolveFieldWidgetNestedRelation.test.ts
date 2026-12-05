@@ -1,3 +1,4 @@
+import { getFieldWidgetEligibleNestedFields } from '@/page-layout/widgets/field/utils/getFieldWidgetEligibleNestedFields';
 import { resolveFieldWidgetNestedRelation } from '@/page-layout/widgets/field/utils/resolveFieldWidgetNestedRelation';
 import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectMetadataItemOrThrow';
 import { getTestEnrichedObjectMetadataItemsMock } from '~/testing/utils/getTestEnrichedObjectMetadataItemsMock';
@@ -55,9 +56,9 @@ describe('resolveFieldWidgetNestedRelation', () => {
     ).toBeUndefined();
   });
 
-  it('should return undefined when the nested field is not a one-to-many relation', () => {
+  it('should return undefined when the nested field is not a relation', () => {
     const personCompanyField = personObjectMetadataItem.fields.find(
-      (field) => field.name === 'company',
+      (field) => field.name === 'name',
     );
 
     expect(
@@ -77,5 +78,23 @@ describe('resolveFieldWidgetNestedRelation', () => {
         nestedRelationFieldMetadataId: personOpportunitiesField?.id,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('many-to-one nested picker @custom', () => {
+  it('offers and resolves a plain many-to-one second hop', () => {
+    const companyField = personObjectMetadataItem.readableFields.find(
+      (field) => field.name === 'company',
+    )!;
+    expect(
+      getFieldWidgetEligibleNestedFields(personObjectMetadataItem),
+    ).toContain(companyField);
+    expect(
+      resolveFieldWidgetNestedRelation({
+        objectMetadataItems,
+        relationTargetObjectMetadataId: personObjectMetadataItem.id,
+        nestedRelationFieldMetadataId: companyField.id,
+      })?.nestedRelationTargetObjectMetadataItem.id,
+    ).toBe(companyObjectMetadataItem.id);
   });
 });
