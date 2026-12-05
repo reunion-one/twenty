@@ -54,6 +54,7 @@ const parseEventName = (
     created: DatabaseEventAction.CREATED,
     updated: DatabaseEventAction.UPDATED,
     deleted: DatabaseEventAction.DELETED,
+    restored: DatabaseEventAction.RESTORED,
     upserted: DatabaseEventAction.UPSERTED,
   };
 

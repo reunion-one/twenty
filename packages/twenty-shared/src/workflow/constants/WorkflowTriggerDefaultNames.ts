@@ -7,6 +7,7 @@ export const WORKFLOW_TRIGGER_DEFAULT_NAMES = {
     created: 'Record is created',
     updated: 'Record is updated',
     deleted: 'Record is deleted',
+    restored: 'Record is restored',
     upserted: 'Record is created or updated',
   },
 } as const;

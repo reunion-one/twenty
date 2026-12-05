@@ -22,7 +22,7 @@ type WaitForEventInput = WorkflowWaitForEventAction['settings']['input'];
 
 type WaitForEventTimeout = NonNullable<WaitForEventInput['timeout']>;
 
-type WaitForEventType = 'created' | 'updated' | 'deleted';
+type WaitForEventType = 'created' | 'updated' | 'deleted' | 'restored';
 
 type WorkflowEditActionWaitForEventProps = {
   action: WorkflowWaitForEventAction;
@@ -57,6 +57,7 @@ export const WorkflowEditActionWaitForEvent = ({
     { label: t`Record is created`, value: 'created' },
     { label: t`Record is updated`, value: 'updated' },
     { label: t`Record is deleted`, value: 'deleted' },
+    { label: t`Record is restored`, value: 'restored' },
   ];
 
   const selectedEvent = eventOptions.find(

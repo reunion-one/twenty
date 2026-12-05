@@ -68,6 +68,25 @@ describe('getTriggerDefaultDefinition', () => {
     });
   });
 
+  it('@custom creates a record-restored trigger definition', () => {
+    const objectMetadataItems = getTestEnrichedObjectMetadataItemsMock();
+
+    expect(
+      getTriggerDefaultDefinition({
+        defaultLabel: DatabaseTriggerDefaultLabel.RECORD_IS_RESTORED,
+        type: 'DATABASE_EVENT',
+        activeNonSystemObjectMetadataItems: objectMetadataItems,
+      }),
+    ).toEqual({
+      type: 'DATABASE_EVENT',
+      name: 'Record is restored',
+      settings: {
+        eventName: `${objectMetadataItems[0].nameSingular}.restored`,
+        outputSchema: {},
+      },
+    });
+  });
+
   it('returns a valid configuration for MANUAL trigger type', () => {
     expect(
       getTriggerDefaultDefinition({

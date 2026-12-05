@@ -169,6 +169,7 @@ export const generateRecordEventOutputSchema = (
   switch (action) {
     case DatabaseEventAction.CREATED:
     case DatabaseEventAction.UPDATED:
+    case DatabaseEventAction.RESTORED:
       return generateRecordEventWithPrefix(
         objectMetadataItem,
         'properties.after',

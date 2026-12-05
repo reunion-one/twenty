@@ -29,6 +29,13 @@ export class PendingWakeUpDatabaseEventListener {
     await this.resumeMatchingWakeUps(payload);
   }
 
+  @OnDatabaseBatchEvent('*', DatabaseEventAction.RESTORED)
+  async handleObjectRecordRestoreEvent(
+    payload: WorkspaceEventBatch<ObjectRecordEvent>,
+  ) {
+    await this.resumeMatchingWakeUps(payload);
+  }
+
   @OnDatabaseBatchEvent('*', DatabaseEventAction.DELETED)
   async handleObjectRecordDeleteEvent(
     payload: WorkspaceEventBatch<ObjectRecordEvent>,

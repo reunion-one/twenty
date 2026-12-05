@@ -33,7 +33,8 @@ export const generateWaitForEventOutputSchema = (
 
   if (
     action !== DatabaseEventAction.UPDATED &&
-    action !== DatabaseEventAction.UPSERTED
+    action !== DatabaseEventAction.UPSERTED &&
+    action !== DatabaseEventAction.RESTORED
   ) {
     return outputSchema;
   }
@@ -45,7 +46,10 @@ export const generateWaitForEventOutputSchema = (
     before: {
       isLeaf: false,
       icon: 'IconHistory',
-      label: t`${objectLabelSingular} Before Update`,
+      label:
+        action === DatabaseEventAction.RESTORED
+          ? t`${objectLabelSingular} Before Restore`
+          : t`${objectLabelSingular} Before Update`,
       value: generateRecordOutputSchema(objectMetadataItem),
     },
     updatedFields: {

@@ -502,13 +502,20 @@ export class WorkflowSchemaWorkspaceService {
       value: false,
     };
 
-    if (action !== 'updated' && action !== 'upserted') {
+    if (
+      action !== 'updated' &&
+      action !== 'upserted' &&
+      action !== 'restored'
+    ) {
       return { record, recordId, hasTimedOut } satisfies OutputSchema;
     }
 
     const before: Node = {
       isLeaf: false,
-      label: `${recordLabel} Before Update`,
+      label:
+        action === 'restored'
+          ? `${recordLabel} Before Restore`
+          : `${recordLabel} Before Update`,
       icon: 'IconHistory',
       type: 'object',
       value: generateFakeObjectRecord({ objectMetadataInfo }),
