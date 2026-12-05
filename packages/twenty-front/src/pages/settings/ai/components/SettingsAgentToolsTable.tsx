@@ -1,3 +1,4 @@
+import { SettingsAiToolAvailabilityTags } from '@/settings/ai/tool-availability/components/SettingsAiToolAvailabilityTags';
 import { TableSkeletonRows } from '@/ui/layout/table/components/TableSkeletonRows';
 
 import { type CurrentWorkspace } from '@/auth/states/currentWorkspaceState';
@@ -83,6 +84,11 @@ export const SettingsAgentToolsTable = ({
                 />
               }
               name={tool.label ?? tool.name}
+              tags={
+                <SettingsAiToolAvailabilityTags
+                  toolIdentifier={tool.identifier}
+                />
+              }
               applicationId={getToolApplicationId(tool, currentWorkspace)}
               action={
                 <IconChevronRight
