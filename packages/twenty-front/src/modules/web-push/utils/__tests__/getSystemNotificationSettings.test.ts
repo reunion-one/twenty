@@ -62,7 +62,7 @@ describe('getSystemNotificationSettings', () => {
       {
         operatingSystem: 'mac',
         browserName: 'Safari',
-        settingsEntryName: 'Twenty',
+        settingsEntryName: 'Web3 CRM',
         url: MAC_NOTIFICATION_SETTINGS_URL,
       },
     ],

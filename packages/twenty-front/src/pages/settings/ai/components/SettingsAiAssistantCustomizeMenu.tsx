@@ -104,7 +104,7 @@ export const SettingsAiAssistantCustomizeMenu = ({
             startIcon={<IconHistory />}
             onClick={() => onChange(DEFAULT_AI_CHAT_ASSISTANT_PROFILE)}
           >
-            {t`Reset to Ada`}
+            {t`Reset to default`}
           </Dropdown.ActionItem>
         </Dropdown.Section>
       </Dropdown.Page>

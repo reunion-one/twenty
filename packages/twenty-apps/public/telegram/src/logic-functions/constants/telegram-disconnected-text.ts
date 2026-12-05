@@ -1,2 +1,2 @@
 export const TELEGRAM_DISCONNECTED_TEXT =
-  'Your Telegram account is no longer connected to Twenty.';
+  'Your Telegram account is no longer connected to Web3 CRM.';

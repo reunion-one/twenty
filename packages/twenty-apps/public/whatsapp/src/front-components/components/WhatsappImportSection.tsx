@@ -52,7 +52,7 @@ export const WhatsappImportSection = ({
               <WhatsappImportPolicyIcon importPolicy="CONTACTS_ONLY" />
             ),
             title: t('Contacts only'),
-            description: t('Import chats with people already in Twenty'),
+            description: t('Import chats with people already in Web3 CRM'),
           },
           {
             value: 'SELECTED',

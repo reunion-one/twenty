@@ -55,7 +55,7 @@ export const telegramHealthCheckHandler =
               status: 'ERROR',
               title: 'The Telegram bot is not receiving messages',
               description:
-                'The bot has no webhook, so messages sent to it never reach Twenty. Open the Telegram settings and start a new connection to register it again.',
+                'The bot has no webhook, so messages sent to it never reach Web3 CRM. Open the Telegram settings and start a new connection to register it again.',
             }
           : { status: 'OK' };
       }

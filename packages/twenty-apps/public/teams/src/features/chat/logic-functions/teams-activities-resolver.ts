@@ -97,7 +97,7 @@ export default defineLogicFunction({
   universalIdentifier: TEAMS_ACTIVITIES_ROUTE_UNIVERSAL_IDENTIFIER,
   name: 'teams-activities-resolver',
   description:
-    'Receives Microsoft Teams bot activities, verifies the Bot Framework token, and routes message and install activities to the workspace that claimed their tenant. When no workspace claims the tenant, tells the conversation once an hour that Twenty is not connected.',
+    'Receives Microsoft Teams bot activities, verifies the Bot Framework token, and routes message and install activities to the workspace that claimed their tenant. When no workspace claims the tenant, tells the conversation once an hour that Web3 CRM is not connected.',
   timeoutSeconds: 15,
   handler: teamsActivitiesResolverHandler,
   serverRouteTriggerSettings: {

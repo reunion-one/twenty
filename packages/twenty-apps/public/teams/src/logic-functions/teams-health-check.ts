@@ -74,7 +74,7 @@ export const teamsHealthCheckHandler =
         status: 'ERROR',
         title: 'Microsoft Teams chat is taken by another workspace',
         description:
-          'Another Twenty workspace already connected this Microsoft organization, and Teams messages from an organization can only reach one workspace. Transcripts still import here. To use chat here, disconnect Microsoft Teams in that workspace, then remove and add the connection again in this one.',
+          'Another Web3 CRM workspace already connected this Microsoft organization, and Teams messages from an organization can only reach one workspace. Transcripts still import here. To use chat here, disconnect Microsoft Teams in that workspace, then remove and add the connection again in this one.',
         action: {
           label: 'Manage connection',
           location: '#general/connections',

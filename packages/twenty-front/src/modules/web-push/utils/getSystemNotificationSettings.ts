@@ -39,7 +39,7 @@ const BROWSERS = doNotTranslate([
     userAgentToken: 'Safari/',
     name: 'Safari',
     macBundleId: undefined,
-    macSettingsEntryName: 'Twenty',
+    macSettingsEntryName: 'Web3 CRM',
   },
 ]);
 

@@ -8,7 +8,7 @@ export const getGranolaMemberFolderPolicyOptions =
     {
       policy: 'NO_FOLDERS',
       title: t('Off'),
-      description: t('Keep your private Granola notes out of Twenty'),
+      description: t('Keep your private Granola notes out of Web3 CRM'),
     },
     {
       policy: 'SELECTED_FOLDERS',
