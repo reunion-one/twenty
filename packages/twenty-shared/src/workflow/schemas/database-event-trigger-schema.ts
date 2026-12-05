@@ -10,11 +10,11 @@ export const workflowDatabaseEventTriggerSchema = baseTriggerSchema
       eventName: z
         .string()
         .regex(
-          /^[a-z][a-zA-Z0-9_]*\.(created|updated|deleted|upserted)$/,
+          /^[a-z][a-zA-Z0-9_]*\.(created|updated|deleted|restored|upserted)$/,
           'Event name must follow the pattern: objectName.action (e.g., "company.created", "person.updated", "company.upserted")',
         )
         .describe(
-          'Event name in format: objectName.action (e.g., "company.created", "person.updated", "task.deleted", "company.upserted"). Use lowercase object names.',
+          'Event name in format: objectName.action (e.g., "company.created", "person.updated", "task.deleted", "company.restored", "company.upserted"). Use lowercase object names.',
         ),
       input: z.looseObject({}).optional(),
       outputSchema: z
@@ -36,5 +36,5 @@ export const workflowDatabaseEventTriggerSchema = baseTriggerSchema
     }),
   })
   .describe(
-    'Database event trigger that fires when a record is created, updated, deleted, or upserted. The triggered record is accessible in workflow steps via {{trigger.properties.after.fieldName}}, or {{trigger.properties.before.fieldName}} for deleted events.',
+    'Database event trigger that fires when a record is created, updated, deleted, restored, or upserted. The triggered record is accessible in workflow steps via {{trigger.properties.after.fieldName}}, or {{trigger.properties.before.fieldName}} for deleted events.',
   );

@@ -188,6 +188,11 @@ export const WORKFLOW_STEP_DEFAULT_NAMES: Array<{
   },
   {
     type: 'DATABASE_EVENT',
+    name: DatabaseTriggerDefaultLabel.RECORD_IS_RESTORED,
+    label: msg`Record is restored`,
+  },
+  {
+    type: 'DATABASE_EVENT',
     name: DatabaseTriggerDefaultLabel.RECORD_UPSERTED,
     label: msg`Record is created or updated`,
   },

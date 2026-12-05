@@ -47,6 +47,7 @@ export const generateFakeObjectRecordEvent = (
   switch (action) {
     case DatabaseEventAction.CREATED:
     case DatabaseEventAction.UPDATED:
+    case DatabaseEventAction.RESTORED:
     case DatabaseEventAction.UPSERTED:
       return generateFakeObjectRecordEventWithPrefix({
         objectMetadataInfo,

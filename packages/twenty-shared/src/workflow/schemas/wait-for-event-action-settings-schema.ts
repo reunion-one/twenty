@@ -7,7 +7,7 @@ export const workflowWaitForEventActionSettingsSchema =
       eventName: z
         .string()
         .describe(
-          'Event to wait for, in format objectName.action (e.g., "company.updated", "task.created", "person.deleted").',
+          'Event to wait for, in format objectName.action (e.g., "company.updated", "task.created", "person.deleted", "person.restored").',
         ),
       recordId: z
         .string()
