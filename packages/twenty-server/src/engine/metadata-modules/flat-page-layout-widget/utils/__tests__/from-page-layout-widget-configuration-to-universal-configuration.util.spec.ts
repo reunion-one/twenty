@@ -1,5 +1,10 @@
+import { validateFieldsGroupFromRelationFlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-fields-group-from-relation-flat-page-layout-widget.util';
+import { type ValidateFlatPageLayoutWidgetTypeSpecificitiesForCreationArgs } from 'src/engine/metadata-modules/flat-page-layout-widget/services/flat-page-layout-widget-type-validator.service';
 import {
   AggregateOperations,
+  FieldMetadataType,
+  PageLayoutType,
+  RelationType,
   type ChartFilter,
   type UniversalChartFilter,
   ViewFilterOperand,
@@ -147,5 +152,104 @@ describe('fromPageLayoutWidgetConfigurationToUniversalConfiguration', () => {
     ).toMatchObject({
       isUIEditable: false,
     });
+  });
+});
+
+describe('fields group from relation configuration @custom', () => {
+  it('serializes the relation using its universal identifier', () => {
+    expect(
+      fromPageLayoutWidgetConfigurationToUniversalConfiguration({
+        configuration: {
+          configurationType: WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
+          relationFieldMetadataId: RELATION_FIELD_ID,
+          nestedRelationFieldMetadataId: TARGET_TEXT_FIELD_ID,
+          isLabelWidthAutoFit: true,
+          newFieldDefaultVisibility: false,
+          viewId: null,
+        },
+        fieldMetadataUniversalIdentifierById,
+      }),
+    ).toEqual({
+      configurationType: WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
+      relationFieldMetadataUniversalIdentifier:
+        RELATION_FIELD_UNIVERSAL_IDENTIFIER,
+      nestedRelationFieldMetadataUniversalIdentifier:
+        TARGET_TEXT_FIELD_UNIVERSAL_IDENTIFIER,
+      isLabelWidthAutoFit: true,
+      newFieldDefaultVisibility: false,
+      viewUniversalIdentifier: null,
+    });
+  });
+  it('accepts two plain many-to-one hops and rejects polymorphic, to-many, and junction hops', () => {
+    const firstHop = {
+      isActive: true,
+      type: FieldMetadataType.RELATION,
+      universalSettings: { relationType: RelationType.MANY_TO_ONE },
+      objectMetadataUniversalIdentifier: 'page-object',
+      relationTargetObjectMetadataUniversalIdentifier: 'intermediate-object',
+    };
+    const secondHop = {
+      ...firstHop,
+      objectMetadataUniversalIdentifier: 'intermediate-object',
+      relationTargetObjectMetadataUniversalIdentifier: 'final-object',
+    };
+    const validate = (hops: (typeof firstHop)[]) =>
+      validateFieldsGroupFromRelationFlatPageLayoutWidget({
+        flatEntityToValidate: {
+          title: 'Related fields',
+          objectMetadataUniversalIdentifier: 'final-object',
+          pageLayoutTabUniversalIdentifier: 'tab',
+          universalConfiguration: {
+            configurationType:
+              WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
+            relationFieldMetadataUniversalIdentifier: 'first',
+            nestedRelationFieldMetadataUniversalIdentifier: 'second',
+            viewUniversalIdentifier: RELATION_FIELD_ID,
+          },
+        },
+        optimisticFlatEntityMapsAndRelatedFlatEntityMaps: {
+          flatFieldMetadataMaps: {
+            byUniversalIdentifier: { first: hops[0], second: hops[1] },
+          },
+          flatPageLayoutTabMaps: {
+            byUniversalIdentifier: {
+              tab: { pageLayoutUniversalIdentifier: 'page' },
+            },
+          },
+          flatPageLayoutMaps: {
+            byUniversalIdentifier: {
+              page: {
+                type: PageLayoutType.RECORD_PAGE,
+                objectMetadataUniversalIdentifier: 'page-object',
+              },
+            },
+          },
+          flatViewMaps: {
+            byUniversalIdentifier: {
+              [RELATION_FIELD_ID]: {
+                objectMetadataUniversalIdentifier: 'final-object',
+              },
+            },
+          },
+        },
+      } as unknown as ValidateFlatPageLayoutWidgetTypeSpecificitiesForCreationArgs);
+    expect(validate([firstHop, secondHop])).toEqual([]);
+    for (const hopIndex of [0, 1]) {
+      for (const invalidHop of [
+        { type: FieldMetadataType.MORPH_RELATION },
+        { universalSettings: { relationType: RelationType.ONE_TO_MANY } },
+        {
+          universalSettings: {
+            relationType: RelationType.MANY_TO_ONE,
+            junctionTargetFieldUniversalIdentifier: 'junction-field',
+          },
+        },
+      ]) {
+        const hops = [firstHop, secondHop].map((hop, index) =>
+          index === hopIndex ? { ...hop, ...invalidHop } : hop,
+        );
+        expect(validate(hops)).not.toEqual([]);
+      }
+    }
   });
 });

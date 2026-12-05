@@ -114,9 +114,20 @@ export type FormFieldConfiguration = {
 
 export type FieldsConfiguration = {
   configurationType: 'FIELDS';
+  isLabelWidthAutoFit?: boolean;
   viewId?: SerializedRelation | null;
   newFieldDefaultVisibility?: boolean | null;
   shouldAllowUserToSeeHiddenFields?: boolean;
+};
+
+export type FieldsGroupFromRelationConfiguration = Omit<
+  FieldsConfiguration,
+  'configurationType'
+> & {
+  configurationType: 'FIELDS_GROUP_FROM_RELATION';
+  nestedRelationFieldMetadataId?: SerializedRelation | null;
+  relationFieldMetadataId: SerializedRelation;
+  isReadOnly?: boolean;
 };
 
 export type FieldRichTextConfiguration = {
@@ -216,6 +227,7 @@ export type PageLayoutWidgetConfiguration =
   | RecordTableConfiguration
   | FieldConfiguration
   | FieldsConfiguration
+  | FieldsGroupFromRelationConfiguration
   | FormFieldConfiguration
   | FieldRichTextConfiguration
   | StandaloneRichTextConfiguration

@@ -181,6 +181,7 @@ export const usePageLayoutHeaderInfo = ({
       });
     }
 
+    case SidePanelPages.FieldsGroupFromRelationSettings:
     case SidePanelPages.RecordPageFieldsSettings: {
       if (!isDefined(widgetInEditMode)) {
         return null;

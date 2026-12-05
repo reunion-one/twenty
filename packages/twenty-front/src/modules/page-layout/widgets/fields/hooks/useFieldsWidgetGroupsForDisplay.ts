@@ -15,12 +15,14 @@ type UseFieldsWidgetGroupsForDisplayParams = {
   widgetId: string;
   viewId: string | null;
   objectNameSingular: string;
+  shouldIncludeLabelIdentifierField?: boolean;
 };
 
 export const useFieldsWidgetGroupsForDisplay = ({
   widgetId,
   viewId,
   objectNameSingular,
+  shouldIncludeLabelIdentifierField = false,
 }: UseFieldsWidgetGroupsForDisplayParams) => {
   const { t } = useLingui();
 
@@ -40,6 +42,7 @@ export const useFieldsWidgetGroupsForDisplay = ({
 
   const viewGroups = useFieldsWidgetGroups({
     viewId,
+    shouldIncludeLabelIdentifierField,
     objectNameSingular,
   });
 

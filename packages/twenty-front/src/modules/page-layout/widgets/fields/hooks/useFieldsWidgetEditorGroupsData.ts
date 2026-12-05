@@ -20,6 +20,7 @@ import {
 type UseFieldsWidgetEditorGroupsDataParams = {
   viewId: string | null;
   objectNameSingular: string;
+  shouldIncludeLabelIdentifierField?: boolean;
 };
 
 type UseFieldsWidgetEditorGroupsDataResult = {
@@ -32,6 +33,7 @@ type UseFieldsWidgetEditorGroupsDataResult = {
 export const useFieldsWidgetEditorGroupsData = ({
   viewId,
   objectNameSingular,
+  shouldIncludeLabelIdentifierField = false,
 }: UseFieldsWidgetEditorGroupsDataParams) => {
   const { view } = useViewById(viewId);
   const { objectMetadataItem } = useObjectMetadataItem({
@@ -65,6 +67,7 @@ export const useFieldsWidgetEditorGroupsData = ({
       activeFields
         .filter((field) =>
           isFieldMetadataEligibleForFieldsWidget({
+            shouldIncludeLabelIdentifierField,
             fieldName: field.name,
             fieldType: field.type,
             isLabelIdentifierField:
@@ -165,7 +168,10 @@ export const useFieldsWidgetEditorGroupsData = ({
       return { groups, ungroupedFields: [], editorMode: 'grouped' };
     }
 
-    if (isDefined(view) && view.viewFields.length > 0) {
+    if (
+      isDefined(view) &&
+      (view.viewFields.length > 0 || shouldIncludeLabelIdentifierField)
+    ) {
       let globalIndex = 0;
       const existingFieldMetadataIds = new Set<string>();
 
@@ -214,6 +220,7 @@ export const useFieldsWidgetEditorGroupsData = ({
 
     return {
       groups: buildDefaultFieldsWidgetGroups({
+        shouldIncludeLabelIdentifierField,
         fields: objectMetadataItem.fields,
         labelIdentifierFieldMetadataItemId:
           labelIdentifierFieldMetadataItem?.id,
@@ -227,6 +234,7 @@ export const useFieldsWidgetEditorGroupsData = ({
     view,
     labelIdentifierFieldMetadataItem,
     workspaceCustomApplicationId,
+    shouldIncludeLabelIdentifierField,
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     i18n.locale,
   ]);

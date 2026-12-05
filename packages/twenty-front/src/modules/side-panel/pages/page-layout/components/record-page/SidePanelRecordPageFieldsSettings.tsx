@@ -17,7 +17,11 @@ import { SelectableListItem } from '@/ui/layout/selectable-list/components/Selec
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
 import { isDefined } from 'twenty-shared/utils';
-import { IconChevronDown, IconLayoutSidebarRight } from 'twenty-ui/icon';
+import {
+  IconArrowsDiagonal,
+  IconChevronDown,
+  IconLayoutSidebarRight,
+} from 'twenty-ui/icon';
 import { type FieldsConfiguration } from '~/generated-metadata/graphql';
 
 const StyledContainer = styled.div`
@@ -83,6 +87,7 @@ export const SidePanelRecordPageFieldsSettings = () => {
 
   const selectableItemIds = [
     'layout',
+    'fit-labels-to-content',
     'new-field-default-visibility',
     'display-more-fields-button',
     'action-button',
@@ -122,6 +127,29 @@ export const SidePanelRecordPageFieldsSettings = () => {
                 id="display-more-fields-button"
                 checked={isShouldAllowUserToSeeHiddenFieldsToggled}
                 onCheckedChange={handleToggleShouldAllowUserToSeeHiddenFields}
+              />
+            </SelectableListItem>
+            <SelectableListItem
+              itemId="fit-labels-to-content"
+              onEnter={() =>
+                updateCurrentWidgetConfig({
+                  configToUpdate: {
+                    isLabelWidthAutoFit:
+                      fieldsConfiguration?.isLabelWidthAutoFit !== true,
+                  },
+                })
+              }
+            >
+              <CommandMenuItemSwitch
+                id="fit-labels-to-content"
+                LeftIcon={IconArrowsDiagonal}
+                text={t`Fit labels to content`}
+                checked={fieldsConfiguration?.isLabelWidthAutoFit === true}
+                onCheckedChange={(isLabelWidthAutoFit) =>
+                  updateCurrentWidgetConfig({
+                    configToUpdate: { isLabelWidthAutoFit },
+                  })
+                }
               />
             </SelectableListItem>
             <NewFieldDefaultVisibilitySwitch

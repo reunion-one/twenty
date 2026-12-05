@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { FieldsWidgetLabelWidthContext } from '@/page-layout/widgets/fields/contexts/FieldsWidgetLabelWidthContext';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
@@ -48,6 +50,7 @@ export const RecordInlineCellAnchoredPortal = ({
   children,
   onCloseEditMode,
 }: RecordInlineCellAnchoredPortalProps) => {
+  const labelWidth = useContext(FieldsWidgetLabelWidthContext);
   const fieldInstanceId = getRecordFieldInputInstanceId({
     recordId,
     fieldName: fieldMetadataItem.name,
@@ -111,7 +114,7 @@ export const RecordInlineCellAnchoredPortal = ({
             position: 0,
             objectMetadataItem,
             showLabel: true,
-            labelWidth: 90,
+            labelWidth,
           }),
           useUpdateRecord: useUpdateOneObjectRecordMutation,
           isDisplayModeFixHeight: true,

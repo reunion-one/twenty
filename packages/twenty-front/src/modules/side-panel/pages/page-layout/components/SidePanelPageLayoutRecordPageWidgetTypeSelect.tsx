@@ -1,3 +1,4 @@
+import { useCreateFieldsGroupFromRelationWidgetFromPicker } from '@/page-layout/widgets/fields-group-from-relation/hooks/useCreateFieldsGroupFromRelationWidgetFromPicker';
 import { AppMenuItemIcon } from '@/applications/components/AppMenuItemIcon';
 import { CommandMenuItem } from '@/command-menu/components/CommandMenuItem';
 import { FIND_MANY_FRONT_COMPONENTS } from '@/front-components/graphql/queries/findManyFrontComponents';
@@ -36,11 +37,11 @@ import { SidePanelPages } from 'twenty-shared/types';
 import {
   isDefined,
   isFrontComponentAvailableInWidgetPicker,
-  isNonEmptyArray,
 } from 'twenty-shared/utils';
 import {
   IconApps,
   IconListDetails,
+  IconRelationManyToOne,
   IconListSearch,
   IconNotes,
 } from 'twenty-ui/icon';
@@ -221,6 +222,15 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
     tabId,
   ]);
 
+  const { handleCreateFieldsGroupFromRelationWidget } =
+    useCreateFieldsGroupFromRelationWidgetFromPicker({
+      pageLayoutId,
+      tabId,
+      objectMetadataId: objectMetadataItem.id,
+      getExistingWidgetPositionIndex,
+      removeExistingWidgetIfReplacing,
+    });
+
   const handleCreateFieldWidget = useCallback(() => {
     const replacePositionIndex = getExistingWidgetPositionIndex();
     removeExistingWidgetIfReplacing();
@@ -399,6 +409,7 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
     'fields',
     'field',
     'note',
+    'fields-group-from-relation',
     ...selectableRelatedRecordsLayoutOptions.map(({ viewType }) => viewType),
     ...frontComponentsWithSelectItemId.map(({ selectItemId }) => selectItemId),
   ];
@@ -435,39 +446,50 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
         </SelectableListItem>
       </SidePanelGroup>
 
-      {isNonEmptyArray(relatedRecordsLayoutOptions) && (
-        <SidePanelGroup heading={t`Related records`}>
-          {relatedRecordsLayoutOptions.map(
-            ({
-              viewType,
-              Icon,
-              label,
-              description,
-              isDisabled,
-              unavailableReason,
-            }) => (
-              <SelectableListItem
-                key={viewType}
-                itemId={viewType}
-                onEnter={() => handleCreateRelatedRecordsWidget(viewType)}
-              >
-                <CommandMenuItem
-                  Icon={Icon}
-                  label={t(label)}
-                  description={
-                    isDefined(unavailableReason)
-                      ? t(unavailableReason)
-                      : t(description)
-                  }
-                  id={viewType}
-                  disabled={isDisabled}
-                  onClick={() => handleCreateRelatedRecordsWidget(viewType)}
-                />
-              </SelectableListItem>
-            ),
-          )}
-        </SidePanelGroup>
-      )}
+      <SidePanelGroup heading={t`Related records`}>
+        <SelectableListItem
+          itemId="fields-group-from-relation"
+          onEnter={handleCreateFieldsGroupFromRelationWidget}
+        >
+          <CommandMenuItem
+            Icon={IconRelationManyToOne}
+            label={t`Fields group from relation`}
+            description={t`Group multiple fields from a record this one points to`}
+            id="fields-group-from-relation"
+            onClick={handleCreateFieldsGroupFromRelationWidget}
+          />
+        </SelectableListItem>
+
+        {relatedRecordsLayoutOptions.map(
+          ({
+            viewType,
+            Icon,
+            label,
+            description,
+            isDisabled,
+            unavailableReason,
+          }) => (
+            <SelectableListItem
+              key={viewType}
+              itemId={viewType}
+              onEnter={() => handleCreateRelatedRecordsWidget(viewType)}
+            >
+              <CommandMenuItem
+                Icon={Icon}
+                label={t(label)}
+                description={
+                  isDefined(unavailableReason)
+                    ? t(unavailableReason)
+                    : t(description)
+                }
+                id={viewType}
+                disabled={isDisabled}
+                onClick={() => handleCreateRelatedRecordsWidget(viewType)}
+              />
+            </SelectableListItem>
+          ),
+        )}
+      </SidePanelGroup>
 
       {frontComponentsWithSelectItemId.length > 0 && (
         <SidePanelGroup heading={t`Front Components`}>

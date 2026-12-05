@@ -12,11 +12,13 @@ import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 type UseFieldsWidgetHiddenFieldsParams = {
   viewId: string | null;
   objectNameSingular: string;
+  shouldIncludeLabelIdentifierField?: boolean;
 };
 
 export const useFieldsWidgetHiddenFields = ({
   viewId,
   objectNameSingular,
+  shouldIncludeLabelIdentifierField = false,
 }: UseFieldsWidgetHiddenFieldsParams) => {
   const { view } = useViewById(viewId);
   const { objectMetadataItem } = useObjectMetadataItem({
@@ -93,5 +95,29 @@ export const useFieldsWidgetHiddenFields = ({
     return [];
   }, [objectMetadataItem, view, visibleFields]);
 
-  return { hiddenFields };
+  const titleField = visibleFields.find(
+    (field) =>
+      field.isActive &&
+      field.id === objectMetadataItem.labelIdentifierFieldMetadataId,
+  );
+  const existingViewFields = [
+    ...(view?.viewFields ?? []),
+    ...(view?.viewFieldGroups?.flatMap((group) => group.viewFields ?? []) ??
+      []),
+  ];
+  const missingTitleField =
+    shouldIncludeLabelIdentifierField &&
+    isDefined(view) &&
+    isDefined(titleField) &&
+    !existingViewFields.some((field) => field.fieldMetadataId === titleField.id)
+      ? [
+          {
+            fieldMetadataItem: titleField,
+            position: existingViewFields.length,
+            isVisible: false,
+            globalIndex: hiddenFields.length,
+          },
+        ]
+      : [];
+  return { hiddenFields: [...hiddenFields, ...missingTitleField] };
 };

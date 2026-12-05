@@ -1,3 +1,5 @@
+import { getFieldPermissions } from '@/object-metadata/utils/getFieldPermissions';
+import { getFieldsGroupFromRelationSources } from '@/page-layout/widgets/fields-group-from-relation/utils/getFieldsGroupFromRelationSources';
 import {
   canAccessThroughAllRecordsOrRlsPermission,
   isDefined,
@@ -94,6 +96,43 @@ export const isPageLayoutWidgetReadable = ({
   viewsByIdMap,
   objectPermissionsByObjectMetadataId,
 }: IsPageLayoutWidgetReadableArguments): boolean => {
+  const relationReadObjectMetadataIds: string[] = [];
+  if (
+    widget.configuration?.__typename === 'FieldsGroupFromRelationConfiguration' &&
+    widget.configuration.relationFieldMetadataId
+  ) {
+    const configuration = widget.configuration;
+    let sourceObject = objectMetadataItems.find(
+      (object) => object.id === pageObjectMetadataId,
+    );
+    for (const fieldMetadataId of [
+      configuration.relationFieldMetadataId,
+      configuration.nestedRelationFieldMetadataId,
+    ].filter(isDefined)) {
+      if (!isDefined(sourceObject)) {
+        return false;
+      }
+      relationReadObjectMetadataIds.push(sourceObject.id);
+      const source = getFieldsGroupFromRelationSources(
+        sourceObject,
+        objectMetadataItems,
+      ).find((item) => item.fieldMetadataId === fieldMetadataId);
+      if (
+        !isDefined(source) ||
+        !getFieldPermissions({
+          objectPermissions: getObjectPermissionsForObject(
+            objectPermissionsByObjectMetadataId,
+            sourceObject.id,
+          ),
+          fieldMetadataId,
+        }).canReadField
+      ) {
+        return false;
+      }
+      sourceObject = source.objectMetadataItem;
+      relationReadObjectMetadataIds.push(sourceObject.id);
+    }
+  }
   const readObjectNameSingular =
     WIDGET_TYPE_TO_READ_OBJECT_NAME_SINGULAR[widget.type];
 
@@ -106,6 +145,7 @@ export const isPageLayoutWidgetReadable = ({
 
   return [
     widget.objectMetadataId,
+    ...relationReadObjectMetadataIds,
     readObjectMetadataId,
     ...getFieldWidgetReadObjectMetadataIds({
       widget,

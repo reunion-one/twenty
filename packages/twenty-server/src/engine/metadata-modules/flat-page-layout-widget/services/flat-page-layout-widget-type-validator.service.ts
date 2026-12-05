@@ -1,3 +1,4 @@
+import { validateFieldsGroupFromRelationFlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-fields-group-from-relation-flat-page-layout-widget.util';
 import { Injectable } from '@nestjs/common';
 
 import { msg } from '@lingui/core/macro';
@@ -55,6 +56,8 @@ export class FlatPageLayoutWidgetTypeValidatorService {
         WidgetConfigurationType.FIELD,
       ),
       FIELDS: validateFieldsFlatPageLayoutWidgetForCreation,
+      FIELDS_GROUP_FROM_RELATION:
+        validateFieldsGroupFromRelationFlatPageLayoutWidget,
       GRAPH: validateGraphFlatPageLayoutWidgetForCreation,
       STANDALONE_RICH_TEXT:
         validateStandaloneRichTextFlatPageLayoutWidgetForCreation,
@@ -130,6 +133,8 @@ export class FlatPageLayoutWidgetTypeValidatorService {
         WidgetConfigurationType.FIELD,
       ),
       FIELDS: () => [],
+      FIELDS_GROUP_FROM_RELATION:
+        validateFieldsGroupFromRelationFlatPageLayoutWidget,
       GRAPH: validateGraphFlatPageLayoutWidgetForUpdate,
       STANDALONE_RICH_TEXT:
         validateStandaloneRichTextFlatPageLayoutWidgetForUpdate,

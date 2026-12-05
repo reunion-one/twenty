@@ -247,6 +247,7 @@ export type {
   FieldConfiguration,
   FormFieldConfiguration,
   FieldsConfiguration,
+  FieldsGroupFromRelationConfiguration,
   FieldRichTextConfiguration,
   StandaloneRichTextConfiguration,
   IframeConfiguration,
