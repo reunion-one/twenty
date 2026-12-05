@@ -386,6 +386,14 @@ type AiRunUsage {
   outputTokens: Int!
 }
 
+type AiSystemPromptOverrideSection {
+  defaultTemplate: String!
+  isDefaultChanged: Boolean!
+  overrideContent: String
+  sectionKey: String!
+  title: String!
+}
+
 type AiSystemPromptPreview {
   estimatedTokenCount: Int!
   sections: [AiSystemPromptSection!]!
@@ -395,6 +403,18 @@ type AiSystemPromptSection {
   content: String!
   estimatedTokenCount: Int!
   title: String!
+}
+
+type AiToolAvailability {
+  isAgentEnabled: Boolean!
+  isMcpEnabled: Boolean!
+  toolIdentifier: String!
+  toolName: String
+}
+
+type AiToolAvailabilityLimits {
+  neverAvailableOverMcp: [String!]!
+  neverAvailableToAgents: [String!]!
 }
 
 enum AllMetadataName {
@@ -2750,7 +2770,19 @@ type FieldRichTextConfiguration {
 
 type FieldsConfiguration {
   configurationType: WidgetConfigurationType!
+  isLabelWidthAutoFit: Boolean
   newFieldDefaultVisibility: Boolean
+  shouldAllowUserToSeeHiddenFields: Boolean
+  viewId: String
+}
+
+type FieldsGroupFromRelationConfiguration {
+  configurationType: WidgetConfigurationType!
+  isLabelWidthAutoFit: Boolean
+  isReadOnly: Boolean
+  nestedRelationFieldMetadataId: String
+  newFieldDefaultVisibility: Boolean
+  relationFieldMetadataId: String!
   shouldAllowUserToSeeHiddenFields: Boolean
   viewId: String
 }
@@ -3715,6 +3747,7 @@ type Mutation {
   createWebhook(input: CreateWebhookInput!): Webhook!
   deactivateSkill(id: UUID!): Skill!
   deleteAgentChatChannel(channelId: UUID!, destinationChannelId: UUID): Boolean!
+  deleteAiSystemPromptOverride(sectionKey: String!): Boolean!
   deleteAppKeyValue(key: String!, scope: AppKeyValueScope = WORKSPACE): Boolean!
   deleteAppMessageChannel(id: UUID!): MessageChannel!
   deleteApplicationRegistration(id: String!): Boolean!
@@ -3840,6 +3873,8 @@ type Mutation {
   sendInvitations(emails: [String!]!, roleId: UUID): SendInvitations!
   sendMessageCampaign(input: SendMessageCampaignInput!): SendMessageCampaignOutputDTO!
   sendMessageCampaignTest(input: SendMessageCampaignTestInput!): SendEmailViaDomainOutput!
+  setAiToolAvailabilities(input: SetAiToolAvailabilitiesInput!): [AiToolAvailability!]!
+  setAiToolAvailability(input: SetAiToolAvailabilityInput!): AiToolAvailability!
   setAppKeyValue(input: SetAppKeyValueInput!): AppKeyValue!
   setApplicationPrimaryPublicDomain(applicationId: String!, publicDomainId: String!): PublicDomain!
   setBillingPartnerCode(partnerCode: String!): BillingPartnerCode!
@@ -3937,6 +3972,7 @@ type Mutation {
   uploadNewWorkspaceLogo(file: Upload!, workspaceId: String!): FileWithSignedUrl! @deprecated(reason: "Use createNewWorkspaceLogoUpload and completeNewWorkspaceLogoUpload, which send the logo straight to file storage.")
   uploadWorkspaceLogo(file: Upload!): FileWithSignedUrl! @deprecated(reason: "Use createFileUpload with the CorePicture folder and completeWorkspaceLogoUpload, which send the logo straight to file storage.")
   uploadWorkspaceMemberProfilePicture(file: Upload!): FileWithSignedUrl! @deprecated(reason: "Use createFileUpload with the CorePicture folder and completeWorkspaceMemberProfilePictureUpload, which send the picture straight to file storage.")
+  upsertAiSystemPromptOverride(input: UpsertAiSystemPromptOverrideInput!): Boolean!
   upsertFieldPermissions(upsertFieldPermissionsInput: UpsertFieldPermissionsInput!): [FieldPermission!]!
   upsertFieldsWidget(input: UpsertFieldsWidgetInput!): View!
   upsertObjectPermissions(upsertObjectPermissionsInput: UpsertObjectPermissionsInput!): [ObjectPermission!]!
@@ -4519,6 +4555,9 @@ type Query {
   agentRuns(agentId: UUID!, limit: Int! = 100): [AgentRun!]!
   aiChatUsage: AiChatUsage
   aiChatUserCreditsUsage: AiChatUserCreditsUsage
+  aiSystemPromptOverrideSections: [AiSystemPromptOverrideSection!]!
+  aiToolAvailabilities: [AiToolAvailability!]!
+  aiToolAvailabilityLimits: AiToolAvailabilityLimits!
   apiKey(input: GetApiKeyInput!): ApiKey
   apiKeys: [ApiKey!]!
   appConnection(id: ID!): AppConnection!
@@ -5188,6 +5227,16 @@ type Sentry {
   environment: String
   release: String
   tracesSampleRate: Float
+}
+
+input SetAiToolAvailabilitiesInput {
+  items: [SetAiToolAvailabilityInput!]!
+}
+
+input SetAiToolAvailabilityInput {
+  isAgentEnabled: Boolean!
+  isMcpEnabled: Boolean!
+  toolIdentifier: String!
 }
 
 input SetAppKeyValueInput {
@@ -6110,6 +6159,11 @@ input UpdateWorkspaceMemberSettingsInput {
 """The `Upload` scalar type represents a file upload."""
 scalar Upload
 
+input UpsertAiSystemPromptOverrideInput {
+  content: String!
+  sectionKey: String!
+}
+
 input UpsertFieldPermissionsInput {
   fieldPermissions: [FieldPermissionInput!]!
   roleId: UUID!
@@ -6818,7 +6872,7 @@ type Webhook {
   updatedAt: DateTime!
 }
 
-union WidgetConfiguration = AggregateChartConfiguration | BarChartConfiguration | CalendarConfiguration | CallRecordingSummaryConfiguration | CallRecordingTranscriptConfiguration | ChatConfiguration | ChatThreadsConfiguration | EmailThreadConfiguration | EmailsConfiguration | FieldConfiguration | FieldRichTextConfiguration | FieldsConfiguration | FilesConfiguration | FormFieldConfiguration | FrontComponentConfiguration | IframeConfiguration | LineChartConfiguration | MessageCampaignBodyConfiguration | MessageCampaignDetailsConfiguration | NotesConfiguration | PieChartConfiguration | RecordTableConfiguration | StandaloneRichTextConfiguration | TasksConfiguration | TimelineConfiguration | ViewConfiguration | WorkflowConfiguration | WorkflowRunConfiguration | WorkflowVersionConfiguration
+union WidgetConfiguration = AggregateChartConfiguration | BarChartConfiguration | CalendarConfiguration | CallRecordingSummaryConfiguration | CallRecordingTranscriptConfiguration | ChatConfiguration | ChatThreadsConfiguration | EmailThreadConfiguration | EmailsConfiguration | FieldConfiguration | FieldRichTextConfiguration | FieldsConfiguration | FieldsGroupFromRelationConfiguration | FilesConfiguration | FormFieldConfiguration | FrontComponentConfiguration | IframeConfiguration | LineChartConfiguration | MessageCampaignBodyConfiguration | MessageCampaignDetailsConfiguration | NotesConfiguration | PieChartConfiguration | RecordTableConfiguration | StandaloneRichTextConfiguration | TasksConfiguration | TimelineConfiguration | ViewConfiguration | WorkflowConfiguration | WorkflowRunConfiguration | WorkflowVersionConfiguration
 
 enum WidgetConfigurationType {
   AGGREGATE_CHART
@@ -6832,6 +6886,7 @@ enum WidgetConfigurationType {
   EMAIL_THREAD
   FIELD
   FIELDS
+  FIELDS_GROUP_FROM_RELATION
   FIELD_RICH_TEXT
   FILES
   FORM_FIELD
@@ -6862,6 +6917,7 @@ enum WidgetType {
   EMAIL_THREAD
   FIELD
   FIELDS
+  FIELDS_GROUP_FROM_RELATION
   FIELD_RICH_TEXT
   FILES
   FORM_FIELD
