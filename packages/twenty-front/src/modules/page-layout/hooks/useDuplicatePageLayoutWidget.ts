@@ -16,6 +16,7 @@ import { useCallback } from 'react';
 import { appendCopySuffix, isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { v4 as uuidv4 } from 'uuid';
+import { WidgetConfigurationType } from '~/generated-metadata/graphql';
 
 export const useDuplicatePageLayoutWidget = (
   pageLayoutIdFromProps?: string,
@@ -94,7 +95,11 @@ export const useDuplicatePageLayoutWidget = (
         ...sourceWidget,
         id: newWidgetId,
         title: appendCopySuffix(sourceWidget.title),
-        configuration: clonedConfiguration,
+        configuration:
+          clonedConfiguration.configurationType ===
+          WidgetConfigurationType.FIELD
+            ? { ...clonedConfiguration, cardViewIds: [] }
+            : clonedConfiguration,
         ...generateDuplicatedTimestamps(),
       };
 

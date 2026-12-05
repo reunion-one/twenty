@@ -1,3 +1,7 @@
+import { createOnePageLayoutWidget } from 'test/integration/metadata/suites/page-layout-widget/utils/create-one-page-layout-widget.util';
+import { destroyOnePageLayoutWidget } from 'test/integration/metadata/suites/page-layout-widget/utils/destroy-one-page-layout-widget.util';
+import { createOneView } from 'test/integration/metadata/suites/view/utils/create-one-view.util';
+import { destroyOneView } from 'test/integration/metadata/suites/view/utils/destroy-one-view.util';
 import {
   VIEW_FIELD_GQL_FIELDS,
   VIEW_FIELD_GROUP_GQL_FIELDS,
@@ -6,10 +10,20 @@ import {
 import { findViewFieldGroups } from 'test/integration/metadata/suites/view-field-group/utils/find-view-field-groups.util';
 import { upsertFieldsWidget } from 'test/integration/metadata/suites/view-field-group/utils/upsert-fields-widget.util';
 import { findViewFields } from 'test/integration/metadata/suites/view-field/utils/find-view-fields.util';
+import {
+  PageLayoutTabLayoutMode,
+  ViewType,
+  WidgetType,
+} from 'twenty-shared/types';
 import { v4 as uuidv4 } from 'uuid';
+
+import { FieldDisplayMode } from 'src/engine/metadata-modules/page-layout-widget/enums/field-display-mode.enum';
+import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
 
 type FieldsWidgetTestSetup = {
   widgetId: string;
+  pageLayoutTabId: string;
+  objectMetadataId: string;
   viewId: string;
   labelIdentifierFieldMetadataId: string | null;
   viewFields: Array<{
@@ -34,7 +48,7 @@ const VIEW_WITH_FIELDS_AND_GROUPS_GQL_FIELDS = `
 const fetchFieldsWidgetTestSetup = async (): Promise<FieldsWidgetTestSetup> => {
   // TODO refactor should not use global source for that
   const widgets = await global.testDataSource.query(
-    `SELECT id, configuration->>'viewId' AS "viewId"
+    `SELECT id, "pageLayoutTabId", configuration->>'viewId' AS "viewId"
      FROM core."pageLayoutWidget"
      WHERE type = 'FIELDS'
        AND "deletedAt" IS NULL
@@ -43,7 +57,7 @@ const fetchFieldsWidgetTestSetup = async (): Promise<FieldsWidgetTestSetup> => {
 
   expect(widgets.length).toBeGreaterThan(0);
 
-  const { id: widgetId, viewId } = widgets[0];
+  const { id: widgetId, pageLayoutTabId, viewId } = widgets[0];
 
   expect(widgetId).toBeDefined();
   expect(viewId).toBeDefined();
@@ -68,7 +82,14 @@ const fetchFieldsWidgetTestSetup = async (): Promise<FieldsWidgetTestSetup> => {
 
   const viewFields = data.getViewFields;
 
-  return { widgetId, viewId, labelIdentifierFieldMetadataId, viewFields };
+  return {
+    widgetId,
+    pageLayoutTabId,
+    objectMetadataId: views[0].objectMetadataId,
+    viewId,
+    labelIdentifierFieldMetadataId,
+    viewFields,
+  };
 };
 
 describe('upsertFieldsWidget', () => {
@@ -418,6 +439,110 @@ describe('upsertFieldsWidget', () => {
       expect(updatedField!.position).toBe(99);
       expect(updatedField!.viewFieldGroupId).toBeNull();
     });
+  });
+
+  it('writes only to listed FIELDS_WIDGET card views @custom', async () => {
+    const cardViewId = uuidv4();
+    const unlistedViewId = uuidv4();
+    const tableViewId = uuidv4();
+    const createdViewIds: string[] = [];
+    let widgetId: string | undefined;
+    const targetField = testSetup.viewFields.find(
+      (field) =>
+        field.fieldMetadataId !== testSetup.labelIdentifierFieldMetadataId,
+    )!;
+
+    expect(targetField).toBeDefined();
+
+    try {
+      for (const viewId of [cardViewId, unlistedViewId, tableViewId]) {
+        const view = await createOneView({
+          input: {
+            id: viewId,
+            name: `Card fields ${viewId}`,
+            icon: 'IconListDetails',
+            objectMetadataId: testSetup.objectMetadataId,
+            type:
+              viewId === tableViewId ? ViewType.TABLE : ViewType.FIELDS_WIDGET,
+          },
+          expectToFail: false,
+        });
+
+        expect(view.errors).toBeUndefined();
+        createdViewIds.push(viewId);
+      }
+
+      const widget = await createOnePageLayoutWidget({
+        input: {
+          pageLayoutTabId: testSetup.pageLayoutTabId,
+          title: 'Card fields test',
+          type: WidgetType.FIELD,
+          objectMetadataId: testSetup.objectMetadataId,
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
+            index: 99,
+          },
+          configuration: {
+            configurationType: WidgetConfigurationType.FIELD,
+            fieldMetadataId: targetField.fieldMetadataId,
+            fieldDisplayMode: FieldDisplayMode.CARD,
+            cardViewIds: [cardViewId, tableViewId],
+          },
+        },
+        gqlFields: 'id',
+        expectToFail: false,
+      });
+
+      expect(widget.errors).toBeUndefined();
+      widgetId = widget.data.createPageLayoutWidget.id;
+
+      const fields = [
+        {
+          fieldMetadataId: targetField.fieldMetadataId,
+          isVisible: true,
+          position: 0,
+        },
+      ];
+      const saved = await upsertFieldsWidget({
+        input: { widgetId, viewId: cardViewId, fields },
+        gqlFields: VIEW_WITH_FIELDS_AND_GROUPS_GQL_FIELDS,
+        expectToFail: false,
+      });
+
+      expect(saved.errors).toBeUndefined();
+      expect(saved.data.upsertFieldsWidget.id).toBe(cardViewId);
+
+      const persisted = await findViewFields({
+        viewId: cardViewId,
+        gqlFields: 'fieldMetadataId isVisible position',
+        expectToFail: false,
+      });
+
+      expect(persisted.data.getViewFields).toEqual([
+        expect.objectContaining(fields[0]),
+      ]);
+
+      for (const viewId of [unlistedViewId, tableViewId]) {
+        const rejected = await upsertFieldsWidget({
+          input: { widgetId, viewId, fields },
+          expectToFail: true,
+        });
+
+        expect(rejected.errors).toEqual([
+          expect.objectContaining({
+            message: 'Fields widget has no associated view',
+          }),
+        ]);
+      }
+    } finally {
+      if (widgetId) {
+        await destroyOnePageLayoutWidget({ input: { id: widgetId } });
+      }
+
+      for (const viewId of createdViewIds) {
+        await destroyOneView({ viewId, expectToFail: false });
+      }
+    }
   });
 
   describe('validation', () => {

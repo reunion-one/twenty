@@ -37,6 +37,26 @@ export class FieldConfigurationDTO implements FieldConfiguration {
   @IsUUID()
   viewId?: string;
 
+  @Field(() => [String], { nullable: true })
+  @IsOptional()
+  @IsUUID('all', { each: true })
+  cardViewIds?: string[] | null;
+
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  shouldAllowUserToSeeHiddenFields?: boolean;
+
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  isLabelWidthAutoFit?: boolean;
+
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  newFieldDefaultVisibility?: boolean | null;
+
   @Field(() => String, { nullable: true })
   @IsOptional()
   @IsUUID()

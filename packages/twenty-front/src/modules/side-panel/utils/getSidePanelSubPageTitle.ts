@@ -15,6 +15,8 @@ export const getSidePanelSubPageTitle = (
     case SidePanelSubPages.PageLayoutRecordTableSort:
       return t`Sorts`;
     case SidePanelSubPages.PageLayoutFieldRelationTableFields:
+    case SidePanelSubPages.PageLayoutCardFieldTargets:
+    case SidePanelSubPages.PageLayoutCardFields:
       return t`Fields`;
     case SidePanelSubPages.PageLayoutWidgetVisibility:
       return t`Visibility`;

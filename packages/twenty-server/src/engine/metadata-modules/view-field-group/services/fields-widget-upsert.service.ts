@@ -17,14 +17,12 @@ import { resolveEntityRelationUniversalIdentifiers } from 'src/engine/metadata-m
 import { splitEntitiesByRemovalStrategy } from 'src/engine/metadata-modules/flat-entity/utils/split-entities-by-removal-strategy.util';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
-import { isFlatPageLayoutWidgetConfigurationOfType } from 'src/engine/metadata-modules/flat-page-layout-widget/utils/is-flat-page-layout-widget-configuration-of-type.util';
 import { type FlatViewFieldGroupMaps } from 'src/engine/metadata-modules/flat-view-field-group/types/flat-view-field-group-maps.type';
 import { type FlatViewFieldGroup } from 'src/engine/metadata-modules/flat-view-field-group/types/flat-view-field-group.type';
 import { DEFAULT_VIEW_FIELD_SIZE } from 'src/engine/metadata-modules/flat-view-field/constants/default-view-field-size.constant';
 import { type FlatViewField } from 'src/engine/metadata-modules/flat-view-field/types/flat-view-field.type';
 import { fromViewFieldOverridesToUniversalOverrides } from 'src/engine/metadata-modules/flat-view-field/utils/from-view-field-overrides-to-universal-overrides.util';
 import { type FlatViewMaps } from 'src/engine/metadata-modules/flat-view/types/flat-view-maps.type';
-import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
 import { isCallerOverridingEntity } from 'src/engine/metadata-modules/overrides/utils/is-caller-overriding-entity.util';
 import { sanitizeOverridableEntityInput } from 'src/engine/metadata-modules/overrides/utils/sanitize-overridable-entity-input.util';
 import { type UpsertFieldsWidgetFieldInput } from 'src/engine/metadata-modules/view-field-group/dtos/inputs/upsert-fields-widget-field.input';
@@ -34,6 +32,7 @@ import {
   ViewFieldGroupException,
   ViewFieldGroupExceptionCode,
 } from 'src/engine/metadata-modules/view-field-group/exceptions/view-field-group.exception';
+import { resolveFieldsWidgetUpsertTarget } from 'src/engine/metadata-modules/view-field-group/services/resolve-fields-widget-upsert-target.util';
 import { ViewEntity } from 'src/engine/metadata-modules/view/entities/view.entity';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
@@ -102,31 +101,12 @@ export class FieldsWidgetUpsertService {
       flatEntityMaps: flatPageLayoutWidgetMaps,
     });
 
-    if (
-      !isDefined(widget) ||
-      (!isFlatPageLayoutWidgetConfigurationOfType(
+    const { viewId, shouldIncludeLabelIdentifierField } =
+      resolveFieldsWidgetUpsertTarget({
         widget,
-        WidgetConfigurationType.FIELDS,
-      ) &&
-        !isFlatPageLayoutWidgetConfigurationOfType(
-          widget,
-          WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
-        ))
-    ) {
-      throw new ViewFieldGroupException(
-        t`Fields widget not found`,
-        ViewFieldGroupExceptionCode.FIELDS_WIDGET_NOT_FOUND,
-      );
-    }
-
-    const viewId = widget.configuration.viewId;
-
-    if (!isDefined(viewId)) {
-      throw new ViewFieldGroupException(
-        t`Fields widget has no associated view`,
-        ViewFieldGroupExceptionCode.VIEW_NOT_FOUND,
-      );
-    }
+        viewId: input.viewId,
+        flatViewMaps,
+      });
 
     const flatView = findFlatEntityByIdInFlatEntityMaps({
       flatEntityId: viewId,
@@ -180,9 +160,7 @@ export class FieldsWidgetUpsertService {
         applicationId: workspaceCustomFlatApplication.id,
         applicationUniversalIdentifier:
           workspaceCustomFlatApplication.universalIdentifier,
-        shouldIncludeLabelIdentifierField:
-          widget.configuration.configurationType ===
-          WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
+        shouldIncludeLabelIdentifierField,
         labelIdentifierFieldMetadataId,
         flatFieldMetadataMaps,
         flatViewMaps,
@@ -198,9 +176,7 @@ export class FieldsWidgetUpsertService {
         applicationId: workspaceCustomFlatApplication.id,
         applicationUniversalIdentifier:
           workspaceCustomFlatApplication.universalIdentifier,
-        shouldIncludeLabelIdentifierField:
-          widget.configuration.configurationType ===
-          WidgetConfigurationType.FIELDS_GROUP_FROM_RELATION,
+        shouldIncludeLabelIdentifierField,
         labelIdentifierFieldMetadataId,
         flatFieldMetadataMaps,
         flatViewMaps,

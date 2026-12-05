@@ -12,10 +12,14 @@ import { widgetCardHoveredComponentFamilyState } from '@/page-layout/widgets/sta
 import { getWidgetCardVariant } from '@/page-layout/widgets/utils/getWidgetCardVariant';
 import { getWidgetHeaderActionDefinition } from '@/page-layout/widgets/utils/getWidgetHeaderActionDefinition';
 import { useOpenWidgetSettingsInSidePanel } from '@/side-panel/hooks/useOpenWidgetSettingsInSidePanel';
+import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
+import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomComponentFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentFamilyState';
 import { type MouseEvent } from 'react';
 import { isDefined } from 'twenty-shared/utils';
+import { SidePanelPages } from 'twenty-shared/types';
 import { WidgetType } from '~/generated-metadata/graphql';
 
 export const useWidgetRendererState = (widget: PageLayoutWidget) => {
@@ -37,6 +41,10 @@ export const useWidgetRendererState = (widget: PageLayoutWidget) => {
   );
 
   const isEditing = pageLayoutEditingWidgetId === widget.id;
+  const isSidePanelOpened = useAtomStateValue(isSidePanelOpenedState);
+  const sidePanelNavigationStack = useAtomStateValue(
+    sidePanelNavigationStackState,
+  );
   const isDragging = pageLayoutDraggingWidgetId === widget.id;
   const isResizing = pageLayoutResizingWidgetId === widget.id;
 
@@ -66,6 +74,14 @@ export const useWidgetRendererState = (widget: PageLayoutWidget) => {
     presentation === 'solo' ? hasHeaderAction : !hideHeaderInViewMode;
 
   const handleClick = () => {
+    if (
+      isEditing &&
+      isSidePanelOpened &&
+      sidePanelNavigationStack.at(-1)?.page ===
+        SidePanelPages.RecordPageFieldSettings
+    ) {
+      return;
+    }
     openWidgetSettingsInSidePanel({
       widgetId: widget.id,
       widgetType: widget.type,

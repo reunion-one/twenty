@@ -1,5 +1,6 @@
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { useCreatePendingFieldsWidgetViews } from '@/page-layout/hooks/useCreatePendingFieldsWidgetViews';
+import { useCreatePendingCardFieldsViews } from '@/page-layout/widgets/field/card-fields/useCreatePendingCardFieldsViews';
 import { useCreatePendingRecordTableWidgetViews } from '@/page-layout/hooks/useCreatePendingRecordTableWidgetViews';
 import { useUpdatePageLayoutWithTabsAndWidgets } from '@/page-layout/hooks/useUpdatePageLayoutWithTabsAndWidgets';
 import { PageLayoutComponentInstanceContext } from '@/page-layout/states/contexts/PageLayoutComponentInstanceContext';
@@ -44,6 +45,7 @@ export const useSavePageLayout = (pageLayoutIdFromProps: string) => {
 
   const { createPendingFieldsWidgetViews } =
     useCreatePendingFieldsWidgetViews();
+  const { createPendingCardFieldsViews } = useCreatePendingCardFieldsViews();
 
   const { createPendingRecordTableWidgetViews } =
     useCreatePendingRecordTableWidgetViews();
@@ -54,6 +56,7 @@ export const useSavePageLayout = (pageLayoutIdFromProps: string) => {
 
   const savePageLayout = useCallback(async () => {
     await createPendingFieldsWidgetViews(pageLayoutId);
+    await createPendingCardFieldsViews(pageLayoutId);
     await createPendingRecordTableWidgetViews(pageLayoutId);
 
     const pageLayoutDraft = store.get(pageLayoutDraftCallbackState);
@@ -96,6 +99,7 @@ export const useSavePageLayout = (pageLayoutIdFromProps: string) => {
     return result;
   }, [
     createPendingFieldsWidgetViews,
+    createPendingCardFieldsViews,
     createPendingRecordTableWidgetViews,
     objectMetadataItems,
     pageLayoutCurrentLayoutsCallbackState,
