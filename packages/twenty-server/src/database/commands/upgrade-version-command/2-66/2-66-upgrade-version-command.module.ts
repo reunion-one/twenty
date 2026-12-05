@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { AddMessageRawContentObjectCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796376981115-add-message-raw-content-object.command';
 import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/workspace-iterator.module';
 import { InboxRenameMigrationService } from 'src/database/commands/upgrade-version-command/2-66/services/inbox-rename-migration.service';
 import { AddAiChatChannelAndRecordLinkCommandMenuItemsCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796028895963-add-ai-chat-channel-and-record-link-command-menu-items.command';
@@ -39,6 +40,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     WorkspaceSchemaManagerModule,
   ],
   providers: [
+    AddMessageRawContentObjectCommand,
     RemoveTwentyStandardApplicationRoleCommand,
     AddAiChatChannelAndRecordLinkCommandMenuItemsCommand,
     MoveAdminRoleToWorkspaceCustomApplicationCommand,
