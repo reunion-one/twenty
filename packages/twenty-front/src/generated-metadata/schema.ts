@@ -416,6 +416,15 @@ export type AiRunUsage = {
   outputTokens: Scalars['Int']['output'];
 };
 
+export type AiSystemPromptOverrideSection = {
+  __typename?: 'AiSystemPromptOverrideSection';
+  defaultTemplate: Scalars['String']['output'];
+  isDefaultChanged: Scalars['Boolean']['output'];
+  overrideContent?: Maybe<Scalars['String']['output']>;
+  sectionKey: Scalars['String']['output'];
+  title: Scalars['String']['output'];
+};
+
 export type AiSystemPromptPreview = {
   __typename?: 'AiSystemPromptPreview';
   estimatedTokenCount: Scalars['Int']['output'];
@@ -427,6 +436,20 @@ export type AiSystemPromptSection = {
   content: Scalars['String']['output'];
   estimatedTokenCount: Scalars['Int']['output'];
   title: Scalars['String']['output'];
+};
+
+export type AiToolAvailability = {
+  __typename?: 'AiToolAvailability';
+  isAgentEnabled: Scalars['Boolean']['output'];
+  isMcpEnabled: Scalars['Boolean']['output'];
+  toolIdentifier: Scalars['String']['output'];
+  toolName?: Maybe<Scalars['String']['output']>;
+};
+
+export type AiToolAvailabilityLimits = {
+  __typename?: 'AiToolAvailabilityLimits';
+  neverAvailableOverMcp: Array<Scalars['String']['output']>;
+  neverAvailableToAgents: Array<Scalars['String']['output']>;
 };
 
 export enum AllMetadataName {
@@ -2890,7 +2913,20 @@ export type FieldRichTextConfiguration = {
 export type FieldsConfiguration = {
   __typename?: 'FieldsConfiguration';
   configurationType: WidgetConfigurationType;
+  isLabelWidthAutoFit?: Maybe<Scalars['Boolean']['output']>;
   newFieldDefaultVisibility?: Maybe<Scalars['Boolean']['output']>;
+  shouldAllowUserToSeeHiddenFields?: Maybe<Scalars['Boolean']['output']>;
+  viewId?: Maybe<Scalars['String']['output']>;
+};
+
+export type FieldsGroupFromRelationConfiguration = {
+  __typename?: 'FieldsGroupFromRelationConfiguration';
+  configurationType: WidgetConfigurationType;
+  isLabelWidthAutoFit?: Maybe<Scalars['Boolean']['output']>;
+  isReadOnly?: Maybe<Scalars['Boolean']['output']>;
+  nestedRelationFieldMetadataId?: Maybe<Scalars['String']['output']>;
+  newFieldDefaultVisibility?: Maybe<Scalars['Boolean']['output']>;
+  relationFieldMetadataId: Scalars['String']['output'];
   shouldAllowUserToSeeHiddenFields?: Maybe<Scalars['Boolean']['output']>;
   viewId?: Maybe<Scalars['String']['output']>;
 };
@@ -3904,6 +3940,7 @@ export type Mutation = {
   createWebhook: Webhook;
   deactivateSkill: Skill;
   deleteAgentChatChannel: Scalars['Boolean']['output'];
+  deleteAiSystemPromptOverride: Scalars['Boolean']['output'];
   deleteAppKeyValue: Scalars['Boolean']['output'];
   deleteAppMessageChannel: MessageChannel;
   deleteApplicationRegistration: Scalars['Boolean']['output'];
@@ -4032,6 +4069,8 @@ export type Mutation = {
   sendInvitations: SendInvitations;
   sendMessageCampaign: SendMessageCampaignOutputDto;
   sendMessageCampaignTest: SendEmailViaDomainOutput;
+  setAiToolAvailabilities: Array<AiToolAvailability>;
+  setAiToolAvailability: AiToolAvailability;
   setAppKeyValue: AppKeyValue;
   setApplicationPrimaryPublicDomain: PublicDomain;
   setBillingPartnerCode: BillingPartnerCode;
@@ -4137,6 +4176,7 @@ export type Mutation = {
   uploadWorkspaceLogo: FileWithSignedUrl;
   /** @deprecated Use createFileUpload with the CorePicture folder and completeWorkspaceMemberProfilePictureUpload, which send the picture straight to file storage. */
   uploadWorkspaceMemberProfilePicture: FileWithSignedUrl;
+  upsertAiSystemPromptOverride: Scalars['Boolean']['output'];
   upsertFieldPermissions: Array<FieldPermission>;
   upsertFieldsWidget: View;
   upsertObjectPermissions: Array<ObjectPermission>;
@@ -4552,6 +4592,11 @@ export type MutationDeactivateSkillArgs = {
 export type MutationDeleteAgentChatChannelArgs = {
   channelId: Scalars['UUID']['input'];
   destinationChannelId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+export type MutationDeleteAiSystemPromptOverrideArgs = {
+  sectionKey: Scalars['String']['input'];
 };
 
 
@@ -5161,6 +5206,16 @@ export type MutationSendMessageCampaignTestArgs = {
 };
 
 
+export type MutationSetAiToolAvailabilitiesArgs = {
+  input: SetAiToolAvailabilitiesInput;
+};
+
+
+export type MutationSetAiToolAvailabilityArgs = {
+  input: SetAiToolAvailabilityInput;
+};
+
+
 export type MutationSetAppKeyValueArgs = {
   input: SetAppKeyValueInput;
 };
@@ -5673,6 +5728,11 @@ export type MutationUploadWorkspaceLogoArgs = {
 
 export type MutationUploadWorkspaceMemberProfilePictureArgs = {
   file: Scalars['Upload']['input'];
+};
+
+
+export type MutationUpsertAiSystemPromptOverrideArgs = {
+  input: UpsertAiSystemPromptOverrideInput;
 };
 
 
@@ -6345,6 +6405,9 @@ export type Query = {
   agentRuns: Array<AgentRun>;
   aiChatUsage?: Maybe<AiChatUsage>;
   aiChatUserCreditsUsage?: Maybe<AiChatUserCreditsUsage>;
+  aiSystemPromptOverrideSections: Array<AiSystemPromptOverrideSection>;
+  aiToolAvailabilities: Array<AiToolAvailability>;
+  aiToolAvailabilityLimits: AiToolAvailabilityLimits;
   apiKey?: Maybe<ApiKey>;
   apiKeys: Array<ApiKey>;
   appConnection: AppConnection;
@@ -7600,6 +7663,16 @@ export type Sentry = {
   tracesSampleRate?: Maybe<Scalars['Float']['output']>;
 };
 
+export type SetAiToolAvailabilitiesInput = {
+  items: Array<SetAiToolAvailabilityInput>;
+};
+
+export type SetAiToolAvailabilityInput = {
+  isAgentEnabled: Scalars['Boolean']['input'];
+  isMcpEnabled: Scalars['Boolean']['input'];
+  toolIdentifier: Scalars['String']['input'];
+};
+
 export type SetAppKeyValueInput = {
   key: Scalars['String']['input'];
   scope?: InputMaybe<AppKeyValueScope>;
@@ -8562,6 +8635,11 @@ export type UpdateWorkspaceMemberSettingsInput = {
   workspaceMemberId: Scalars['UUID']['input'];
 };
 
+export type UpsertAiSystemPromptOverrideInput = {
+  content: Scalars['String']['input'];
+  sectionKey: Scalars['String']['input'];
+};
+
 export type UpsertFieldPermissionsInput = {
   fieldPermissions: Array<FieldPermissionInput>;
   roleId: Scalars['UUID']['input'];
@@ -9283,7 +9361,7 @@ export type Webhook = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
-export type WidgetConfiguration = AggregateChartConfiguration | BarChartConfiguration | CalendarConfiguration | CallRecordingSummaryConfiguration | CallRecordingTranscriptConfiguration | ChatConfiguration | ChatThreadsConfiguration | EmailThreadConfiguration | EmailsConfiguration | FieldConfiguration | FieldRichTextConfiguration | FieldsConfiguration | FilesConfiguration | FormFieldConfiguration | FrontComponentConfiguration | IframeConfiguration | LineChartConfiguration | MessageCampaignBodyConfiguration | MessageCampaignDetailsConfiguration | NotesConfiguration | PieChartConfiguration | RecordTableConfiguration | StandaloneRichTextConfiguration | TasksConfiguration | TimelineConfiguration | ViewConfiguration | WorkflowConfiguration | WorkflowRunConfiguration | WorkflowVersionConfiguration;
+export type WidgetConfiguration = AggregateChartConfiguration | BarChartConfiguration | CalendarConfiguration | CallRecordingSummaryConfiguration | CallRecordingTranscriptConfiguration | ChatConfiguration | ChatThreadsConfiguration | EmailThreadConfiguration | EmailsConfiguration | FieldConfiguration | FieldRichTextConfiguration | FieldsConfiguration | FieldsGroupFromRelationConfiguration | FilesConfiguration | FormFieldConfiguration | FrontComponentConfiguration | IframeConfiguration | LineChartConfiguration | MessageCampaignBodyConfiguration | MessageCampaignDetailsConfiguration | NotesConfiguration | PieChartConfiguration | RecordTableConfiguration | StandaloneRichTextConfiguration | TasksConfiguration | TimelineConfiguration | ViewConfiguration | WorkflowConfiguration | WorkflowRunConfiguration | WorkflowVersionConfiguration;
 
 export enum WidgetConfigurationType {
   AGGREGATE_CHART = 'AGGREGATE_CHART',
@@ -9297,6 +9375,7 @@ export enum WidgetConfigurationType {
   EMAIL_THREAD = 'EMAIL_THREAD',
   FIELD = 'FIELD',
   FIELDS = 'FIELDS',
+  FIELDS_GROUP_FROM_RELATION = 'FIELDS_GROUP_FROM_RELATION',
   FIELD_RICH_TEXT = 'FIELD_RICH_TEXT',
   FILES = 'FILES',
   FORM_FIELD = 'FORM_FIELD',
@@ -9327,6 +9406,7 @@ export enum WidgetType {
   EMAIL_THREAD = 'EMAIL_THREAD',
   FIELD = 'FIELD',
   FIELDS = 'FIELDS',
+  FIELDS_GROUP_FROM_RELATION = 'FIELDS_GROUP_FROM_RELATION',
   FIELD_RICH_TEXT = 'FIELD_RICH_TEXT',
   FILES = 'FILES',
   FORM_FIELD = 'FORM_FIELD',

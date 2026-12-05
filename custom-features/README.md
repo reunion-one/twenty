@@ -1,0 +1,26 @@
+# Custom feature index
+
+Current source: Twenty `v2.66.3` plus `upgrade/2.66` commits through `7b8a037f396`, with uncommitted T3d work on `feat/t3d-relation-path`. “Implemented” describes source availability, not deployment or live acceptance. FEATURE.md is the current human/upgrade summary; PLAN.md preserves implementation detail, decisions and historical evidence. The original fields-group-from-relation and junction-grouping plans remain intact with an appended **As built on 2.66** section.
+
+| Feature | Status | Summary | Feature | Plan |
+|---|---|---|---|---|
+| AI system prompt overrides and variables | implemented | Edit/reset ten prompt sections and compose 50 current actor/workspace/catalog variables. | [FEATURE.md](ai-system-prompt-overrides/FEATURE.md) | [PLAN.md](ai-system-prompt-overrides/PLAN.md), [variables](ai-system-prompt-overrides/VARIABLES-PLAN.md) |
+| AI tool availability | implemented | Workspace switches independently limit Agents and external Twenty MCP discovery/execution. | [FEATURE.md](ai-tool-availability/FEATURE.md) | [PLAN.md](ai-tool-availability/PLAN.md) |
+| Junction grouping | implemented | Align far-side settings with table objects and repair missing SELECT widget groups on save. | [FEATURE.md](junction-grouping/FEATURE.md) | [PLAN.md](junction-grouping/PLAN.md) |
+| Message raw content | implemented | Retain Gmail MIME/body snapshots and separate attachment mappings with message-derived read masking. | [FEATURE.md](message-raw-content/FEATURE.md) | [PLAN.md](message-raw-content/PLAN.md) |
+| Web3 CRM rebrand | implemented | Product/email/AI-facing branding and assets; hidden Getting Started and Privacy entry points. | [FEATURE.md](rebrand/FEATURE.md) | [PLAN.md](rebrand/PLAN.md) |
+| Fields group from relation | implemented | One/two plain many-to-one source hops, editable grouped fields, title field, skeletons and opt-in label autofit. | [FEATURE.md](fields-group-from-relation/FEATURE.md) | [PLAN.md](fields-group-from-relation/PLAN.md) |
+| Native Field relation paths | implemented | Runtime-scoped mixed/junction chains; preserved native one-hop Attachments. T3d is uncommitted and supersedes T3c. | [FEATURE.md](relation-path/FEATURE.md) | [PLAN.md](relation-path/PLAN.md) |
+| Workflow custom-field updates | implemented | Permit metadata-backed custom Workflow Run keys while retaining native protected-field/permission checks. | [FEATURE.md](workflow-custom-field-updates/FEATURE.md) | [PLAN.md](workflow-custom-field-updates/PLAN.md) |
+| Workflow restore trigger and waits | implemented | Start workflows and resume wait-for-event steps on real restored-record events. | [FEATURE.md](workflow-restore-trigger/FEATURE.md) | [PLAN.md](workflow-restore-trigger/PLAN.md) |
+| Workflow start by API key and application | implemented | API keys and app-only tokens start runs; key runs act as the key narrowed by the workflow's app, app-only tokens start their own workflows only. | [FEATURE.md](workflow-start-by-api-key-and-application/FEATURE.md) | [PLAN.md](workflow-start-by-api-key-and-application/PLAN.md) |
+| Attachment document type / visibility proposal | planned | Historical extension/visibility proposal; no corresponding custom patch in the current upgrade series (inferred from source/history). | Not implemented | [plan](../plans/port-plans/01-attachment-doctype.md) |
+| External finance-browser redesign | planned | Move browser hosting outside Twenty rather than relaxing its sandbox; external implementation/deployment is unverified here. | No Twenty feature patch | [plan](../plans/port-plans/07b-fin-browser-redesign.md) |
+| Existing-file local ↔ S3 migration | planned | Operator-managed transfer and verification; changing STORAGE_TYPE does not migrate stored files. Deployment not checked. | Operational proposal | [plan](../plans/aws-researches/twenty-storage-backend-migration.md) |
+| S3 initial tiering policy | planned | Recommended size-based Standard/Intelligent-Tiering policy; no bucket-policy deployment is established by this source review. | Operational proposal | [plan](../plans/aws-researches/aws-s3-initial-tiering-plan.md) |
+
+Planned rows refer to dedicated proposals under `plans/`; no FEATURE.md is invented for an implementation absent from this repository. The external finance-browser plan has historical execution notes elsewhere, so its status here means no Twenty patch and unverified external completion, not a claim that no external work happened.
+
+Other reference decisions are deliberately not pending custom features: [front-component file upload](../plans/port-plans/02-fc-file-upload.md) is provided by native Twenty; [fetch-policy porting](../plans/port-plans/06-fetch-policy.md) was explicitly declined; [relaxing logic-function sandbox permissions](../plans/port-plans/07-logic-fn-capabilities.md) was superseded by the external-browser approach. AWS pricing/storage-class research and stack-start notes are reference/operations documents, not feature implementations.
+
+Keep FEATURE source maps and commit lists aligned with the current source when upgrading. Preserve historical PLAN sections; append an as-built update when the implementation differs. Do not treat a clean merge, an old plan's “implemented” heading or unit tests alone as proof of deployment or real event wiring.

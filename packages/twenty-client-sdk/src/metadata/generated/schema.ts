@@ -329,6 +329,15 @@ export interface AiRunUsage {
     __typename: 'AiRunUsage'
 }
 
+export interface AiSystemPromptOverrideSection {
+    defaultTemplate: Scalars['String']
+    isDefaultChanged: Scalars['Boolean']
+    overrideContent?: Scalars['String']
+    sectionKey: Scalars['String']
+    title: Scalars['String']
+    __typename: 'AiSystemPromptOverrideSection'
+}
+
 export interface AiSystemPromptPreview {
     estimatedTokenCount: Scalars['Int']
     sections: AiSystemPromptSection[]
@@ -340,6 +349,20 @@ export interface AiSystemPromptSection {
     estimatedTokenCount: Scalars['Int']
     title: Scalars['String']
     __typename: 'AiSystemPromptSection'
+}
+
+export interface AiToolAvailability {
+    isAgentEnabled: Scalars['Boolean']
+    isMcpEnabled: Scalars['Boolean']
+    toolIdentifier: Scalars['String']
+    toolName?: Scalars['String']
+    __typename: 'AiToolAvailability'
+}
+
+export interface AiToolAvailabilityLimits {
+    neverAvailableOverMcp: Scalars['String'][]
+    neverAvailableToAgents: Scalars['String'][]
+    __typename: 'AiToolAvailabilityLimits'
 }
 
 export type AllMetadataName = 'agent' | 'agentChatChannel' | 'agentChatChannelRole' | 'applicationVariable' | 'commandMenuItem' | 'connectionProvider' | 'eventMetadata' | 'fieldMetadata' | 'fieldMetadataOption' | 'fieldPermission' | 'frontComponent' | 'index' | 'logicFunction' | 'mcpServer' | 'messagingProvider' | 'navigationMenuItem' | 'objectMetadata' | 'objectPermission' | 'pageLayout' | 'pageLayoutTab' | 'pageLayoutWidget' | 'permissionFlag' | 'relatedRecordPath' | 'role' | 'rolePermissionFlag' | 'roleTarget' | 'rowLevelPermissionPredicate' | 'rowLevelPermissionPredicateGroup' | 'rowLevelPermissionRule' | 'searchFieldMetadata' | 'settingsMenuItem' | 'skill' | 'timelineActivityType' | 'validationRule' | 'view' | 'viewField' | 'viewFieldGroup' | 'viewFilter' | 'viewFilterGroup' | 'viewGroup' | 'viewSort' | 'webhook' | 'workflow' | 'workflowVersion'
@@ -1797,10 +1820,23 @@ export interface FieldRichTextConfiguration {
 
 export interface FieldsConfiguration {
     configurationType: WidgetConfigurationType
+    isLabelWidthAutoFit?: Scalars['Boolean']
     newFieldDefaultVisibility?: Scalars['Boolean']
     shouldAllowUserToSeeHiddenFields?: Scalars['Boolean']
     viewId?: Scalars['String']
     __typename: 'FieldsConfiguration'
+}
+
+export interface FieldsGroupFromRelationConfiguration {
+    configurationType: WidgetConfigurationType
+    isLabelWidthAutoFit?: Scalars['Boolean']
+    isReadOnly?: Scalars['Boolean']
+    nestedRelationFieldMetadataId?: Scalars['String']
+    newFieldDefaultVisibility?: Scalars['Boolean']
+    relationFieldMetadataId: Scalars['String']
+    shouldAllowUserToSeeHiddenFields?: Scalars['Boolean']
+    viewId?: Scalars['String']
+    __typename: 'FieldsGroupFromRelationConfiguration'
 }
 
 export interface File {
@@ -2582,6 +2618,7 @@ export interface Mutation {
     createWebhook: Webhook
     deactivateSkill: Skill
     deleteAgentChatChannel: Scalars['Boolean']
+    deleteAiSystemPromptOverride: Scalars['Boolean']
     deleteAppKeyValue: Scalars['Boolean']
     deleteAppMessageChannel: MessageChannel
     deleteApplicationRegistration: Scalars['Boolean']
@@ -2710,6 +2747,8 @@ export interface Mutation {
     sendInvitations: SendInvitations
     sendMessageCampaign: SendMessageCampaignOutputDTO
     sendMessageCampaignTest: SendEmailViaDomainOutput
+    setAiToolAvailabilities: AiToolAvailability[]
+    setAiToolAvailability: AiToolAvailability
     setAppKeyValue: AppKeyValue
     setApplicationPrimaryPublicDomain: PublicDomain
     setBillingPartnerCode: BillingPartnerCode
@@ -2815,6 +2854,7 @@ export interface Mutation {
     uploadWorkspaceLogo: FileWithSignedUrl
     /** @deprecated Use createFileUpload with the CorePicture folder and completeWorkspaceMemberProfilePictureUpload, which send the picture straight to file storage. */
     uploadWorkspaceMemberProfilePicture: FileWithSignedUrl
+    upsertAiSystemPromptOverride: Scalars['Boolean']
     upsertFieldPermissions: FieldPermission[]
     upsertFieldsWidget: View
     upsertObjectPermissions: ObjectPermission[]
@@ -3306,6 +3346,9 @@ export interface Query {
     agentRuns: AgentRun[]
     aiChatUsage?: AiChatUsage
     aiChatUserCreditsUsage?: AiChatUserCreditsUsage
+    aiSystemPromptOverrideSections: AiSystemPromptOverrideSection[]
+    aiToolAvailabilities: AiToolAvailability[]
+    aiToolAvailabilityLimits: AiToolAvailabilityLimits
     apiKey?: ApiKey
     apiKeys: ApiKey[]
     appConnection: AppConnection
@@ -4487,11 +4530,11 @@ export interface Webhook {
     __typename: 'Webhook'
 }
 
-export type WidgetConfiguration = (AggregateChartConfiguration | BarChartConfiguration | CalendarConfiguration | CallRecordingSummaryConfiguration | CallRecordingTranscriptConfiguration | ChatConfiguration | ChatThreadsConfiguration | EmailThreadConfiguration | EmailsConfiguration | FieldConfiguration | FieldRichTextConfiguration | FieldsConfiguration | FilesConfiguration | FormFieldConfiguration | FrontComponentConfiguration | IframeConfiguration | LineChartConfiguration | MessageCampaignBodyConfiguration | MessageCampaignDetailsConfiguration | NotesConfiguration | PieChartConfiguration | RecordTableConfiguration | StandaloneRichTextConfiguration | TasksConfiguration | TimelineConfiguration | ViewConfiguration | WorkflowConfiguration | WorkflowRunConfiguration | WorkflowVersionConfiguration) & { __isUnion?: true }
+export type WidgetConfiguration = (AggregateChartConfiguration | BarChartConfiguration | CalendarConfiguration | CallRecordingSummaryConfiguration | CallRecordingTranscriptConfiguration | ChatConfiguration | ChatThreadsConfiguration | EmailThreadConfiguration | EmailsConfiguration | FieldConfiguration | FieldRichTextConfiguration | FieldsConfiguration | FieldsGroupFromRelationConfiguration | FilesConfiguration | FormFieldConfiguration | FrontComponentConfiguration | IframeConfiguration | LineChartConfiguration | MessageCampaignBodyConfiguration | MessageCampaignDetailsConfiguration | NotesConfiguration | PieChartConfiguration | RecordTableConfiguration | StandaloneRichTextConfiguration | TasksConfiguration | TimelineConfiguration | ViewConfiguration | WorkflowConfiguration | WorkflowRunConfiguration | WorkflowVersionConfiguration) & { __isUnion?: true }
 
-export type WidgetConfigurationType = 'AGGREGATE_CHART' | 'BAR_CHART' | 'CALENDAR' | 'CALL_RECORDING_SUMMARY' | 'CALL_RECORDING_TRANSCRIPT' | 'CHAT' | 'CHAT_THREADS' | 'EMAILS' | 'EMAIL_THREAD' | 'FIELD' | 'FIELDS' | 'FIELD_RICH_TEXT' | 'FILES' | 'FORM_FIELD' | 'FRONT_COMPONENT' | 'IFRAME' | 'LINE_CHART' | 'MESSAGE_CAMPAIGN_BODY' | 'MESSAGE_CAMPAIGN_DETAILS' | 'NOTES' | 'PIE_CHART' | 'RECORD_TABLE' | 'STANDALONE_RICH_TEXT' | 'TASKS' | 'TIMELINE' | 'VIEW' | 'WORKFLOW' | 'WORKFLOW_RUN' | 'WORKFLOW_VERSION'
+export type WidgetConfigurationType = 'AGGREGATE_CHART' | 'BAR_CHART' | 'CALENDAR' | 'CALL_RECORDING_SUMMARY' | 'CALL_RECORDING_TRANSCRIPT' | 'CHAT' | 'CHAT_THREADS' | 'EMAILS' | 'EMAIL_THREAD' | 'FIELD' | 'FIELDS' | 'FIELDS_GROUP_FROM_RELATION' | 'FIELD_RICH_TEXT' | 'FILES' | 'FORM_FIELD' | 'FRONT_COMPONENT' | 'IFRAME' | 'LINE_CHART' | 'MESSAGE_CAMPAIGN_BODY' | 'MESSAGE_CAMPAIGN_DETAILS' | 'NOTES' | 'PIE_CHART' | 'RECORD_TABLE' | 'STANDALONE_RICH_TEXT' | 'TASKS' | 'TIMELINE' | 'VIEW' | 'WORKFLOW' | 'WORKFLOW_RUN' | 'WORKFLOW_VERSION'
 
-export type WidgetType = 'CALENDAR' | 'CALL_RECORDING_SUMMARY' | 'CALL_RECORDING_TRANSCRIPT' | 'CHAT' | 'CHAT_THREADS' | 'EMAILS' | 'EMAIL_THREAD' | 'FIELD' | 'FIELDS' | 'FIELD_RICH_TEXT' | 'FILES' | 'FORM_FIELD' | 'FRONT_COMPONENT' | 'GRAPH' | 'IFRAME' | 'MESSAGE_CAMPAIGN_BODY' | 'MESSAGE_CAMPAIGN_DETAILS' | 'NOTES' | 'RECORD_TABLE' | 'STANDALONE_RICH_TEXT' | 'TASKS' | 'TIMELINE' | 'VIEW' | 'WORKFLOW' | 'WORKFLOW_RUN' | 'WORKFLOW_VERSION'
+export type WidgetType = 'CALENDAR' | 'CALL_RECORDING_SUMMARY' | 'CALL_RECORDING_TRANSCRIPT' | 'CHAT' | 'CHAT_THREADS' | 'EMAILS' | 'EMAIL_THREAD' | 'FIELD' | 'FIELDS' | 'FIELDS_GROUP_FROM_RELATION' | 'FIELD_RICH_TEXT' | 'FILES' | 'FORM_FIELD' | 'FRONT_COMPONENT' | 'GRAPH' | 'IFRAME' | 'MESSAGE_CAMPAIGN_BODY' | 'MESSAGE_CAMPAIGN_DETAILS' | 'NOTES' | 'RECORD_TABLE' | 'STANDALONE_RICH_TEXT' | 'TASKS' | 'TIMELINE' | 'VIEW' | 'WORKFLOW' | 'WORKFLOW_RUN' | 'WORKFLOW_VERSION'
 
 export type WorkflowActionType = 'AI_AGENT' | 'CLASSIFY' | 'CODE' | 'CREATE_CALENDAR_EVENT' | 'CREATE_RECORD' | 'DELAY' | 'DELETE_RECORD' | 'DRAFT_EMAIL' | 'EMPTY' | 'FILTER' | 'FIND_RECORDS' | 'FORM' | 'HTTP_REQUEST' | 'IF_ELSE' | 'ITERATOR' | 'LOGIC_FUNCTION' | 'MCP_TOOL' | 'PICK_RECORD' | 'SEND_CHAT_MESSAGE' | 'SEND_EMAIL' | 'UPDATE_RECORD' | 'UPSERT_RECORD' | 'WAIT_FOR_EVENT'
 
@@ -5033,6 +5076,16 @@ export interface AiRunUsageGenqlSelection{
     __scalar?: boolean | number
 }
 
+export interface AiSystemPromptOverrideSectionGenqlSelection{
+    defaultTemplate?: boolean | number
+    isDefaultChanged?: boolean | number
+    overrideContent?: boolean | number
+    sectionKey?: boolean | number
+    title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
 export interface AiSystemPromptPreviewGenqlSelection{
     estimatedTokenCount?: boolean | number
     sections?: AiSystemPromptSectionGenqlSelection
@@ -5044,6 +5097,22 @@ export interface AiSystemPromptSectionGenqlSelection{
     content?: boolean | number
     estimatedTokenCount?: boolean | number
     title?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+export interface AiToolAvailabilityGenqlSelection{
+    isAgentEnabled?: boolean | number
+    isMcpEnabled?: boolean | number
+    toolIdentifier?: boolean | number
+    toolName?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+export interface AiToolAvailabilityLimitsGenqlSelection{
+    neverAvailableOverMcp?: boolean | number
+    neverAvailableToAgents?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -6753,7 +6822,21 @@ export interface FieldRichTextConfigurationGenqlSelection{
 
 export interface FieldsConfigurationGenqlSelection{
     configurationType?: boolean | number
+    isLabelWidthAutoFit?: boolean | number
     newFieldDefaultVisibility?: boolean | number
+    shouldAllowUserToSeeHiddenFields?: boolean | number
+    viewId?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+export interface FieldsGroupFromRelationConfigurationGenqlSelection{
+    configurationType?: boolean | number
+    isLabelWidthAutoFit?: boolean | number
+    isReadOnly?: boolean | number
+    nestedRelationFieldMetadataId?: boolean | number
+    newFieldDefaultVisibility?: boolean | number
+    relationFieldMetadataId?: boolean | number
     shouldAllowUserToSeeHiddenFields?: boolean | number
     viewId?: boolean | number
     __typename?: boolean | number
@@ -7584,6 +7667,7 @@ export interface MutationGenqlSelection{
     createWebhook?: (WebhookGenqlSelection & { __args: {input: CreateWebhookInput} })
     deactivateSkill?: (SkillGenqlSelection & { __args: {id: Scalars['UUID']} })
     deleteAgentChatChannel?: { __args: {channelId: Scalars['UUID'], destinationChannelId?: (Scalars['UUID'] | null)} }
+    deleteAiSystemPromptOverride?: { __args: {sectionKey: Scalars['String']} }
     deleteAppKeyValue?: { __args: {key: Scalars['String'], scope?: (AppKeyValueScope | null)} }
     deleteAppMessageChannel?: (MessageChannelGenqlSelection & { __args: {id: Scalars['UUID']} })
     deleteApplicationRegistration?: { __args: {id: Scalars['String']} }
@@ -7712,6 +7796,8 @@ export interface MutationGenqlSelection{
     sendInvitations?: (SendInvitationsGenqlSelection & { __args: {emails: Scalars['String'][], roleId?: (Scalars['UUID'] | null)} })
     sendMessageCampaign?: (SendMessageCampaignOutputDTOGenqlSelection & { __args: {input: SendMessageCampaignInput} })
     sendMessageCampaignTest?: (SendEmailViaDomainOutputGenqlSelection & { __args: {input: SendMessageCampaignTestInput} })
+    setAiToolAvailabilities?: (AiToolAvailabilityGenqlSelection & { __args: {input: SetAiToolAvailabilitiesInput} })
+    setAiToolAvailability?: (AiToolAvailabilityGenqlSelection & { __args: {input: SetAiToolAvailabilityInput} })
     setAppKeyValue?: (AppKeyValueGenqlSelection & { __args: {input: SetAppKeyValueInput} })
     setApplicationPrimaryPublicDomain?: (PublicDomainGenqlSelection & { __args: {applicationId: Scalars['String'], publicDomainId: Scalars['String']} })
     setBillingPartnerCode?: (BillingPartnerCodeGenqlSelection & { __args: {partnerCode: Scalars['String']} })
@@ -7817,6 +7903,7 @@ export interface MutationGenqlSelection{
     uploadWorkspaceLogo?: (FileWithSignedUrlGenqlSelection & { __args: {file: Scalars['Upload']} })
     /** @deprecated Use createFileUpload with the CorePicture folder and completeWorkspaceMemberProfilePictureUpload, which send the picture straight to file storage. */
     uploadWorkspaceMemberProfilePicture?: (FileWithSignedUrlGenqlSelection & { __args: {file: Scalars['Upload']} })
+    upsertAiSystemPromptOverride?: { __args: {input: UpsertAiSystemPromptOverrideInput} }
     upsertFieldPermissions?: (FieldPermissionGenqlSelection & { __args: {upsertFieldPermissionsInput: UpsertFieldPermissionsInput} })
     upsertFieldsWidget?: (ViewGenqlSelection & { __args: {input: UpsertFieldsWidgetInput} })
     upsertObjectPermissions?: (ObjectPermissionGenqlSelection & { __args: {upsertObjectPermissionsInput: UpsertObjectPermissionsInput} })
@@ -8352,6 +8439,9 @@ export interface QueryGenqlSelection{
     agentRuns?: (AgentRunGenqlSelection & { __args: {agentId: Scalars['UUID'], limit: Scalars['Int']} })
     aiChatUsage?: AiChatUsageGenqlSelection
     aiChatUserCreditsUsage?: AiChatUserCreditsUsageGenqlSelection
+    aiSystemPromptOverrideSections?: AiSystemPromptOverrideSectionGenqlSelection
+    aiToolAvailabilities?: AiToolAvailabilityGenqlSelection
+    aiToolAvailabilityLimits?: AiToolAvailabilityLimitsGenqlSelection
     apiKey?: (ApiKeyGenqlSelection & { __args: {input: GetApiKeyInput} })
     apiKeys?: ApiKeyGenqlSelection
     appConnection?: (AppConnectionGenqlSelection & { __args: {id: Scalars['ID']} })
@@ -8910,6 +9000,10 @@ export interface SentryGenqlSelection{
     __scalar?: boolean | number
 }
 
+export interface SetAiToolAvailabilitiesInput {items: SetAiToolAvailabilityInput[]}
+
+export interface SetAiToolAvailabilityInput {isAgentEnabled: Scalars['Boolean'],isMcpEnabled: Scalars['Boolean'],toolIdentifier: Scalars['String']}
+
 export interface SetAppKeyValueInput {key: Scalars['String'],scope?: (AppKeyValueScope | null),value?: (Scalars['JSON'] | null)}
 
 export interface SettingsMenuItemGenqlSelection{
@@ -9373,6 +9467,8 @@ export interface UpdateWorkspaceIframeMediaPermissionsInput {camera: Scalars['Bo
 export interface UpdateWorkspaceInput {aiAdditionalInstructions?: (Scalars['String'] | null),aiAgentModelTier?: (AiModelTier | null),aiChatAssistantProfile?: (AiChatAssistantProfileInput | null),aiChatDirectMessageAssistantMode?: (AiChatAssistantMode | null),aiChatInboxAssistantMode?: (AiChatAssistantMode | null),aiChatModelTier?: (AiModelTier | null),aiDataPolicy?: (AiDataPolicyInput | null),aiEvaluationModelId?: (Scalars['String'] | null),aiModelIdByTier?: (Scalars['JSON'] | null),allowImpersonation?: (Scalars['Boolean'] | null),customDomain?: (Scalars['String'] | null),defaultRoleId?: (Scalars['UUID'] | null),displayName?: (Scalars['String'] | null),editableProfileFields?: (Scalars['String'][] | null),eventLogRetentionDays?: (Scalars['Float'] | null),inviteHash?: (Scalars['String'] | null),isAutoModelSelectionEnabled?: (Scalars['Boolean'] | null),isCampaignClickTrackingEnabled?: (Scalars['Boolean'] | null),isCampaignOpenTrackingEnabled?: (Scalars['Boolean'] | null),isGoogleAuthBypassEnabled?: (Scalars['Boolean'] | null),isGoogleAuthEnabled?: (Scalars['Boolean'] | null),isInternalImportEnabled?: (Scalars['Boolean'] | null),isInternalMessagesImportEnabled?: (Scalars['Boolean'] | null),isMicrosoftAuthBypassEnabled?: (Scalars['Boolean'] | null),isMicrosoftAuthEnabled?: (Scalars['Boolean'] | null),isPasswordAuthBypassEnabled?: (Scalars['Boolean'] | null),isPasswordAuthEnabled?: (Scalars['Boolean'] | null),isPublicInviteLinkEnabled?: (Scalars['Boolean'] | null),isTwoFactorAuthenticationEnforced?: (Scalars['Boolean'] | null),logo?: (Scalars['String'] | null),subdomain?: (Scalars['String'] | null),trashRetentionDays?: (Scalars['Float'] | null),workspaceDiscoverability?: (WorkspaceDiscoverability | null)}
 
 export interface UpdateWorkspaceMemberSettingsInput {update: Scalars['JSON'],workspaceMemberId: Scalars['UUID']}
+
+export interface UpsertAiSystemPromptOverrideInput {content: Scalars['String'],sectionKey: Scalars['String']}
 
 export interface UpsertFieldPermissionsInput {fieldPermissions: FieldPermissionInput[],roleId: Scalars['UUID']}
 
@@ -9923,6 +10019,7 @@ export interface WidgetConfigurationGenqlSelection{
     on_FieldConfiguration?:FieldConfigurationGenqlSelection,
     on_FieldRichTextConfiguration?:FieldRichTextConfigurationGenqlSelection,
     on_FieldsConfiguration?:FieldsConfigurationGenqlSelection,
+    on_FieldsGroupFromRelationConfiguration?:FieldsGroupFromRelationConfigurationGenqlSelection,
     on_FilesConfiguration?:FilesConfigurationGenqlSelection,
     on_FormFieldConfiguration?:FormFieldConfigurationGenqlSelection,
     on_FrontComponentConfiguration?:FrontComponentConfigurationGenqlSelection,
@@ -10329,6 +10426,14 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     
 
 
+    const AiSystemPromptOverrideSection_possibleTypes: string[] = ['AiSystemPromptOverrideSection']
+    export const isAiSystemPromptOverrideSection = (obj?: { __typename?: any } | null): obj is AiSystemPromptOverrideSection => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isAiSystemPromptOverrideSection"')
+      return AiSystemPromptOverrideSection_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
     const AiSystemPromptPreview_possibleTypes: string[] = ['AiSystemPromptPreview']
     export const isAiSystemPromptPreview = (obj?: { __typename?: any } | null): obj is AiSystemPromptPreview => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isAiSystemPromptPreview"')
@@ -10341,6 +10446,22 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     export const isAiSystemPromptSection = (obj?: { __typename?: any } | null): obj is AiSystemPromptSection => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isAiSystemPromptSection"')
       return AiSystemPromptSection_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const AiToolAvailability_possibleTypes: string[] = ['AiToolAvailability']
+    export const isAiToolAvailability = (obj?: { __typename?: any } | null): obj is AiToolAvailability => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isAiToolAvailability"')
+      return AiToolAvailability_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const AiToolAvailabilityLimits_possibleTypes: string[] = ['AiToolAvailabilityLimits']
+    export const isAiToolAvailabilityLimits = (obj?: { __typename?: any } | null): obj is AiToolAvailabilityLimits => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isAiToolAvailabilityLimits"')
+      return AiToolAvailabilityLimits_possibleTypes.includes(obj.__typename)
     }
     
 
@@ -11429,6 +11550,14 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     export const isFieldsConfiguration = (obj?: { __typename?: any } | null): obj is FieldsConfiguration => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isFieldsConfiguration"')
       return FieldsConfiguration_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const FieldsGroupFromRelationConfiguration_possibleTypes: string[] = ['FieldsGroupFromRelationConfiguration']
+    export const isFieldsGroupFromRelationConfiguration = (obj?: { __typename?: any } | null): obj is FieldsGroupFromRelationConfiguration => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isFieldsGroupFromRelationConfiguration"')
+      return FieldsGroupFromRelationConfiguration_possibleTypes.includes(obj.__typename)
     }
     
 
@@ -13065,7 +13194,7 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     
 
 
-    const WidgetConfiguration_possibleTypes: string[] = ['AggregateChartConfiguration','BarChartConfiguration','CalendarConfiguration','CallRecordingSummaryConfiguration','CallRecordingTranscriptConfiguration','ChatConfiguration','ChatThreadsConfiguration','EmailThreadConfiguration','EmailsConfiguration','FieldConfiguration','FieldRichTextConfiguration','FieldsConfiguration','FilesConfiguration','FormFieldConfiguration','FrontComponentConfiguration','IframeConfiguration','LineChartConfiguration','MessageCampaignBodyConfiguration','MessageCampaignDetailsConfiguration','NotesConfiguration','PieChartConfiguration','RecordTableConfiguration','StandaloneRichTextConfiguration','TasksConfiguration','TimelineConfiguration','ViewConfiguration','WorkflowConfiguration','WorkflowRunConfiguration','WorkflowVersionConfiguration']
+    const WidgetConfiguration_possibleTypes: string[] = ['AggregateChartConfiguration','BarChartConfiguration','CalendarConfiguration','CallRecordingSummaryConfiguration','CallRecordingTranscriptConfiguration','ChatConfiguration','ChatThreadsConfiguration','EmailThreadConfiguration','EmailsConfiguration','FieldConfiguration','FieldRichTextConfiguration','FieldsConfiguration','FieldsGroupFromRelationConfiguration','FilesConfiguration','FormFieldConfiguration','FrontComponentConfiguration','IframeConfiguration','LineChartConfiguration','MessageCampaignBodyConfiguration','MessageCampaignDetailsConfiguration','NotesConfiguration','PieChartConfiguration','RecordTableConfiguration','StandaloneRichTextConfiguration','TasksConfiguration','TimelineConfiguration','ViewConfiguration','WorkflowConfiguration','WorkflowRunConfiguration','WorkflowVersionConfiguration']
     export const isWidgetConfiguration = (obj?: { __typename?: any } | null): obj is WidgetConfiguration => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isWidgetConfiguration"')
       return WidgetConfiguration_possibleTypes.includes(obj.__typename)
@@ -14190,6 +14319,7 @@ export const enumWidgetConfigurationType = {
    EMAIL_THREAD: 'EMAIL_THREAD' as const,
    FIELD: 'FIELD' as const,
    FIELDS: 'FIELDS' as const,
+   FIELDS_GROUP_FROM_RELATION: 'FIELDS_GROUP_FROM_RELATION' as const,
    FIELD_RICH_TEXT: 'FIELD_RICH_TEXT' as const,
    FILES: 'FILES' as const,
    FORM_FIELD: 'FORM_FIELD' as const,
@@ -14220,6 +14350,7 @@ export const enumWidgetType = {
    EMAIL_THREAD: 'EMAIL_THREAD' as const,
    FIELD: 'FIELD' as const,
    FIELDS: 'FIELDS' as const,
+   FIELDS_GROUP_FROM_RELATION: 'FIELDS_GROUP_FROM_RELATION' as const,
    FIELD_RICH_TEXT: 'FIELD_RICH_TEXT' as const,
    FILES: 'FILES' as const,
    FORM_FIELD: 'FORM_FIELD' as const,
