@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { type UserWorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { getAuthContextApplication } from 'src/engine/core-modules/auth/utils/get-auth-context-application.util';
 import { CoreWorkflowAccessService } from 'src/engine/core-modules/workflow/services/core-workflow-access.service';
 import { CoreWorkflowRunnerService } from 'src/modules/workflow/workflow-runner/services/core-workflow-runner.service';
 import { buildWorkflowRunTriggerContext } from 'src/modules/workflow/workflow-trigger/utils/build-workflow-run-trigger-context.util';
@@ -18,12 +19,12 @@ export class CoreWorkflowVersionRunService {
     workflowRunId,
     payload,
   }: {
-    authContext: UserWorkspaceAuthContext;
+    authContext: WorkspaceAuthContext;
     coreWorkflowVersionId: string;
     workflowRunId?: string;
     payload?: object | null;
   }): Promise<{ workflowRunId: string }> {
-    const { workspace, application, workspaceMember } = authContext;
+    const { workspace } = authContext;
 
     await this.coreWorkflowAccessService.assertCoreWorkflowVersionsAreAccessibleOrThrow(
       {
@@ -36,14 +37,14 @@ export class CoreWorkflowVersionRunService {
       {
         workspaceId: workspace.id,
         workspaceCustomApplicationId: workspace.workspaceCustomApplicationId,
-        callerApplication: application,
+        callerApplication: getAuthContextApplication(authContext),
         coreWorkflowVersionIds: [coreWorkflowVersionId],
       },
     );
 
     const { payload: triggerPayload, createdBy } =
       buildWorkflowRunTriggerContext({
-        workspaceMember,
+        authContext,
         payload,
       });
 

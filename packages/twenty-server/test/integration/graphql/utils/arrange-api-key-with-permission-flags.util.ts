@@ -11,7 +11,11 @@ export const arrangeApiKeyWithPermissionFlags = async ({
   permissionFlagKeys,
 }: {
   permissionFlagKeys: PermissionFlagType[];
-}): Promise<{ token: string; cleanup: () => Promise<void> }> => {
+}): Promise<{
+  token: string;
+  apiKeyId: string;
+  cleanup: () => Promise<void>;
+}> => {
   const roleId = await createRoleWithPermissionFlags({ permissionFlagKeys });
   let apiKeyId: string | undefined;
 
@@ -57,7 +61,7 @@ export const arrangeApiKeyWithPermissionFlags = async ({
       );
     }
 
-    return { token, cleanup };
+    return { token, apiKeyId, cleanup };
   } catch (error) {
     await cleanup();
 

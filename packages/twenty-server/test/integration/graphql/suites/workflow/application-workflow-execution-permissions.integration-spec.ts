@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import request from 'supertest';
+import { arrangeApiKeyWithPermissionFlags } from 'test/integration/graphql/utils/arrange-api-key-with-permission-flags.util';
+import { revokeApiKey } from 'test/integration/graphql/utils/revoke-api-key.util';
 import { submitFormStep } from 'test/integration/graphql/suites/workflow/utils/submit-form-step.util';
 import { runWorkflowActionStep } from 'test/integration/graphql/suites/workflow/utils/run-workflow-action-step.util';
 import { workflowGraphqlRequest } from 'test/integration/graphql/suites/workflow/utils/workflow-graphql-request.util';
@@ -14,7 +16,11 @@ import {
   getWorkflowVersionUniversalIdentifier,
   type Manifest,
 } from 'twenty-shared/application';
-import { SystemPermissionFlag } from 'twenty-shared/constants';
+import {
+  PermissionFlagType,
+  SystemPermissionFlag,
+} from 'twenty-shared/constants';
+import { FieldActorSource } from 'twenty-shared/types';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 
 import { type LogicFunctionExecutorService } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service';
@@ -280,6 +286,7 @@ const graphqlAs = (token: string, query: string, variables?: object) =>
 
 const buildJaneTokenThroughApplication = async (
   applicationUniversalIdentifier: string,
+  withUser = true,
 ): Promise<string> => {
   const [{ id: applicationId }] = await globalThis.testDataSource.query(
     `SELECT id FROM core.application WHERE "universalIdentifier" = $1 AND "workspaceId" = $2`,
@@ -288,8 +295,12 @@ const buildJaneTokenThroughApplication = async (
   const { applicationAccessToken } = await generateApplicationTokenPair({
     workspaceId: SEED_APPLE_WORKSPACE_ID,
     applicationId,
-    userId: USER_DATA_SEED_IDS.JANE,
-    userWorkspaceId: USER_WORKSPACE_DATA_SEED_IDS.JANE,
+    ...(withUser
+      ? {
+          userId: USER_DATA_SEED_IDS.JANE,
+          userWorkspaceId: USER_WORKSPACE_DATA_SEED_IDS.JANE,
+        }
+      : {}),
   });
 
   return applicationAccessToken.token;
@@ -311,8 +322,11 @@ const findVersionId = async (workflow: TestWorkflow): Promise<string> => {
   return version.id;
 };
 
-const runWorkflow = async (workflow: TestWorkflow): Promise<string> => {
-  const response = await workflowGraphqlRequest(RUN_CORE_WORKFLOW_VERSION, {
+const runWorkflow = async (
+  workflow: TestWorkflow,
+  token = APPLE_JANE_ADMIN_ACCESS_TOKEN,
+): Promise<string> => {
+  const response = await graphqlAs(token, RUN_CORE_WORKFLOW_VERSION, {
     input: { coreWorkflowVersionId: await findVersionId(workflow) },
   });
 
@@ -477,6 +491,32 @@ describe('application workflow execution permissions', () => {
     ).toBe(1);
   }, 120000);
 
+  it('refuses a workspace workflow record write the API key role does not allow', async () => {
+    const apiKey = await arrangeApiKeyWithPermissionFlags({
+      permissionFlagKeys: [PermissionFlagType.WORKFLOWS],
+    });
+    const recordName = `${RUN_PREFIX} API key opportunity`;
+
+    try {
+      const { status, stepStatus, stepError } = await runWorkflowActionStep({
+        name: `${RUN_PREFIX} workspace workflow started by the API key`,
+        stepType: 'CREATE_RECORD',
+        input: {
+          objectName: 'opportunity',
+          objectRecord: { name: recordName },
+        },
+        runToken: apiKey.token,
+      });
+
+      expect(status).toBe('FAILED');
+      expect(stepStatus).toBe('FAILED');
+      expect(stepError).toContain('permission');
+      expect(await countRecordsByName('opportunity', recordName)).toBe(0);
+    } finally {
+      await apiKey.cleanup();
+    }
+  }, 120000);
+
   it('runs the application function for the member who started the run', async () => {
     const executeSpy = jest
       .spyOn(
@@ -539,22 +579,81 @@ describe('application workflow execution permissions', () => {
     expect(ownApplicationRun.status).toBe('COMPLETED');
   }, 120000);
 
-  it('refuses an application token starting a workspace workflow', async () => {
-    await expect(
-      runWorkflowActionStep({
-        name: `${RUN_PREFIX} workspace workflow started by the application`,
-        stepType: 'CREATE_RECORD',
-        input: {
-          objectName: 'opportunity',
-          objectRecord: { name: NESTED_OPPORTUNITY_NAME },
-        },
-        runToken: await buildJaneTokenThroughApplication(APP_ID),
-      }),
-    ).rejects.toThrow('cannot start a workflow owned by another application');
+  it('starts an own workflow without a user as the application and applies its role', async () => {
+    const token = await buildJaneTokenThroughApplication(APP_ID, false);
+    const allowedRunId = await runWorkflow(CREATE_COMPANY_WORKFLOW, token);
+    const allowedRun = await waitForRunToEnd(allowedRunId);
+    const [{ id: applicationId, name }] = await globalThis.testDataSource.query(
+      `SELECT id, name FROM core.application
+       WHERE "universalIdentifier" = $1 AND "workspaceId" = $2`,
+      [APP_ID, SEED_APPLE_WORKSPACE_ID],
+    );
+    const [actor] = await globalThis.testDataSource.query(
+      `SELECT "createdBySource", "createdByName", "createdByWorkspaceMemberId", "createdByContext"
+       FROM "${SCHEMA}"."workflowRun" WHERE id = $1`,
+      [allowedRunId],
+    );
+
+    expect(allowedRun.status).toBe('COMPLETED');
+    expect(allowedRun.state.stepInfos.trigger.result).not.toHaveProperty(
+      'metadata.workspaceMemberId',
+    );
+    expect(actor).toEqual({
+      createdBySource: FieldActorSource.APPLICATION,
+      createdByName: name,
+      createdByWorkspaceMemberId: null,
+      createdByContext: { applicationId },
+    });
+
+    const refusedRun = await waitForRunToEnd(
+      await runWorkflow(CREATE_OPPORTUNITY_WORKFLOW, token),
+    );
+    const [createStep] = CREATE_OPPORTUNITY_WORKFLOW.steps;
+
+    expect(refusedRun.status).toBe('FAILED');
     expect(
-      await countRecordsByName('opportunity', NESTED_OPPORTUNITY_NAME),
-    ).toBe(0);
+      refusedRun.state.stepInfos[createStep.universalIdentifier].status,
+    ).toBe('FAILED');
+    expect(await countRecordsByName('opportunity', OPPORTUNITY_NAME)).toBe(0);
   }, 120000);
+
+  it('refuses an application without a user starting another application workflow', async () => {
+    const response = await graphqlAs(
+      await buildJaneTokenThroughApplication(OTHER_APP_ID, false),
+      RUN_CORE_WORKFLOW_VERSION,
+      {
+        input: {
+          coreWorkflowVersionId: await findVersionId(CREATE_COMPANY_WORKFLOW),
+        },
+      },
+    );
+
+    expect(response.body.data).toBeNull();
+    expect(response.body.errors?.[0]?.message).toContain(
+      'cannot start a workflow owned by another application',
+    );
+  });
+
+  it.each([true, false])(
+    'refuses an application token starting a workspace workflow (with user: %s)',
+    async (withUser) => {
+      await expect(
+        runWorkflowActionStep({
+          name: `${RUN_PREFIX} workspace workflow started by the application`,
+          stepType: 'CREATE_RECORD',
+          input: {
+            objectName: 'opportunity',
+            objectRecord: { name: NESTED_OPPORTUNITY_NAME },
+          },
+          runToken: await buildJaneTokenThroughApplication(APP_ID, withUser),
+        }),
+      ).rejects.toThrow('cannot start a workflow owned by another application');
+      expect(
+        await countRecordsByName('opportunity', NESTED_OPPORTUNITY_NAME),
+      ).toBe(0);
+    },
+    120000,
+  );
 
   it('only lets the values of a form step change on an application workflow run, and not through the application', async () => {
     const workflowRunId = await runWorkflow(FORM_WORKFLOW);
@@ -728,5 +827,54 @@ describe('application workflow execution permissions', () => {
       workflowRun.state.stepInfos[createStep.universalIdentifier].status,
     ).toBe('FAILED');
     expect(await countRecordsByName('company', DELAYED_COMPANY_NAME)).toBe(0);
+  }, 150000);
+
+  it('fails a delayed run as forbidden after its API key is revoked', async () => {
+    const grant = await syncApplication({
+      manifest: buildManifest({ canManageCompanies: true }),
+    });
+
+    expect(grant.errors).toBeUndefined();
+
+    const apiKey = await arrangeApiKeyWithPermissionFlags({
+      permissionFlagKeys: [PermissionFlagType.WORKFLOWS],
+    });
+
+    try {
+      const workflowRunId = await runWorkflow(
+        DELAYED_CREATE_COMPANY_WORKFLOW,
+        apiKey.token,
+      );
+      const [delayStep, createStep] = DELAYED_CREATE_COMPANY_WORKFLOW.steps;
+      const pendingRun = await waitForRun(
+        workflowRunId,
+        ({ state }) =>
+          state?.stepInfos?.[delayStep.universalIdentifier]?.status ===
+          'PENDING',
+      );
+
+      expect(
+        pendingRun.state.stepInfos[delayStep.universalIdentifier].status,
+      ).toBe('PENDING');
+
+      await revokeApiKey({
+        apiKeyId: apiKey.apiKeyId,
+        accessToken: APPLE_JANE_ADMIN_ACCESS_TOKEN,
+      });
+
+      const workflowRun = await waitForRunToEnd(workflowRunId);
+
+      expect(workflowRun.status).toBe('FAILED');
+      expect(
+        workflowRun.state.stepInfos[createStep.universalIdentifier],
+      ).toMatchObject({
+        status: 'FAILED',
+        error:
+          'The API key that started this run is revoked, expired or deleted',
+      });
+      expect(await countRecordsByName('company', DELAYED_COMPANY_NAME)).toBe(0);
+    } finally {
+      await apiKey.cleanup();
+    }
   }, 150000);
 });

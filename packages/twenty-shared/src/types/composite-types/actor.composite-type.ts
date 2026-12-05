@@ -65,6 +65,7 @@ export type ActorMetadata = {
   context: {
     provider?: ConnectedAccountProvider;
     applicationId?: string;
+    apiKeyId?: string;
     agentId?: string;
     workflowId?: string;
   };
