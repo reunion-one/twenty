@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
+import { arrangeApiKeyWithPermissionFlags } from 'test/integration/graphql/utils/arrange-api-key-with-permission-flags.util';
+import { arrangeApplicationTokenWithPermissionFlags } from 'test/integration/graphql/utils/arrange-application-token-with-permission-flags.util';
+import { generateApplicationTokenPair } from 'test/integration/utils/generate-application-token-pair.util';
 import {
   createCoreWorkflow,
   deleteCoreWorkflows,
@@ -15,6 +18,7 @@ import {
   eachTestingContextFilter,
 } from 'twenty-shared/testing';
 import { isDefined } from 'twenty-shared/utils';
+import { PermissionFlagType } from 'twenty-shared/constants';
 
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
@@ -33,6 +37,7 @@ const maskIds = (message: string) => message.replace(UUID_PATTERN, '<id>');
 const UNKNOWN_CORE_WORKFLOW_VERSION_ID = randomUUID();
 
 type GlobalTestContext = {
+  apiKey: Awaited<ReturnType<typeof arrangeApiKeyWithPermissionFlags>>;
   adminOAuthClientToken: string;
   memberOAuthClientToken: string;
   workspaceWorkflow: { coreWorkflowId: string; coreWorkflowVersionId: string };
@@ -149,6 +154,9 @@ describe('Core workflow version runs should fail', () => {
     });
 
     globalTestContext = {
+      apiKey: await arrangeApiKeyWithPermissionFlags({
+        permissionFlagKeys: [PermissionFlagType.WORKFLOWS],
+      }),
       adminOAuthClientToken: await loginAsTwentyCli(),
       memberOAuthClientToken: await loginAsTwentyCli(
         APPLE_JONY_MEMBER_ACCESS_TOKEN,
@@ -165,6 +173,7 @@ describe('Core workflow version runs should fail', () => {
 
   afterAll(async () => {
     if (isDefined(globalTestContext)) {
+      await globalTestContext.apiKey.cleanup();
       await setCoreWorkflowOwnership({
         coreWorkflowId:
           globalTestContext.anotherMemberPrivateWorkflow.coreWorkflowId,
@@ -186,6 +195,89 @@ describe('Core workflow version runs should fail', () => {
         TWENTY_CLI_APPLICATION_REGISTRATION.universalIdentifier,
       expectToFail: false,
     });
+  });
+
+  it('hides another member private workflow from an API key', async () => {
+    const { errors } = await runCoreWorkflowVersion({
+      input: {
+        coreWorkflowVersionId:
+          globalTestContext.anotherMemberPrivateWorkflow.coreWorkflowVersionId,
+      },
+      token: globalTestContext.apiKey.token,
+      expectToFail: true,
+    });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].extensions).toMatchObject({
+      code: 'FORBIDDEN',
+      userFriendlyMessage: 'Workflow not found',
+    });
+  });
+
+  it.each(['API key', 'application'])(
+    'requires the WORKFLOWS flag on the %s role',
+    async (caller) => {
+      const credentials =
+        caller === 'API key'
+          ? await arrangeApiKeyWithPermissionFlags({ permissionFlagKeys: [] })
+          : await arrangeApplicationTokenWithPermissionFlags({
+              permissionFlagUniversalIdentifiers: [],
+              isUserBound: false,
+            });
+
+      try {
+        const { errors } = await runCoreWorkflowVersion({
+          input: {
+            coreWorkflowVersionId:
+              globalTestContext.workspaceWorkflow.coreWorkflowVersionId,
+          },
+          token: credentials.token,
+          expectToFail: true,
+        });
+
+        expect(errors).toHaveLength(1);
+        expect(errors[0].extensions).toMatchObject({
+          code: 'FORBIDDEN',
+          subCode: 'PERMISSION_DENIED',
+        });
+      } finally {
+        await credentials.cleanup();
+      }
+    },
+    120000,
+  );
+
+  it('refuses a client-credentials OAuth token without a member', async () => {
+    const [{ id: applicationId, sourceType }] =
+      await global.testDataSource.query(
+        `SELECT id, "sourceType" FROM core.application
+         WHERE "universalIdentifier" = $1 AND "workspaceId" = $2`,
+        [
+          TWENTY_CLI_APPLICATION_REGISTRATION.universalIdentifier,
+          SEED_APPLE_WORKSPACE_ID,
+        ],
+      );
+
+    expect(sourceType).toBe('oauth-only');
+
+    const { applicationAccessToken } = await generateApplicationTokenPair({
+      workspaceId: SEED_APPLE_WORKSPACE_ID,
+      applicationId,
+    });
+    const { errors } = await runCoreWorkflowVersion({
+      input: {
+        coreWorkflowVersionId:
+          globalTestContext.workspaceWorkflow.coreWorkflowVersionId,
+      },
+      token: applicationAccessToken.token,
+      expectToFail: true,
+    });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].extensions.code).toBe('FORBIDDEN');
+    expect(errors[0].message).toBe(
+      'This endpoint is not available to this caller',
+    );
   });
 
   describe.each(

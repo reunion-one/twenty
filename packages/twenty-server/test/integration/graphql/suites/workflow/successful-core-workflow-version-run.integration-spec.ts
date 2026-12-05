@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { arrangeApiKeyWithPermissionFlags } from 'test/integration/graphql/utils/arrange-api-key-with-permission-flags.util';
 import { deleteCoreWorkflows } from 'test/integration/graphql/suites/workflow/utils/core-workflow.util';
 import { createManualCoreWorkflowDraft } from 'test/integration/graphql/suites/workflow/utils/create-manual-core-workflow-draft.util';
 import { runCoreWorkflowVersion } from 'test/integration/graphql/suites/workflow/utils/run-core-workflow-version.util';
@@ -14,6 +15,7 @@ import {
   eachTestingContextFilter,
 } from 'twenty-shared/testing';
 import { FieldActorSource } from 'twenty-shared/types';
+import { PermissionFlagType } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
 
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
@@ -164,6 +166,57 @@ describe('Core workflow version runs should succeed', () => {
       expectToFail: false,
     });
   });
+
+  it('starts a run as the API key with its name and identity', async () => {
+    const apiKey = await arrangeApiKeyWithPermissionFlags({
+      permissionFlagKeys: [PermissionFlagType.WORKFLOWS],
+    });
+
+    try {
+      const [{ name }] = await global.testDataSource.query(
+        'SELECT name FROM core."apiKey" WHERE id = $1',
+        [apiKey.apiKeyId],
+      );
+      const { data } = await runCoreWorkflowVersion({
+        input: {
+          coreWorkflowVersionId:
+            globalTestContext.workspaceWorkflow.coreWorkflowVersionId,
+        },
+        token: apiKey.token,
+        expectToFail: false,
+      });
+
+      jestExpectToBeDefined(data.runCoreWorkflowVersion);
+
+      const { workflowRunId } = data.runCoreWorkflowVersion;
+
+      workflowRunIds.push(workflowRunId);
+
+      expect(await findWorkflowRun(workflowRunId)).toEqual({
+        coreWorkflowVersionId:
+          globalTestContext.workspaceWorkflow.coreWorkflowVersionId,
+        createdBySource: FieldActorSource.API,
+        createdByWorkspaceMemberId: null,
+      });
+
+      const [workflowRun] = await global.testDataSource.query(
+        `SELECT "createdByName", "createdByContext", state
+         FROM "${WORKSPACE_SCHEMA}"."workflowRun" WHERE id = $1`,
+        [workflowRunId],
+      );
+
+      expect(workflowRun.createdByName).toBe(name);
+      expect(workflowRun.createdByContext).toMatchObject({
+        apiKeyId: apiKey.apiKeyId,
+        applicationId: expect.any(String),
+      });
+      expect(workflowRun.state.stepInfos.trigger.result).not.toHaveProperty(
+        'metadata.workspaceMemberId',
+      );
+    } finally {
+      await apiKey.cleanup();
+    }
+  }, 120000);
 
   describe.each(eachTestingContextFilter(callerTestCases))(
     '$title',

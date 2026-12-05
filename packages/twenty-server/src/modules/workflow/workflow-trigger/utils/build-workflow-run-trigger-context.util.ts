@@ -4,30 +4,35 @@ import {
   WORKFLOW_TRIGGER_PAYLOAD_KEY,
 } from 'twenty-shared/workflow';
 
-import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/actor/utils/build-created-by-from-full-name-metadata.util';
-import { type WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
+import { buildActorMetadataFromAuthContext } from 'src/engine/core-modules/actor/utils/build-actor-metadata-from-auth-context.util';
+import { isApiKeyAuthContext } from 'src/engine/core-modules/auth/guards/is-api-key-auth-context.guard';
+import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 
 export const buildWorkflowRunTriggerContext = ({
-  workspaceMember,
+  authContext,
   payload,
 }: {
-  workspaceMember: Pick<WorkspaceMemberWorkspaceEntity, 'id' | 'name'>;
+  authContext: WorkspaceAuthContext;
   payload?: object | null;
-}) => ({
-  payload: {
-    ...payload,
-    [WORKFLOW_TRIGGER_PAYLOAD_KEY]: { ...payload },
-    [WORKFLOW_TRIGGER_METADATA_KEY]: {
-      [WORKFLOW_TRIGGER_METADATA_WORKSPACE_MEMBER_ID_KEY]: workspaceMember.id,
+}) => {
+  const createdBy = buildActorMetadataFromAuthContext(authContext);
+
+  return {
+    payload: {
+      ...payload,
+      [WORKFLOW_TRIGGER_PAYLOAD_KEY]: { ...payload },
+      ...(isUserAuthContext(authContext)
+        ? {
+            [WORKFLOW_TRIGGER_METADATA_KEY]: {
+              [WORKFLOW_TRIGGER_METADATA_WORKSPACE_MEMBER_ID_KEY]:
+                authContext.workspaceMember.id,
+            },
+          }
+        : {}),
     },
-  },
-  createdBy: {
-    ...buildCreatedByFromFullNameMetadata({
-      fullNameMetadata: {
-        firstName: workspaceMember.name.firstName,
-        lastName: workspaceMember.name.lastName,
-      },
-      workspaceMemberId: workspaceMember.id,
-    }),
-  },
-});
+    createdBy: isApiKeyAuthContext(authContext)
+      ? { ...createdBy, context: { apiKeyId: authContext.apiKey.id } }
+      : createdBy,
+  };
+};

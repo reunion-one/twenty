@@ -3,9 +3,13 @@ import { Injectable } from '@nestjs/common';
 import { FieldActorSource } from 'twenty-shared/types';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
+import { ApiKeyException } from 'src/engine/core-modules/api-key/exceptions/api-key.exception';
+import { ApiKeyService } from 'src/engine/core-modules/api-key/services/api-key.service';
+import { fromApiKeyEntityToFlat } from 'src/engine/core-modules/api-key/utils/from-api-key-entity-to-flat.util';
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { canCallerReachApplication } from 'src/engine/core-modules/application/utils/can-caller-reach-application.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { buildApiKeyAuthContext } from 'src/engine/core-modules/auth/utils/build-api-key-auth-context.util';
 import { buildApplicationAuthContext } from 'src/engine/core-modules/auth/utils/build-application-auth-context.util';
 import { buildUserAuthContext } from 'src/engine/core-modules/auth/utils/build-user-auth-context.util';
 import { fromUserEntityToFlat } from 'src/engine/core-modules/user/utils/from-user-entity-to-flat.util';
@@ -36,6 +40,7 @@ export class WorkflowExecutionContextService {
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly coreEntityCacheService: CoreEntityCacheService,
     private readonly rolePermissionsService: RolePermissionsService,
+    private readonly apiKeyService: ApiKeyService,
   ) {}
 
   async getExecutionContext(
@@ -138,13 +143,41 @@ export class WorkflowExecutionContextService {
       workflowRun.createdBy.source === FieldActorSource.MANUAL &&
       isDefined(workflowRun.createdBy.workspaceMemberId);
 
-    const authContext = isActingOnBehalfOfUser
-      ? await this.buildMemberAuthContext({
-          workflowRun,
+    let authContext: WorkspaceAuthContext;
+
+    if (isActingOnBehalfOfUser) {
+      authContext = await this.buildMemberAuthContext({
+        workflowRun,
+        workspace,
+        application,
+      });
+    } else if (
+      workflowRun.createdBy.source === FieldActorSource.API &&
+      isDefined(workflowRun.createdBy.context?.apiKeyId)
+    ) {
+      const apiKey = await this.apiKeyService
+        .validateApiKey(workflowRun.createdBy.context.apiKeyId, workspace.id)
+        .catch((error: unknown) => {
+          if (!(error instanceof ApiKeyException)) {
+            throw error;
+          }
+
+          throw new WorkflowStepExecutorException(
+            'The API key that started this run is revoked, expired or deleted',
+            WorkflowStepExecutorExceptionCode.FORBIDDEN,
+          );
+        });
+
+      authContext = {
+        ...buildApiKeyAuthContext({
           workspace,
-          application,
-        })
-      : buildApplicationAuthContext({ workspace, application });
+          apiKey: fromApiKeyEntityToFlat(apiKey),
+        }),
+        application,
+      };
+    } else {
+      authContext = buildApplicationAuthContext({ workspace, application });
+    }
 
     if (
       !isNonEmptyArray(

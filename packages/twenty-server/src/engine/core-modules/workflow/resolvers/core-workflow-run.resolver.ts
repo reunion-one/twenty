@@ -4,9 +4,7 @@ import { Args, Mutation } from '@nestjs/graphql';
 import { PermissionFlagType } from 'twenty-shared/constants';
 
 import { CoreResolver } from 'src/engine/api/graphql/graphql-config/decorators/core-resolver.decorator';
-import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
-import { AuthenticationError } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
 import { PreventNestToAutoLogGraphqlErrorsFilter } from 'src/engine/core-modules/graphql/filters/prevent-nest-to-auto-log-graphql-errors.filter';
 import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { RunCoreWorkflowVersionInput } from 'src/engine/core-modules/workflow/dtos/run-core-workflow-version.input';
@@ -32,9 +30,9 @@ import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
         playground: true,
         workspaceAgnostic: false,
       },
-      apiKey: false,
+      apiKey: true,
       oauthClient: { withUser: true, withoutUser: false },
-      application: { withUser: true, withoutUser: false },
+      application: { withUser: true, withoutUser: true },
     },
     requiredPermissionFlags: [PermissionFlagType.WORKFLOWS],
   }),
@@ -63,14 +61,8 @@ export class CoreWorkflowRunResolver {
       payload,
     }: RunCoreWorkflowVersionInput,
   ): Promise<RunWorkflowVersionDTO> {
-    const authContext = getWorkspaceAuthContext();
-
-    if (!isUserAuthContext(authContext)) {
-      throw new AuthenticationError('User authentication required');
-    }
-
     return this.coreWorkflowVersionRunService.run({
-      authContext,
+      authContext: getWorkspaceAuthContext(),
       coreWorkflowVersionId,
       workflowRunId: workflowRunId ?? undefined,
       payload,
