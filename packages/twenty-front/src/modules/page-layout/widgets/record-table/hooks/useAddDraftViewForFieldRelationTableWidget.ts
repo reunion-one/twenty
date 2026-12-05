@@ -5,9 +5,7 @@ import { useAtomComponentStateCallbackState } from '@/ui/utilities/state/jotai/h
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
-import { ViewFilterOperand } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
 
 export const useAddDraftViewForFieldRelationTableWidget = (
   pageLayoutId?: string,
@@ -25,12 +23,10 @@ export const useAddDraftViewForFieldRelationTableWidget = (
     ({
       widgetId,
       targetObjectMetadataId,
-      inverseFieldMetadataId,
-      relationTargetFieldMetadataId,
     }: {
       widgetId: string;
       targetObjectMetadataId: string;
-      inverseFieldMetadataId: string;
+      inverseFieldMetadataId?: string;
       relationTargetFieldMetadataId?: string | null;
     }): string | undefined => {
       const targetObjectMetadataItem = objectMetadataItems.find(
@@ -42,30 +38,9 @@ export const useAddDraftViewForFieldRelationTableWidget = (
         return undefined;
       }
 
-      const baseSnapshot = buildRecordTableWidgetViewSnapshot(
+      const snapshot = buildRecordTableWidgetViewSnapshot(
         targetObjectMetadataItem,
       );
-
-      const snapshot = {
-        ...baseSnapshot,
-        viewFilters: [
-          {
-            id: v4(),
-            fieldMetadataId: inverseFieldMetadataId,
-            operand: ViewFilterOperand.IS,
-            value: JSON.stringify({
-              selectedRecordIds: [],
-              isCurrentRecordSelected: true,
-            }),
-            viewId: baseSnapshot.view.id,
-            viewFilterGroupId: null,
-            positionInViewFilterGroup: null,
-            subFieldName: null,
-            relationTargetFieldMetadataId:
-              relationTargetFieldMetadataId ?? null,
-          },
-        ],
-      };
 
       store.set(recordTableWidgetViewDraftState, (prev) => ({
         ...prev,

@@ -1,3 +1,4 @@
+import { FieldWidgetRelationPathSubscriptions } from '@/page-layout/widgets/field/relation-path/FieldWidgetRelationPathSubscriptions';
 import { ContextStoreComponentInstanceContext } from '@/context-store/states/contexts/ContextStoreComponentInstanceContext';
 import { type ContextStoreViewType } from '@/context-store/types/ContextStoreViewType';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
@@ -24,7 +25,7 @@ import { getRecordIndexIdFromObjectNamePluralAndViewId } from '@/object-record/u
 import { ViewComponentInstanceContext } from '@/views/states/contexts/ViewComponentInstanceContext';
 import { isNonEmptyString } from '@sniptt/guards';
 import { type PropsWithChildren, useCallback, useMemo } from 'react';
-import { AppPath } from 'twenty-shared/types';
+import { AppPath, type RecordGqlOperationFilter } from 'twenty-shared/types';
 import {
   canAccessThroughAllRecordsOrRlsPermission,
   getAppPath,
@@ -39,6 +40,10 @@ type RecordTableWidgetProviderProps = PropsWithChildren<{
   contextStoreViewType?: ContextStoreViewType;
   nestedRelationCreateThrough?: RecordTableWidgetNestedRelationCreateThrough;
   junctionCreateThrough?: RecordTableWidgetJunctionCreateThrough;
+  isAddNewHidden?: boolean;
+  scopeFilter?: RecordGqlOperationFilter;
+  relationPathObjectMetadataIds?: string[];
+  relationRecordInput?: Record<string, string>;
 }>;
 
 export const RecordTableWidgetProvider = ({
@@ -50,6 +55,10 @@ export const RecordTableWidgetProvider = ({
   contextStoreViewType,
   nestedRelationCreateThrough,
   junctionCreateThrough,
+  isAddNewHidden,
+  scopeFilter,
+  relationPathObjectMetadataIds,
+  relationRecordInput,
   children,
 }: RecordTableWidgetProviderProps) => {
   const { objectMetadataItem } = useObjectMetadataItem({
@@ -121,6 +130,10 @@ export const RecordTableWidgetProvider = ({
       widgetId,
       nestedRelationCreateThrough,
       junctionCreateThrough,
+      isAddNewHidden,
+      scopeFilter,
+      relationPathObjectMetadataIds,
+      relationRecordInput,
       updateViewDraftField,
       updateViewDraft,
     }),
@@ -130,6 +143,10 @@ export const RecordTableWidgetProvider = ({
       widgetId,
       nestedRelationCreateThrough,
       junctionCreateThrough,
+      isAddNewHidden,
+      scopeFilter,
+      relationPathObjectMetadataIds,
+      relationRecordInput,
       updateViewDraftField,
       updateViewDraft,
     ],
@@ -175,6 +192,7 @@ export const RecordTableWidgetProvider = ({
             recordLimit,
           }}
         >
+          <FieldWidgetRelationPathSubscriptions />
           <ViewComponentInstanceContext.Provider
             value={{ instanceId: recordIndexId }}
           >

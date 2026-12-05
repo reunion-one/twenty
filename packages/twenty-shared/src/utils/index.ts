@@ -178,6 +178,8 @@ export { isRecordFilterOperandExpectingValue } from './filter/isRecordFilterOper
 export { isRecordFilterValueValid } from './filter/isRecordFilterValueValid';
 export { isWorkspaceMemberFieldCompatibleWithRlsPredicate } from './filter/isWorkspaceMemberFieldCompatibleWithRlsPredicate';
 export { mapRLSOperandToRecordFilterOperand } from './filter/mapRLSOperandToRecordFilterOperand';
+export type { RelationPathHop } from './filter/relation-path/buildRelationPathFilter';
+export { buildRelationPathFilter } from './filter/relation-path/buildRelationPathFilter';
 export { splitFilterArrayItems } from './filter/split-filter-array-items';
 export { turnAnyFieldFilterIntoRecordGqlFilter } from './filter/turnAnyFieldFilterIntoRecordGqlFilter';
 export type {

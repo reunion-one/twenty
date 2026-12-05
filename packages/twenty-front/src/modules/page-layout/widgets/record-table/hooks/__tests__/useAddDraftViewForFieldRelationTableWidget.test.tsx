@@ -3,7 +3,6 @@ import { useAddDraftViewForFieldRelationTableWidget } from '@/page-layout/widget
 import { act, renderHook } from '@testing-library/react';
 import { createStore, Provider as JotaiProvider } from 'jotai';
 import { type ReactNode } from 'react';
-import { ViewFilterOperand } from 'twenty-shared/types';
 import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectMetadataItemOrThrow';
 import { getTestEnrichedObjectMetadataItemsMock } from '~/testing/utils/getTestEnrichedObjectMetadataItemsMock';
 import { setTestObjectMetadataItemsInMetadataStore } from '~/testing/utils/setTestObjectMetadataItemsInMetadataStore';
@@ -23,7 +22,7 @@ const getWrapper =
   );
 
 describe('useAddDraftViewForFieldRelationTableWidget', () => {
-  it('should seed a relation traversal filter for a nested relation widget', () => {
+  it('creates an unscoped nested relation view @custom', () => {
     const store = createStore();
 
     setTestObjectMetadataItemsInMetadataStore(
@@ -57,20 +56,10 @@ describe('useAddDraftViewForFieldRelationTableWidget', () => {
     expect(draft[WIDGET_ID].view.objectMetadataId).toBe(
       opportunityObjectMetadataItem.id,
     );
-    expect(draft[WIDGET_ID].viewFilters).toEqual([
-      expect.objectContaining({
-        fieldMetadataId: INVERSE_FIELD_METADATA_ID,
-        relationTargetFieldMetadataId: RELATION_TARGET_FIELD_METADATA_ID,
-        operand: ViewFilterOperand.IS,
-        value: JSON.stringify({
-          selectedRecordIds: [],
-          isCurrentRecordSelected: true,
-        }),
-      }),
-    ]);
+    expect(draft[WIDGET_ID].viewFilters).toEqual([]);
   });
 
-  it('should seed a direct filter without relation traversal by default', () => {
+  it('creates an unscoped one-hop relation view @custom', () => {
     const store = createStore();
 
     setTestObjectMetadataItemsInMetadataStore(
@@ -97,11 +86,6 @@ describe('useAddDraftViewForFieldRelationTableWidget', () => {
       }),
     );
 
-    expect(draft[WIDGET_ID].viewFilters).toEqual([
-      expect.objectContaining({
-        fieldMetadataId: INVERSE_FIELD_METADATA_ID,
-        relationTargetFieldMetadataId: null,
-      }),
-    ]);
+    expect(draft[WIDGET_ID].viewFilters).toEqual([]);
   });
 });

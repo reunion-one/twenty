@@ -26,6 +26,10 @@ export type RecordTableWidgetContextValue = {
   widgetId: string;
   nestedRelationCreateThrough?: RecordTableWidgetNestedRelationCreateThrough;
   junctionCreateThrough?: RecordTableWidgetJunctionCreateThrough;
+  isAddNewHidden?: boolean;
+  scopeFilter?: RecordGqlOperationFilter;
+  relationPathObjectMetadataIds?: string[];
+  relationRecordInput?: Record<string, string>;
   updateViewDraftField: (
     viewFieldId: string,
     update: {

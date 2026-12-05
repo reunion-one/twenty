@@ -1,3 +1,4 @@
+import { type RecordGqlOperationFilter } from 'twenty-shared/types';
 import { getContextStoreViewType } from '@/context-store/utils/getContextStoreViewType';
 import { useObjectMetadataItemById } from '@/object-metadata/hooks/useObjectMetadataItemById';
 import { RecordBoardWidget } from '@/object-record/record-board-widget/components/RecordBoardWidget';
@@ -32,6 +33,10 @@ type RecordTableWidgetRendererContentProps = {
   instanceIdSuffix?: string;
   nestedRelationCreateThrough?: RecordTableWidgetNestedRelationCreateThrough;
   junctionCreateThrough?: RecordTableWidgetJunctionCreateThrough;
+  isAddNewHidden?: boolean;
+  scopeFilter?: RecordGqlOperationFilter;
+  relationPathObjectMetadataIds?: string[];
+  relationRecordInput?: Record<string, string>;
 };
 
 export const RecordTableWidgetRendererContent = ({
@@ -44,6 +49,10 @@ export const RecordTableWidgetRendererContent = ({
   instanceIdSuffix,
   nestedRelationCreateThrough,
   junctionCreateThrough,
+  isAddNewHidden,
+  scopeFilter,
+  relationPathObjectMetadataIds,
+  relationRecordInput,
 }: RecordTableWidgetRendererContentProps) => {
   const { objectMetadataItem } = useObjectMetadataItemById({
     objectId: objectMetadataId,
@@ -99,6 +108,10 @@ export const RecordTableWidgetRendererContent = ({
       instanceIdSuffix={instanceIdSuffix}
       nestedRelationCreateThrough={nestedRelationCreateThrough}
       junctionCreateThrough={junctionCreateThrough}
+      isAddNewHidden={isAddNewHidden}
+      scopeFilter={scopeFilter}
+      relationPathObjectMetadataIds={relationPathObjectMetadataIds}
+      relationRecordInput={relationRecordInput}
       contextStoreViewType={getContextStoreViewType(widgetViewLayout)}
     >
       {renderWidgetForLayout[widgetViewLayout]()}

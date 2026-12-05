@@ -1236,7 +1236,11 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   }
 
   private buildExistsFilterAlias(relationFieldName: string): string {
-    const baseAlias = `${this.alias}_${relationFieldName}_filter`;
+    const composedAlias = `${this.alias}_${relationFieldName}_filter`;
+    const baseAlias =
+      composedAlias.length > 50
+        ? `filter_${existsFilterSequence++}_${relationFieldName}`.slice(0, 50)
+        : composedAlias;
 
     const takenAliases = new Set([
       this.alias,

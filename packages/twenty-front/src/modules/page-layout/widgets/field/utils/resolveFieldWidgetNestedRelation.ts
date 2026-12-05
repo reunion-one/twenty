@@ -1,3 +1,4 @@
+import { resolveFieldWidgetRelationPath } from '@/page-layout/widgets/field/relation-path/resolveFieldWidgetRelationPath';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { isFieldWidgetEligibleNestedField } from '@/page-layout/widgets/field/utils/isFieldWidgetEligibleNestedField';
@@ -5,6 +6,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 type ResolveFieldWidgetNestedRelationArgs = {
   objectMetadataItems: EnrichedObjectMetadataItem[];
+  sourceFieldMetadataItem?: FieldMetadataItem;
   relationTargetObjectMetadataId: string | undefined;
   nestedRelationFieldMetadataId: string | null | undefined;
 };
@@ -19,6 +21,7 @@ type ResolvedFieldWidgetNestedRelation = {
 // Returns undefined when the chain is broken (deleted or deactivated field).
 export const resolveFieldWidgetNestedRelation = ({
   objectMetadataItems,
+  sourceFieldMetadataItem,
   relationTargetObjectMetadataId,
   nestedRelationFieldMetadataId,
 }: ResolveFieldWidgetNestedRelationArgs):
@@ -31,9 +34,18 @@ export const resolveFieldWidgetNestedRelation = ({
     return undefined;
   }
 
+  const sourcePath = sourceFieldMetadataItem
+    ? resolveFieldWidgetRelationPath({
+        sourceFieldMetadataItem,
+        objectMetadataItems,
+      })
+    : undefined;
+  const firstTargetObjectMetadataId = sourceFieldMetadataItem
+    ? sourcePath?.targetObjectMetadataId
+    : relationTargetObjectMetadataId;
   const relationTargetObjectMetadataItem = objectMetadataItems.find(
     (objectMetadataItem) =>
-      objectMetadataItem.id === relationTargetObjectMetadataId,
+      objectMetadataItem.id === firstTargetObjectMetadataId,
   );
 
   if (!isDefined(relationTargetObjectMetadataItem)) {
@@ -53,10 +65,13 @@ export const resolveFieldWidgetNestedRelation = ({
     return undefined;
   }
 
+  const nestedPath = resolveFieldWidgetRelationPath({
+    sourceFieldMetadataItem: nestedRelationFieldMetadataItem,
+    objectMetadataItems,
+  });
   const nestedRelationTargetObjectMetadataItem = objectMetadataItems.find(
     (objectMetadataItem) =>
-      objectMetadataItem.id ===
-      nestedRelationFieldMetadataItem.relation.targetObjectMetadata.id,
+      objectMetadataItem.id === nestedPath?.targetObjectMetadataId,
   );
 
   if (!isDefined(nestedRelationTargetObjectMetadataItem)) {

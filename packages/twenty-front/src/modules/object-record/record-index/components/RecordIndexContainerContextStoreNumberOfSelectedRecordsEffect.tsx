@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { contextStoreAnyFieldFilterValueComponentState } from '@/context-store/states/contextStoreAnyFieldFilterValueComponentState';
 import { contextStoreFilterGroupsComponentState } from '@/context-store/states/contextStoreFilterGroupsComponentState';
 import { contextStoreFiltersComponentState } from '@/context-store/states/contextStoreFiltersComponentState';
@@ -19,6 +20,7 @@ import { useEffect } from 'react';
 
 export const RecordIndexContainerContextStoreNumberOfSelectedRecordsEffect =
   () => {
+    const applyScopeFilter = useRecordTableScopeFilter();
     const setContextStoreNumberOfSelectedRecords = useSetAtomComponentState(
       contextStoreNumberOfSelectedRecordsComponentState,
     );
@@ -72,13 +74,14 @@ export const RecordIndexContainerContextStoreNumberOfSelectedRecordsEffect =
       contextStoreAnyFieldFilterValue,
       currentViewPresetFilterAsRecordGqlOperationFilter,
     });
+    const scopedComputedFilter = applyScopeFilter(computedFilter);
 
     const { totalCount } = useFindManyRecords({
       ...findManyRecordsParams,
       recordGqlFields: {
         id: true,
       },
-      filter: computedFilter,
+      filter: scopedComputedFilter,
       limit: 1,
       skip: contextStoreTargetedRecordsRule.mode === 'selection',
     });

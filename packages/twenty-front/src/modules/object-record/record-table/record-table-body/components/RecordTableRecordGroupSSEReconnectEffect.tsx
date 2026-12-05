@@ -1,3 +1,4 @@
+import { useListenToRelationPathRecordOperation } from '@/page-layout/widgets/field/relation-path/useListenToRelationPathRecordOperation';
 import { useCallback } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -16,6 +17,8 @@ export const RecordTableRecordGroupSSEReconnectEffect = () => {
   const reloadRecordGroup = useCallback(() => {
     void refetch();
   }, [refetch]);
+
+  useListenToRelationPathRecordOperation(reloadRecordGroup);
 
   const debouncedReloadRecordGroup = useDebouncedCallback(
     reloadRecordGroup,

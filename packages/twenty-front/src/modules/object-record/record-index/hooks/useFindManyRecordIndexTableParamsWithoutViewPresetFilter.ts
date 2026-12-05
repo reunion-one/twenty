@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
@@ -28,6 +29,7 @@ export const useFindManyRecordIndexTableParamsWithoutViewPresetFilter = ({
   objectNameSingular: string;
   instanceId?: string;
 }) => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { objectMetadataItem } = useObjectMetadataItem({
     objectNameSingular,
   });
@@ -76,6 +78,7 @@ export const useFindManyRecordIndexTableParamsWithoutViewPresetFilter = ({
     recordFilters: currentRecordFilters,
     filterValueDependencies,
   });
+  const scopedCurrentFilters = applyScopeFilter(currentFilters);
 
   const anyFieldFilterValue = useAtomComponentStateValue(
     anyFieldFilterValueComponentState,
@@ -95,7 +98,7 @@ export const useFindManyRecordIndexTableParamsWithoutViewPresetFilter = ({
   );
 
   const combinedFilter = combineFilters([
-    currentFilters,
+    scopedCurrentFilters,
     recordGroupFilter,
     anyFieldFilter,
   ]);

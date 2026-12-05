@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { isCanonicalRecordField } from '@/object-record/record-field/utils/isCanonicalRecordField';
 import { type FieldMetadata } from '@/object-record/record-field/ui/types/FieldMetadata';
 import { type ColumnDefinition } from '@/object-record/record-table/types/ColumnDefinition';
@@ -54,6 +55,7 @@ export const useRecordIndexLazyFetchRecords = ({
   onMoreRecords,
   abortSignal,
 }: UseRecordDataOptions) => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { hiddenBoardFields } = useObjectOptionsForBoard({
     objectNameSingular: objectMetadataItem.nameSingular,
     recordBoardId: recordIndexId,
@@ -114,10 +116,11 @@ export const useRecordIndexLazyFetchRecords = ({
     contextStoreAnyFieldFilterValue,
     currentViewPresetFilterAsRecordGqlOperationFilter,
   });
+  const scopedContextStoreFilter = applyScopeFilter(contextStoreFilter);
 
   const queryFilter = isEmptySelection
     ? findManyRecordsParams.filter
-    : contextStoreFilter;
+    : scopedContextStoreFilter;
 
   const visibleRecordFields = useAtomComponentSelectorValue(
     visibleRecordFieldsComponentSelector,

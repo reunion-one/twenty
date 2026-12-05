@@ -1,3 +1,4 @@
+import { containsRelationFilter } from 'src/engine/api/common/common-query-parsers/common-query-filter/utils/contains-relation-filter.util';
 import { msg } from '@lingui/core/macro';
 import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import { FIELD_REFERENCE_FILTER_OPERATORS } from 'twenty-shared/constants';
@@ -208,10 +209,10 @@ export class CommonQueryFilterFieldParser {
   }): void {
     if (this.depth >= MAX_RELATION_FILTER_DEPTH) {
       throw new CommonQueryRunnerException(
-        `Relation filter nesting deeper than ${MAX_RELATION_FILTER_DEPTH} hop is not supported`,
+        `Relation filter nesting deeper than ${MAX_RELATION_FILTER_DEPTH} relations is not supported`,
         CommonQueryRunnerExceptionCode.INVALID_QUERY_INPUT,
         {
-          userFriendlyMessage: msg`Relation filters can only traverse one relation deep`,
+          userFriendlyMessage: msg`Relation filters can traverse at most ${MAX_RELATION_FILTER_DEPTH} relations`,
         },
       );
     }
@@ -258,19 +259,15 @@ export class CommonQueryFilterFieldParser {
       },
     });
 
-    // A to-many join would duplicate root rows, which the find-many runner rejects, so match through a correlated EXISTS
-    if (isToManyRelation) {
-      // The EXISTS is correlated with the root alias, so through a joined to-one it would match the wrong rows
-      if (parentAlias !== outerQueryBuilder.alias) {
-        throw new CommonQueryRunnerException(
-          `To-many relation filter on "${fieldMetadata.name}" must apply to the root object`,
-          CommonQueryRunnerExceptionCode.INVALID_QUERY_INPUT,
-          {
-            userFriendlyMessage: msg`Relation filters can only traverse one relation deep`,
-          },
-        );
-      }
-
+    if (
+      isToManyRelation ||
+      this.depth > 0 ||
+      containsRelationFilter({
+        filter: filterValue,
+        flatObjectMetadata: targetObjectMetadata,
+        flatFieldMetadataMaps: this.flatFieldMetadataMaps,
+      })
+    ) {
       const existsToken = outerQueryBuilder.addRelationExistsFilter({
         relationFieldName: fieldMetadata.name,
         applyWhere: (nestedQueryBuilder) => {

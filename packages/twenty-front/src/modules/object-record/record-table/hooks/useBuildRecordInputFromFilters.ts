@@ -1,3 +1,4 @@
+import { RecordTableWidgetContext } from '@/object-record/record-table-widget/contexts/RecordTableWidgetContext';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { useObjectPermissionsForObject } from '@/object-record/hooks/useObjectPermissionsForObject';
@@ -33,8 +34,12 @@ export const useBuildRecordInputFromFilters = ({
 
   const { userTimezone } = useUserTimezone();
 
+  const relationRecordInput = useContext(
+    RecordTableWidgetContext,
+  )?.relationRecordInput;
+
   const buildRecordInputFromFilters = (): Partial<ObjectRecord> => {
-    return buildRecordInputFromFilter({
+    const recordInput = buildRecordInputFromFilter({
       currentRecordFilters,
       objectMetadataItem,
       uneditableFields: objectPermissions.uneditableFields,
@@ -42,6 +47,7 @@ export const useBuildRecordInputFromFilters = ({
       currentRecordId: currentRecord?.id,
       timeZone: userTimezone,
     });
+    return { ...recordInput, ...relationRecordInput };
   };
 
   return { buildRecordInputFromFilters };

@@ -1,3 +1,4 @@
+import { recordTableScopeFilterComponentState } from '@/page-layout/widgets/field/relation-path/recordTableScopeFilterComponentState';
 import { createStore } from 'jotai';
 
 import { contextStoreCurrentObjectMetadataItemIdComponentState } from '@/context-store/states/contextStoreCurrentObjectMetadataItemIdComponentState';
@@ -110,4 +111,42 @@ describe('computeContextStoreGraphqlFilterFromStore', () => {
       }),
     ).toBeNull();
   });
+});
+
+describe('relation table action scope @custom', () => {
+  it.each([
+    { mode: 'selection' as const, selectedRecordIds: ['record-1'] },
+    { mode: 'exclusion' as const, excludedRecordIds: ['record-3'] },
+  ])(
+    'ANDs scope outside selected-record rules in $mode mode @custom',
+    (targetedRecordsRule) => {
+      const store = buildStore({
+        objectMetadataItemId: personObjectMetadataItem.id,
+        targetedRecordsRule,
+      });
+      const scopeFilter = {
+        company: { people: { id: { eq: 'current-record' } } },
+      };
+      store.set(
+        recordTableScopeFilterComponentState.atomFamily({
+          instanceId: CONTEXT_STORE_INSTANCE_ID,
+        }),
+        scopeFilter,
+      );
+      expect(
+        computeContextStoreGraphqlFilterFromStore({
+          store,
+          contextStoreInstanceId: CONTEXT_STORE_INSTANCE_ID,
+        }),
+      ).toEqual({
+        and: expect.arrayContaining([scopeFilter]),
+      });
+      expect(
+        computeContextStoreGraphqlFilterFromStore({
+          store,
+          contextStoreInstanceId: 'another-table',
+        }),
+      ).toBeNull();
+    },
+  );
 });

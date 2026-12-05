@@ -33,14 +33,6 @@ const companyPreviousEmployeesField = companyObjectMetadataItem.fields.find(
   (field) => field.name === 'previousEmployees',
 );
 
-const employmentHistoryObjectMetadataItem =
-  getMockObjectMetadataItemOrThrow('employmentHistory');
-
-const employmentHistoryPersonField =
-  employmentHistoryObjectMetadataItem.fields.find(
-    (field) => field.name === 'person',
-  );
-
 describe('getFieldWidgetRelationTraversal', () => {
   it('should scope a direct widget through the relation own inverse', () => {
     const traversal = getFieldWidgetRelationTraversal({
@@ -68,9 +60,7 @@ describe('getFieldWidgetRelationTraversal', () => {
     expect(traversal.inverseFieldMetadataId).toBe(
       personOpportunitiesField?.relation?.targetFieldMetadata.id,
     );
-    expect(traversal.relationTargetFieldMetadataId).toBe(
-      companyPeopleField?.relation?.targetFieldMetadata.id,
-    );
+    expect(traversal.relationTargetFieldMetadataId).toBeNull();
   });
 
   it('should not confuse the two hops', () => {
@@ -114,9 +104,7 @@ describe('getFieldWidgetRelationTraversal', () => {
     expect(traversal.inverseFieldMetadataId).toBe(
       companyPreviousEmployeesField?.id,
     );
-    expect(traversal.relationTargetFieldMetadataId).toBe(
-      employmentHistoryPersonField?.id,
-    );
+    expect(traversal.relationTargetFieldMetadataId).toBeNull();
   });
 
   it('should return an empty traversal without a source field', () => {

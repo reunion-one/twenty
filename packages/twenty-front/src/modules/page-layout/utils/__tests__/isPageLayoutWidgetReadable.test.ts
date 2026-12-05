@@ -1,3 +1,4 @@
+import { resolveFieldWidgetRelationPath } from '@/page-layout/widgets/field/relation-path/resolveFieldWidgetRelationPath';
 import { type ObjectRecordsPermissions } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -277,5 +278,134 @@ describe('isPageLayoutWidgetReadable', () => {
         unreadableObjectMetadataIds: [COMPANY_ID],
       }),
     ).toBe(false);
+  });
+});
+
+describe('Field widget chain readability @custom', () => {
+  it('requires read access to every object and relation field of the new chain', () => {
+    const sourceFieldMetadataId = getFieldId({
+      objectNameSingular: 'company',
+      fieldName: 'opportunities',
+    });
+    const nestedRelationFieldMetadataId = getFieldId({
+      objectNameSingular: 'opportunity',
+      fieldName: 'pointOfContact',
+    });
+    const permissions = Object.fromEntries(
+      OBJECT_METADATA_ITEMS.map(({ id }) => [id, buildObjectPermissions(true)]),
+    );
+    const isChainReadable = () =>
+      isPageLayoutWidgetReadable({
+        widget: {
+          type: WidgetType.FIELD,
+          objectMetadataId: COMPANY_ID,
+          configuration: buildFieldConfiguration({
+            fieldMetadataId: sourceFieldMetadataId,
+            nestedRelationFieldMetadataId,
+          }),
+        },
+        pageObjectMetadataId: COMPANY_ID,
+        objectMetadataItems: OBJECT_METADATA_ITEMS,
+        viewsByIdMap: VIEWS_BY_ID_MAP,
+        objectPermissionsByObjectMetadataId: permissions,
+      });
+    expect(isChainReadable()).toBe(true);
+    for (const objectId of [COMPANY_ID, OPPORTUNITY_ID, PERSON_ID]) {
+      permissions[objectId].canReadAllRecords = false;
+      expect(isChainReadable()).toBe(false);
+      permissions[objectId].canReadAllRecords = true;
+    }
+    for (const [objectId, fieldId] of [
+      [COMPANY_ID, sourceFieldMetadataId],
+      [OPPORTUNITY_ID, nestedRelationFieldMetadataId],
+    ]) {
+      permissions[objectId].unreadableFields = [fieldId];
+      expect(isChainReadable()).toBe(false);
+      permissions[objectId].unreadableFields = [];
+    }
+  });
+});
+
+describe('relation path readability @custom', () => {
+  it('requires both sides of every physical hop, including junction fields @custom', () => {
+    const source = getMockObjectMetadataItemOrThrow('company').fields.find(
+      (field) => field.name === 'previousEmployees',
+    )!;
+    const nested = getMockObjectMetadataItemOrThrow('person').fields.find(
+      (field) => field.name === 'company',
+    )!;
+    const path = resolveFieldWidgetRelationPath({
+      sourceFieldMetadataItem: source,
+      nestedRelationFieldMetadataId: nested.id,
+      objectMetadataItems: OBJECT_METADATA_ITEMS,
+    })!;
+    const permissions = Object.fromEntries(
+      OBJECT_METADATA_ITEMS.map(({ id }) => [id, buildObjectPermissions(true)]),
+    );
+    const readable = () =>
+      isPageLayoutWidgetReadable({
+        widget: {
+          type: WidgetType.FIELD,
+          objectMetadataId: COMPANY_ID,
+          configuration: buildFieldConfiguration({
+            fieldMetadataId: source.id,
+            nestedRelationFieldMetadataId: nested.id,
+          }),
+        },
+        pageObjectMetadataId: COMPANY_ID,
+        objectMetadataItems: OBJECT_METADATA_ITEMS,
+        viewsByIdMap: VIEWS_BY_ID_MAP,
+        objectPermissionsByObjectMetadataId: permissions,
+      });
+    expect(readable()).toBe(true);
+    for (const hop of path.hops) {
+      permissions[hop.targetObjectMetadataId].canReadAllRecords = false;
+      expect(readable()).toBe(false);
+      permissions[hop.targetObjectMetadataId].canReadAllRecords = true;
+      for (const [objectId, fieldId] of [
+        [hop.sourceObjectMetadataId, hop.field.id],
+        [hop.targetObjectMetadataId, hop.inverseField.id],
+      ]) {
+        permissions[objectId].unreadableFields = [fieldId];
+        expect(readable()).toBe(false);
+        permissions[objectId].unreadableFields = [];
+      }
+    }
+  });
+
+  it('requires read access to the morph inverse field and attachment object @custom', () => {
+    const attachmentId = getMockObjectMetadataItemOrThrow('attachment').id;
+    const permissions = Object.fromEntries(
+      OBJECT_METADATA_ITEMS.map(({ id }) => [id, buildObjectPermissions(true)]),
+    );
+    const readable = () =>
+      isPageLayoutWidgetReadable({
+        widget: {
+          type: WidgetType.FIELD,
+          objectMetadataId: PERSON_ID,
+          configuration: buildFieldConfiguration({
+            fieldMetadataId: getFieldId({
+              objectNameSingular: 'person',
+              fieldName: 'company',
+            }),
+            nestedRelationFieldMetadataId: getFieldId({
+              objectNameSingular: 'company',
+              fieldName: 'attachments',
+            }),
+          }),
+        },
+        pageObjectMetadataId: PERSON_ID,
+        objectMetadataItems: OBJECT_METADATA_ITEMS,
+        viewsByIdMap: VIEWS_BY_ID_MAP,
+        objectPermissionsByObjectMetadataId: permissions,
+      });
+    expect(readable()).toBe(true);
+    permissions[attachmentId].canReadAllRecords = false;
+    expect(readable()).toBe(false);
+    permissions[attachmentId].canReadAllRecords = true;
+    permissions[attachmentId].unreadableFields = [
+      getFieldId({ objectNameSingular: 'attachment', fieldName: 'target' }),
+    ];
+    expect(readable()).toBe(false);
   });
 });

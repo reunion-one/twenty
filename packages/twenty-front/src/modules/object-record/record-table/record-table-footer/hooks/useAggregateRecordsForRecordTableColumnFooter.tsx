@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useNumberFormat } from '@/localization/hooks/useNumberFormat';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
 import { useAggregateRecords } from '@/object-record/hooks/useAggregateRecords';
@@ -37,6 +38,7 @@ import { useCurrentViewPresetFilterAsRecordGqlOperationFilter } from '@/views/ho
 export const useAggregateRecordsForRecordTableColumnFooter = (
   aggregateFieldMetadataId: string,
 ) => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { objectMetadataItem } = useRecordTableContextOrThrow();
   const { recordGroupFilter } = useRecordGroupFilter(objectMetadataItem.fields);
 
@@ -64,6 +66,7 @@ export const useAggregateRecordsForRecordTableColumnFooter = (
     recordFilterGroups: currentRecordFilterGroups,
     recordFilters: currentRecordFilters,
   });
+  const scopedRequestFilters = applyScopeFilter(requestFilters);
 
   const { viewFieldId } = useContext(
     RecordTableColumnAggregateFooterCellContext,
@@ -124,7 +127,7 @@ export const useAggregateRecordsForRecordTableColumnFooter = (
     objectNameSingular: objectMetadataItem.nameSingular,
     recordGqlFieldsAggregate,
     filter: combineFilters([
-      requestFilters,
+      scopedRequestFilters,
       recordGroupFilter,
       anyFieldFilter,
       currentViewPresetFilterAsRecordGqlOperationFilter,

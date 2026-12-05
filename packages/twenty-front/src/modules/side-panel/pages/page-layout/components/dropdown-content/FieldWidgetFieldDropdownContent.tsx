@@ -1,9 +1,10 @@
+import { isFieldWidgetEligibleNestedField } from '@/page-layout/widgets/field/utils/isFieldWidgetEligibleNestedField';
+import { resolveFieldWidgetRelationPath } from '@/page-layout/widgets/field/relation-path/resolveFieldWidgetRelationPath';
 import { ApplicationStackIcon } from '@/applications/components/ApplicationStackIcon';
 import { useFieldMetadataItemById } from '@/object-metadata/hooks/useFieldMetadataItemById';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { isAdvancedRelationFieldMetadataItem } from '@/object-record/utils/isAdvancedRelationFieldMetadataItem';
-import { isFieldWidgetEligibleNestedParentField } from '@/page-layout/widgets/field/utils/isFieldWidgetEligibleNestedParentField';
 import { useUpdatePageLayoutWidget } from '@/page-layout/hooks/useUpdatePageLayoutWidget';
 import { type FieldConfiguration } from '@/page-layout/types/FieldConfiguration';
 import { useResolveFieldWidgetRelationTableViewIdChange } from '@/page-layout/widgets/record-table/hooks/useResolveFieldWidgetRelationTableViewIdChange';
@@ -98,14 +99,17 @@ export const FieldWidgetFieldDropdownContent = () => {
     const candidatesByFieldId = new Map<string, FieldMetadataItem[]>();
 
     for (const fieldMetadataItem of allFieldWidgetFieldMetadataItems) {
-      if (!isFieldWidgetEligibleNestedParentField(fieldMetadataItem)) {
+      if (!isFieldWidgetEligibleNestedField(fieldMetadataItem)) {
         continue;
       }
 
+      const sourcePath = resolveFieldWidgetRelationPath({
+        sourceFieldMetadataItem: fieldMetadataItem,
+        objectMetadataItems,
+      });
       const relationTargetObjectMetadataItem = objectMetadataItems.find(
         (objectMetadataItem) =>
-          objectMetadataItem.id ===
-          fieldMetadataItem.relation?.targetObjectMetadata.id,
+          objectMetadataItem.id === sourcePath?.targetObjectMetadataId,
       );
 
       if (!isDefined(relationTargetObjectMetadataItem)) {
@@ -114,6 +118,7 @@ export const FieldWidgetFieldDropdownContent = () => {
 
       const nestedFieldCandidates = getFieldWidgetEligibleNestedFields(
         relationTargetObjectMetadataItem,
+        objectMetadataItems,
       );
 
       if (isNonEmptyArray(nestedFieldCandidates)) {

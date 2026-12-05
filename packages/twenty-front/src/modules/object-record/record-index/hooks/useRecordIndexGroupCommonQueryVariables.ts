@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
 import { turnSortsIntoOrderBy } from '@/object-record/object-sort-dropdown/utils/turnSortsIntoOrderBy';
@@ -22,6 +23,7 @@ import {
 } from 'twenty-shared/utils';
 
 export const useRecordIndexGroupCommonQueryVariables = () => {
+  const applyScopeFilter = useRecordTableScopeFilter();
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
   const { objectMetadataItems } = useObjectMetadataItems();
 
@@ -49,6 +51,7 @@ export const useRecordIndexGroupCommonQueryVariables = () => {
     recordFilterGroups: currentRecordFilterGroups,
     fieldMetadataItems: flattenedFieldMetadataItems,
   });
+  const scopedRequestFilters = applyScopeFilter(requestFilters);
 
   const anyFieldFilterValue = useAtomComponentStateValue(
     anyFieldFilterValueComponentState,
@@ -97,7 +100,7 @@ export const useRecordIndexGroupCommonQueryVariables = () => {
 
   const combinedFiltersWithoutViewPresetFilter = combineFilters([
     anyFieldFilter,
-    requestFilters,
+    scopedRequestFilters,
     recordGroupOptionsFilter,
   ]);
 

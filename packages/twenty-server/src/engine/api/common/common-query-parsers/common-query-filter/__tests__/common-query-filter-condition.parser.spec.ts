@@ -5,7 +5,7 @@ import {
 import { FieldMetadataType, RelationType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
-import { type WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
+import { WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
 import { CommonQueryFilterConditionParser } from 'src/engine/api/common/common-query-parsers/common-query-filter/common-query-filter-condition.parser';
 import { type ParentFilterScope } from 'src/engine/api/common/common-query-parsers/common-query-filter/common-query-filter-field.parser';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
@@ -13,7 +13,11 @@ import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-m
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { PermissionsException } from 'src/engine/permissions/permissions.exception';
 import { NO_RECORD_READ_RESTRICTIONS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
-import { buildQueryBuilder } from 'src/engine/twenty-orm/query-builder/__tests__/workspace-select-query-builder-test-shapes.util';
+import {
+  buildQueryBuilder,
+  companyTableShape,
+  personTableShape,
+} from 'src/engine/twenty-orm/query-builder/__tests__/workspace-select-query-builder-test-shapes.util';
 
 const createFlatFieldMetadata = (
   overrides: Partial<FlatFieldMetadata>,
@@ -462,5 +466,125 @@ describe('CommonQueryFilterConditionParser', () => {
         ),
       ).toThrow(PermissionsException);
     });
+  });
+});
+
+describe('multi-step relation filters @custom', () => {
+  const buildRelationQuery = (filter: Record<string, unknown>) => {
+    const parent = createFlatFieldMetadata({
+      id: 'parent',
+      name: 'parent',
+      type: FieldMetadataType.RELATION,
+      universalIdentifier: 'parent',
+      relationTargetObjectMetadataId: companyObjectMetadata.id,
+      relationTargetFieldMetadataId: 'children',
+      settings: { relationType: RelationType.MANY_TO_ONE },
+    });
+    const children = createFlatFieldMetadata({
+      id: 'children',
+      name: 'children',
+      type: FieldMetadataType.RELATION,
+      universalIdentifier: 'children',
+      relationTargetObjectMetadataId: companyObjectMetadata.id,
+      relationTargetFieldMetadataId: 'parent',
+      settings: { relationType: RelationType.ONE_TO_MANY },
+    });
+    const fields = [nameField, parent, children];
+    const object = {
+      ...companyObjectMetadata,
+      fieldIds: fields.map((field) => field.id),
+    };
+    const fieldMaps: FlatEntityMaps<FlatFieldMetadata> = {
+      byUniversalIdentifier: Object.fromEntries(
+        fields.map((field) => [field.universalIdentifier, field]),
+      ),
+      universalIdentifierById: Object.fromEntries(
+        fields.map((field) => [field.id, field.universalIdentifier]),
+      ),
+      universalIdentifiersByApplicationId: {},
+    };
+    const shape = {
+      ...companyTableShape,
+      relationShapeByFieldName: {
+        parent: {
+          ...companyTableShape.relationShapeByFieldName.person,
+          fieldName: 'parent',
+          targetObjectMetadataId: object.id,
+          joinColumnName: 'parentId',
+        },
+        children: {
+          ...personTableShape.relationShapeByFieldName.people,
+          fieldName: 'children',
+          targetObjectMetadataId: object.id,
+          targetFieldMetadataId: 'parent',
+        },
+      },
+    };
+    shape.relationShapeByFieldName.parent.fieldMetadataId = 'parent';
+    const builder = new WorkspaceSelectQueryBuilder('company', {
+      tableShape: shape,
+      tableShapeByObjectMetadataId: () => shape,
+      recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
+      executor: { execute: async () => [] },
+      onBeforeExecute: () => undefined,
+      formatResult: (records) => records as never,
+    });
+    new CommonQueryFilterConditionParser({
+      flatObjectMetadata: object,
+      flatFieldMetadataMaps: fieldMaps,
+      flatObjectMetadataMaps: {
+        byUniversalIdentifier: { [object.universalIdentifier]: object },
+        universalIdentifierById: { [object.id]: object.universalIdentifier },
+        universalIdentifiersByApplicationId: {},
+      },
+    }).parse({
+      queryBuilder: builder,
+      objectNameSingular: builder.alias,
+      filter,
+    });
+    return builder
+      .setFindOptions({ select: { id: true } })
+      .getQueryAndParameters();
+  };
+
+  it('uses EXISTS for a to-one inside a to-many @custom', () => {
+    const [sql, values] = buildRelationQuery({
+      children: { parent: { name: { eq: 'Ada' } } },
+    });
+    expect(sql.match(/EXISTS \(/g)).toHaveLength(2);
+    expect(sql).not.toContain('JOIN');
+    expect(values).toEqual(['Ada']);
+  });
+
+  it.each([
+    { children: { name: { eq: 'Ada' } } },
+    { and: [{ or: [{ not: { children: { name: { eq: 'Ada' } } } }] }] },
+  ])(
+    'uses EXISTS below a root to-one through logical groups @custom',
+    (nested) => {
+      const [sql] = buildRelationQuery({ parent: nested });
+      expect(sql.match(/EXISTS \(/g)).toHaveLength(2);
+      expect(sql).not.toContain('JOIN');
+    },
+  );
+
+  it('keeps the root to-one JOIN and null semantics @custom', () => {
+    const [sql] = buildRelationQuery({
+      not: { parent: { name: { is: 'NULL' } } },
+    });
+    expect(sql).toContain('LEFT JOIN');
+    expect(sql).toContain('IS NULL');
+    expect(sql).toContain('NOT');
+    expect(sql).not.toContain('EXISTS');
+  });
+
+  it('accepts four physical relations and rejects a fifth @custom', () => {
+    const four = {
+      parent: { children: { parent: { children: { name: { eq: 'Ada' } } } } },
+    };
+    expect(buildRelationQuery(four)[0].match(/EXISTS \(/g)).toHaveLength(4);
+    expect(() => buildRelationQuery({ parent: four })).toThrow(
+      'deeper than 4 relations',
+    );
   });
 });

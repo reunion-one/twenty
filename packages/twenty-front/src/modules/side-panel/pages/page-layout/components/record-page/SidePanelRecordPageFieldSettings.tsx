@@ -96,6 +96,7 @@ export const SidePanelRecordPageFieldSettings = () => {
     });
 
   const resolvedNestedRelation = resolveFieldWidgetNestedRelation({
+    sourceFieldMetadataItem: currentFieldMetadataItem,
     objectMetadataItems,
     relationTargetObjectMetadataId:
       currentFieldMetadataItem?.relation?.targetObjectMetadata.id,

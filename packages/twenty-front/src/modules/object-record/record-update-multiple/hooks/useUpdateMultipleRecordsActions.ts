@@ -1,3 +1,4 @@
+import { useRecordTableScopeFilter } from '@/page-layout/widgets/field/relation-path/useRecordTableScopeFilter';
 import { useContextStoreObjectMetadataItemOrThrow } from '@/context-store/hooks/useContextStoreObjectMetadataItemOrThrow';
 import { contextStoreAnyFieldFilterValueComponentState } from '@/context-store/states/contextStoreAnyFieldFilterValueComponentState';
 import { contextStoreFilterGroupsComponentState } from '@/context-store/states/contextStoreFilterGroupsComponentState';
@@ -20,6 +21,7 @@ export const useUpdateMultipleRecordsActions = ({
   objectNameSingular,
   contextStoreInstanceId,
 }: UseUpdateMultipleRecordsActionsProps) => {
+  const applyScopeFilter = useRecordTableScopeFilter(contextStoreInstanceId);
   const { objectMetadataItem } = useContextStoreObjectMetadataItemOrThrow(
     contextStoreInstanceId,
   );
@@ -65,6 +67,7 @@ export const useUpdateMultipleRecordsActions = ({
     contextStoreAnyFieldFilterValue,
     currentViewPresetFilterAsRecordGqlOperationFilter,
   });
+  const scopedGraphqlFilter = applyScopeFilter(graphqlFilter);
 
   const {
     incrementalUpdateManyRecords,
@@ -73,7 +76,7 @@ export const useUpdateMultipleRecordsActions = ({
     cancel,
   } = useIncrementalUpdateManyRecords({
     objectNameSingular,
-    filter: graphqlFilter,
+    filter: scopedGraphqlFilter,
   });
 
   return {

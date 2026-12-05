@@ -97,7 +97,10 @@ export const RecordTableNoRecordGroupAddNew = () => {
     ],
   );
 
-  if (isRecordTableCellsNonEditable) {
+  if (
+    isRecordTableCellsNonEditable ||
+    recordTableWidgetContext?.isAddNewHidden === true
+  ) {
     return null;
   }
 

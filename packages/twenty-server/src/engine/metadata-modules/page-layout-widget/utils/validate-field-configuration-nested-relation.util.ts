@@ -1,12 +1,11 @@
+import { resolveFieldWidgetRelationTarget } from 'src/engine/metadata-modules/page-layout-widget/utils/resolve-field-widget-relation-target.util';
+import { MAX_RELATION_FILTER_DEPTH } from 'src/engine/api/common/common-args-processors/filter-arg-processor/constants/max-relation-filter-depth.constant';
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { isNonEmptyString } from '@sniptt/guards';
-import { FieldMetadataType, RelationType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
-import { isFlatFieldMetadataOfType } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-flat-field-metadata-of-type.util';
 import { FieldDisplayMode } from 'src/engine/metadata-modules/page-layout-widget/enums/field-display-mode.enum';
 import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
 import {
@@ -33,21 +32,6 @@ const buildNestedRelationValidationException = ({
     { userFriendlyMessage },
   );
 };
-
-// Junction fields are also ONE_TO_MANY but render through a dedicated junction path, so they are not valid nested hops
-const isPlainOneToManyRelationFlatFieldMetadata = (
-  field: FlatFieldMetadata,
-): boolean =>
-  isFlatFieldMetadataOfType(field, FieldMetadataType.RELATION) &&
-  field.settings.relationType === RelationType.ONE_TO_MANY &&
-  !isNonEmptyString(field.settings.junctionTargetFieldId);
-
-// A many-to-one first hop scopes the terminal view by the single record it points at
-const isPlainRelationFlatFieldMetadata = (field: FlatFieldMetadata): boolean =>
-  isFlatFieldMetadataOfType(field, FieldMetadataType.RELATION) &&
-  (field.settings.relationType === RelationType.ONE_TO_MANY ||
-    field.settings.relationType === RelationType.MANY_TO_ONE) &&
-  !isNonEmptyString(field.settings.junctionTargetFieldId);
 
 export const validateFieldConfigurationNestedRelationOrThrow = ({
   widgetConfiguration,
@@ -104,7 +88,11 @@ export const validateFieldConfigurationNestedRelationOrThrow = ({
     );
   }
 
-  if (!isPlainRelationFlatFieldMetadata(sourceField)) {
+  const sourceTarget = resolveFieldWidgetRelationTarget(
+    sourceField,
+    flatFieldMetadataMaps,
+  );
+  if (!isDefined(sourceTarget)) {
     throw invalidNestedRelation(
       `nestedRelationFieldMetadataId requires "${sourceField.label}" to be a one-to-many or many-to-one relation field.`,
       msg`${sourceField.label} must be a one-to-many or many-to-one relation field.`,
@@ -133,16 +121,25 @@ export const validateFieldConfigurationNestedRelationOrThrow = ({
     );
   }
 
-  if (!isPlainOneToManyRelationFlatFieldMetadata(nestedField)) {
+  const nestedTarget = resolveFieldWidgetRelationTarget(
+    nestedField,
+    flatFieldMetadataMaps,
+  );
+  if (!isDefined(nestedTarget)) {
     throw invalidNestedRelation(
-      `nestedRelationFieldMetadataId "${nestedField.label}" must be a one-to-many relation field.`,
-      msg`${nestedField.label} must be a one-to-many relation field.`,
+      `nestedRelationFieldMetadataId "${nestedField.label}" must be a one-to-many or many-to-one relation field.`,
+      msg`${nestedField.label} must be a one-to-many or many-to-one relation field.`,
     );
   }
 
-  if (
-    nestedField.objectMetadataId !== sourceField.relationTargetObjectMetadataId
-  ) {
+  if (sourceTarget.length + nestedTarget.length > MAX_RELATION_FILTER_DEPTH) {
+    throw invalidNestedRelation(
+      `Relation paths support at most ${MAX_RELATION_FILTER_DEPTH} physical relations.`,
+      msg`Relation paths support at most ${MAX_RELATION_FILTER_DEPTH} relations.`,
+    );
+  }
+
+  if (nestedField.objectMetadataId !== sourceTarget.objectMetadataId) {
     throw invalidNestedRelation(
       `nestedRelationFieldMetadataId "${nestedField.label}" does not belong to the relation target of "${sourceField.label}".`,
       msg`${nestedField.label} does not belong to the object ${sourceField.label} points to.`,
