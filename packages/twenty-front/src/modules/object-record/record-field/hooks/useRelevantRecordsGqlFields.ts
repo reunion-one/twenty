@@ -13,6 +13,7 @@ import { CoreRecordReferenceFieldsContext } from '@/object-record/record-field/u
 import { getCoreRecordReferenceFieldsRecordGqlFields } from '@/object-record/record-field/ui/utils/getCoreRecordReferenceFieldsRecordGqlFields';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
+import { getRecordUiEditLockGqlFields } from '@/object-record/record-ui-edit-lock/utils/getRecordUiEditLockGqlFields';
 
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
@@ -133,5 +134,6 @@ export const useRelevantRecordsGqlFields = ({
     createdAt: true,
     updatedAt: true,
     deletedAt: true,
+    ...getRecordUiEditLockGqlFields(objectMetadataItem),
   };
 };
