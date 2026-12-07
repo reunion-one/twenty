@@ -22,6 +22,17 @@ export const detectNumberFormat = (): keyof typeof NumberFormat => {
     const decimalSeparator =
       parts.find((part) => part.type === 'decimal')?.value || '';
 
+    if (
+      thousandSeparator === ',' &&
+      decimalSeparator === '.' &&
+      parts
+        .filter((part) => part.type === 'integer' || part.type === 'group')
+        .map((part) => part.value)
+        .join('') === '12,34,567'
+    ) {
+      return NumberFormat.LAKH_AND_CRORE;
+    }
+
     let thousandCategory: string;
     if (SPACE_CHARS.has(thousandSeparator)) {
       thousandCategory = 'space';

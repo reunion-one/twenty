@@ -15,6 +15,7 @@ import { MoveAdminRoleToWorkspaceCustomApplicationCommand } from 'src/database/c
 import { OpenInboxThreadsInSplitViewCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796055106543-open-inbox-threads-in-split-view.command';
 import { RenameAgentChatObjectsToInboxCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796058327987-rename-agent-chat-objects-to-inbox.command';
 import { MoveMarketplaceApplicationRoleHoldersToClonedRolesCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796139072228-move-marketplace-application-role-holders-to-cloned-roles.command';
+import { AddLakhAndCroreNumberFormatOptionCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796648886617-add-lakh-and-crore-number-format-option.command';
 import { ApplicationGrantRoleModule } from 'src/engine/core-modules/application/application-grant-role/application-grant-role.module';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { CoreEntityCacheModule } from 'src/engine/core-entity-cache/core-entity-cache.module';
@@ -54,6 +55,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     OpenInboxThreadsInSplitViewCommand,
     SplitDeactivateWorkflowCommandByVersionOnScreenCommand,
     MoveMarketplaceApplicationRoleHoldersToClonedRolesCommand,
+    AddLakhAndCroreNumberFormatOptionCommand,
   ],
 })
 export class V2_66_UpgradeVersionCommandModule {}

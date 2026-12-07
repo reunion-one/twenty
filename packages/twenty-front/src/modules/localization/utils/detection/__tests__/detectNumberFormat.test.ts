@@ -21,6 +21,14 @@ describe('detectNumberFormat', () => {
     expect(detectNumberFormat()).toBe('COMMAS_AND_DOT');
   });
 
+  it('should detect LAKH_AND_CRORE format for en-IN locale', () => {
+    Object.defineProperty(navigator, 'language', {
+      writable: true,
+      value: 'en-IN',
+    });
+    expect(detectNumberFormat()).toBe('LAKH_AND_CRORE');
+  });
+
   it('should detect SPACES_AND_COMMA format for fr-FR locale', () => {
     Object.defineProperty(navigator, 'language', {
       writable: true,

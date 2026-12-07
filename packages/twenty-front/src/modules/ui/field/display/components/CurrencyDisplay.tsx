@@ -1,9 +1,10 @@
 import { useLingui } from '@lingui/react/macro';
 import { isNonEmptyString } from '@sniptt/guards';
-import { formatToShortNumber, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import { Tooltip } from 'twenty-ui/primitives/surfaces';
 
 import { useNumberFormat } from '@/localization/hooks/useNumberFormat';
+import { formatToShortNumberWithFormat } from '@/localization/lakh-crore/formatToShortNumberWithFormat';
 import { getCurrencyLabel } from '@/localization/utils/getCurrencyLabel';
 import { getCurrencyPrefix } from '@/localization/utils/getCurrencyPrefix';
 import { type FieldDefinition } from '@/object-record/record-field/ui/types/FieldDefinition';
@@ -38,7 +39,7 @@ export const CurrencyDisplay = ({
   const decimals = fieldDefinition.metadata.settings?.decimals;
   const decimalsToUse = decimals ?? DEFAULT_DECIMAL_VALUE;
 
-  const { formatNumber } = useNumberFormat();
+  const { formatNumber, numberFormat } = useNumberFormat();
   const currencyLabel = isDefined(currencyCode)
     ? getCurrencyLabel({ currencyCode, locale: i18n.locale })
     : undefined;
@@ -64,7 +65,7 @@ export const CurrencyDisplay = ({
       )}
       {amountToDisplay !== null
         ? !isDefined(format) || format === 'short'
-          ? formatToShortNumber(amountToDisplay)
+          ? formatToShortNumberWithFormat(amountToDisplay, numberFormat)
           : formatNumber(amountToDisplay, { decimals: decimalsToUse })
         : null}
     </EllipsisDisplay>
