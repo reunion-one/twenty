@@ -1,5 +1,6 @@
 import { getBasePathToShowPage } from '@/object-metadata/utils/getBasePathToShowPage';
 import { useIsRecordDeleted } from '@/object-record/record-field/ui/hooks/useIsRecordDeleted';
+import { useIsRecordLockedForUiEdit } from '@/object-record/record-ui-edit-lock/hooks/useIsRecordLockedForUiEdit';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { RecordTableRowContextProvider } from '@/object-record/record-table/contexts/RecordTableRowContext';
 import { RecordTableRowDiv } from '@/object-record/record-table/record-table-row/components/RecordTableRowDiv';
@@ -48,6 +49,7 @@ export const RecordTableTr = forwardRef<HTMLDivElement, RecordTableTrProps>(
     );
 
     const isRecordDeleted = useIsRecordDeleted({ recordId });
+    const isRecordLockedForUiEdit = useIsRecordLockedForUiEdit({ recordId });
 
     const restrictedFieldNames = useRecordRestrictedFieldNames(recordId);
 
@@ -60,13 +62,15 @@ export const RecordTableTr = forwardRef<HTMLDivElement, RecordTableTrProps>(
           }) + recordId,
         objectNameSingular: objectMetadataItem.nameSingular,
         isSelected: isRecordSelected,
-        isRecordReadOnly: isObjectReadOnly || isRecordDeleted,
+        isRecordReadOnly:
+          isObjectReadOnly || isRecordDeleted || isRecordLockedForUiEdit,
         restrictedFieldNames,
       }),
       [
         restrictedFieldNames,
         isObjectReadOnly,
         isRecordDeleted,
+        isRecordLockedForUiEdit,
         isRecordSelected,
         objectMetadataItem.nameSingular,
         recordId,

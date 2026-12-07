@@ -8,6 +8,7 @@ import { RecordTableRowDraggableContextProvider } from '@/object-record/record-t
 import { RecordTableRowSortableInRecordGroup } from '@/object-record/record-table/record-table-row/components/RecordTableRowSortableInRecordGroup';
 import { RecordTableRowSortableWithoutRecordGroup } from '@/object-record/record-table/record-table-row/components/RecordTableRowSortableWithoutRecordGroup';
 import { RecordTableTr } from '@/object-record/record-table/record-table-row/components/RecordTableTr';
+import { useIsRecordLockedForUiEdit } from '@/object-record/record-ui-edit-lock/hooks/useIsRecordLockedForUiEdit';
 import { DRAG_SOURCE_OPACITY } from '@/ui/utilities/drag-and-drop/constants/DragSourceOpacity';
 import { DragDropItemSortableHandleRefContext } from '@/ui/utilities/drag-and-drop/context/DragDropItemSortableHandleRefContext';
 import { useAtomComponentFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateValue';
@@ -38,6 +39,8 @@ export const RecordTableDraggableTr = ({
   );
 
   const { recordGroupId } = useContext(RecordGroupContext);
+
+  const isRecordLockedForUiEdit = useIsRecordLockedForUiEdit({ recordId });
 
   const rowElementRef = useRef<HTMLDivElement>(null);
   const handleElementRef = useRef<Element>(null);
@@ -71,14 +74,14 @@ export const RecordTableDraggableTr = ({
         <RecordTableRowSortableInRecordGroup
           recordId={recordId}
           recordGroupId={recordGroupId}
-          isDragDisabled={isDragDisabled}
+          isDragDisabled={isDragDisabled || isRecordLockedForUiEdit}
           rowElementRef={rowElementRef}
           handleElementRef={handleElementRef}
         />
       ) : (
         <RecordTableRowSortableWithoutRecordGroup
           recordId={recordId}
-          isDragDisabled={isDragDisabled}
+          isDragDisabled={isDragDisabled || isRecordLockedForUiEdit}
           rowElementRef={rowElementRef}
           handleElementRef={handleElementRef}
         />
