@@ -8,6 +8,7 @@ import { type AiProviderConfig } from 'src/engine/metadata-modules/ai/ai-models/
 import { type AiProvidersConfig } from 'src/engine/metadata-modules/ai/ai-models/types/ai-providers-config.type';
 import { extractConfigVariableName } from 'src/engine/metadata-modules/ai/ai-models/utils/extract-config-variable-name.util';
 import { mergeCustomProvidersIntoCatalog } from 'src/engine/metadata-modules/ai/ai-models/utils/merge-custom-providers-into-catalog.util';
+import { buildCustomBuiltInProviderConfigs } from 'src/engine/metadata-modules/ai/custom-built-in-providers/utils/build-custom-built-in-provider-configs.util';
 
 @Injectable()
 export class ProviderConfigService {
@@ -27,7 +28,14 @@ export class ProviderConfigService {
   }: { includeCustomProviders?: boolean } = {}): AiProvidersConfig {
     const rawCatalog = this.defaultAiCatalogService.getDefaultAiCatalog();
     // never resolve {{VAR}} templates in custom providers, to prevent config variable exfiltration
-    const catalog = this.resolveTemplates(rawCatalog);
+    const resolvedCatalog = this.resolveTemplates(rawCatalog);
+    const catalog = {
+      ...resolvedCatalog,
+      ...buildCustomBuiltInProviderConfigs(
+        resolvedCatalog,
+        this.twentyConfigService.get('CUSTOM_BUILT_IN_AI_PROVIDERS'),
+      ),
+    };
 
     // dropping custom entries, rather than filtering the merged map, also restores catalog providers a same-named custom entry shadowed
     if (!includeCustomProviders) {

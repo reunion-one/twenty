@@ -1,3 +1,4 @@
+import { CustomBuiltInProvidersModule } from 'src/engine/metadata-modules/ai/custom-built-in-providers/custom-built-in-providers.module';
 import { AgentHistoryModule } from 'src/engine/metadata-modules/ai/ai-history/ai-history.module';
 import { Module } from '@nestjs/common';
 import { TerminusModule } from '@nestjs/terminus';
@@ -60,6 +61,7 @@ import { PermissionsModule } from 'src/engine/permissions/permissions.module';
 import { provideWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/provide-workspace-scoped-repository';
 @Module({
   imports: [
+    CustomBuiltInProvidersModule,
     AgentHistoryModule,
     TypeOrmModule.forFeature([
       UserEntity,

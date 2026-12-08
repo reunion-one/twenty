@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { inferAiSdkPackage } from 'twenty-shared/ai';
+import {
+  type AiModelEffort,
+  inferAiSdkPackage,
+  isAiModelEffort,
+} from 'twenty-shared/ai';
 
 import { MODELS_DEV_API_URL } from 'src/engine/metadata-modules/ai/ai-models/constants/models-dev.constant';
 import { type ModelsDevData } from 'src/engine/metadata-modules/ai/ai-models/types/models-dev-data.type';
@@ -18,6 +22,7 @@ export type ModelsDevModelSuggestion = {
   maxOutputTokens: number;
   modalities: string[];
   supportsReasoning: boolean;
+  efforts?: AiModelEffort[];
 };
 
 export type ModelsDevProviderSuggestion = {
@@ -99,6 +104,9 @@ export class ModelsDevCatalogService {
           (modality) => modality !== 'text',
         ),
         supportsReasoning: model.reasoning ?? false,
+        efforts: model.reasoning_options
+          ?.find((option) => option.type === 'effort')
+          ?.values?.filter(isAiModelEffort),
       }));
   }
 

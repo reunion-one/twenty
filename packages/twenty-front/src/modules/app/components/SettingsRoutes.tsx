@@ -735,6 +735,18 @@ const SettingsAdminAiProviderDetail = lazy(() =>
   ),
 );
 
+const SettingsAdminCustomBuiltInProviders = lazy(() =>
+  import('~/pages/settings/admin-panel/SettingsAdminCustomBuiltInProviders').then(
+    (module) => ({ default: module.SettingsAdminCustomBuiltInProviders }),
+  ),
+);
+
+const SettingsAdminCustomBuiltInProviderForm = lazy(() =>
+  import('~/pages/settings/admin-panel/SettingsAdminCustomBuiltInProviderForm').then(
+    (module) => ({ default: module.SettingsAdminCustomBuiltInProviderForm }),
+  ),
+);
+
 const SettingsAdminNewAiModel = lazy(() =>
   import('~/pages/settings/admin-panel/SettingsAdminNewAiModel').then(
     (module) => ({
@@ -1352,6 +1364,18 @@ const createSettingsRouteElements = ({
         <Route
           path={SettingsPath.AdminPanelAiProviderDetail}
           element={<SettingsAdminAiProviderDetail />}
+        />
+        <Route
+          path={SettingsPath.AdminPanelCustomBuiltInProviders}
+          element={<SettingsAdminCustomBuiltInProviders />}
+        />
+        <Route
+          path={SettingsPath.AdminPanelNewCustomBuiltInProvider}
+          element={<SettingsAdminCustomBuiltInProviderForm />}
+        />
+        <Route
+          path={SettingsPath.AdminPanelCustomBuiltInProviderDetail}
+          element={<SettingsAdminCustomBuiltInProviderForm />}
         />
         <Route
           path={SettingsPath.AdminPanelUserDetail}

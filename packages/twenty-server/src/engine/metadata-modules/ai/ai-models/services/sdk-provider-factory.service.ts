@@ -231,6 +231,8 @@ export class SdkProviderFactoryService {
       name: config.name ?? 'openai-compatible',
       baseURL: config.baseUrl,
       ...(config.apiKey && { apiKey: config.apiKey }),
+      // without it streamed replies carry no token counts, so chat usage and credits stay at 0
+      includeUsage: true,
     });
 
     return this.toProviderInstance(

@@ -15,6 +15,8 @@ import { useClientConfig } from '@/client-config/hooks/useClientConfig';
 import { billingState } from '@/client-config/states/billingState';
 import { SettingsAdminAiProviderListCard } from '@/settings/admin-panel/ai/components/SettingsAdminAiProviderListCard';
 import { AI_PROVIDER_SOURCE } from '@/settings/admin-panel/ai/constants/AiProviderSource';
+import { SettingsAdminBuiltInProvidersListCard } from '@/settings/admin-panel/ai/custom-built-in-providers/components/SettingsAdminBuiltInProvidersListCard';
+import { useCustomBuiltInProviders } from '@/settings/admin-panel/ai/custom-built-in-providers/hooks/useCustomBuiltInProviders';
 import { SET_ADMIN_DEFAULT_AI_MODEL } from '@/settings/admin-panel/ai/graphql/mutations/setAdminDefaultAiModel';
 import { GET_ADMIN_AI_MODELS } from '@/settings/admin-panel/ai/graphql/queries/getAdminAiModels';
 import { GET_ADMIN_AI_USAGE_BY_WORKSPACE } from '@/settings/admin-panel/ai/graphql/queries/getAdminAiUsageByWorkspace';
@@ -57,6 +59,8 @@ type UsageBreakdownItem = {
 
 export const SettingsAdminAI = () => {
   const { t } = useLingui();
+  const { customBuiltInProviders, loading: isLoadingCustomBuiltInProviders } =
+    useCustomBuiltInProviders();
   const apolloAdminClient = useApolloAdminClient();
   const { enqueueToast } = useToast();
   const { refetch: refetchClientConfig } = useClientConfig();
@@ -122,10 +126,16 @@ export const SettingsAdminAI = () => {
   );
 
   const customProviders = providerItems.filter(
-    (provider) => provider.source === AI_PROVIDER_SOURCE.CUSTOM,
+    (provider) =>
+      provider.source === AI_PROVIDER_SOURCE.CUSTOM &&
+      !isDefined(customBuiltInProviders[provider.id]),
   );
 
-  if (isLoadingProviders || isLoadingModels) {
+  if (
+    isLoadingProviders ||
+    isLoadingModels ||
+    isLoadingCustomBuiltInProviders
+  ) {
     return <SettingsSectionSkeletonLoader />;
   }
 
@@ -166,10 +176,7 @@ export const SettingsAdminAI = () => {
           description={t`Built-in providers activated by API key. Click to manage models.`}
         />
 
-        <SettingsAdminAiProviderListCard
-          providers={catalogProviders}
-          showAddButton={false}
-        />
+        <SettingsAdminBuiltInProvidersListCard providers={catalogProviders} />
       </Section.Root>
 
       <Section.Root>
