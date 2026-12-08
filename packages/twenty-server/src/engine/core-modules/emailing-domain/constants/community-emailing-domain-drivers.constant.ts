@@ -3,4 +3,5 @@ import { EmailingDomainDriver } from 'src/engine/core-modules/emailing-domain/dr
 export const COMMUNITY_EMAILING_DOMAIN_DRIVERS = [
   EmailingDomainDriver.RESEND,
   EmailingDomainDriver.LOG,
+  EmailingDomainDriver.AWS_SES,
 ];
