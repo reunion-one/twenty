@@ -71,6 +71,7 @@ import {
 import { type OnboardingEnrichmentCreditRewardTier } from 'src/engine/core-modules/onboarding/types/onboarding-enrichment-credit-reward-tier.type';
 import { type PlanUsageLimitDefaults } from 'src/engine/core-modules/usage-limit/types/plan-usage-limit-defaults.type';
 import { type AiProvidersConfig } from 'src/engine/metadata-modules/ai/ai-models/types/ai-providers-config.type';
+import { type CustomBuiltInProviders } from 'src/engine/metadata-modules/ai/custom-built-in-providers/types/custom-built-in-provider.type';
 import {
   DEFAULT_DISABLED_MODELS,
   DEFAULT_MODELS_BY_TIER,
@@ -2264,6 +2265,16 @@ export class ConfigVariables {
   })
   @IsOptional()
   AI_PROVIDERS: AiProvidersConfig = {};
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.LLM,
+    isSensitive: true,
+    description:
+      'Custom built-in AI providers: extra keys or gateways with their saved model cards.',
+    type: ConfigVariableType.JSON,
+  })
+  @IsOptional()
+  CUSTOM_BUILT_IN_AI_PROVIDERS: CustomBuiltInProviders = {};
 
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.LLM,

@@ -7,6 +7,7 @@ export type ModelsDevModel = {
   family?: string;
   status?: 'deprecated' | 'beta';
   reasoning?: boolean;
+  reasoning_options?: { type: string; values?: string[] }[];
   tool_call?: boolean;
   cost?: ModelsDevCost & {
     context_over_200k?: ModelsDevCost;
