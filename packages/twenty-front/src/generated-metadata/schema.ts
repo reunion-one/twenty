@@ -4121,6 +4121,7 @@ export type Mutation = {
   updateApplicationRegistrationVariable: ApplicationRegistrationVariable;
   updateCalendarChannel: CalendarChannel;
   updateCommandMenuItem: CommandMenuItem;
+  updateConnectedAccountScope: ConnectedAccountPublicDto;
   updateEmailGroupChannel: MessageChannel;
   updateFrontComponent: FrontComponent;
   updateGettingStarted: GettingStartedProgress;
@@ -5449,6 +5450,12 @@ export type MutationUpdateCalendarChannelArgs = {
 
 export type MutationUpdateCommandMenuItemArgs = {
   input: UpdateCommandMenuItemInput;
+};
+
+
+export type MutationUpdateConnectedAccountScopeArgs = {
+  id: Scalars['UUID']['input'];
+  scope: ConnectedAccountScope;
 };
 
 

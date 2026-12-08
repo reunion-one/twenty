@@ -10017,6 +10017,19 @@ export default {
                     ]
                 }
             ],
+            "updateConnectedAccountScope": [
+                183,
+                {
+                    "id": [
+                        584,
+                        "UUID!"
+                    ],
+                    "scope": [
+                        184,
+                        "ConnectedAccountScope!"
+                    ]
+                }
+            ],
             "updateEmailGroupChannel": [
                 391,
                 {

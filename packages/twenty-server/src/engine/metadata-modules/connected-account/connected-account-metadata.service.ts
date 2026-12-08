@@ -29,7 +29,10 @@ import {
   ConnectedAccountException,
   ConnectedAccountExceptionCode,
 } from 'src/engine/metadata-modules/connected-account/connected-account.exception';
-import { ConnectedAccountEntity } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
+import {
+  ConnectedAccountEntity,
+  type ConnectedAccountScope,
+} from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
 import { type ConnectedAccountDeletedEvent } from 'src/engine/metadata-modules/connected-account/types/connected-account-deleted.type';
 import { type ConnectedAccountForWorkflowStepResolution } from 'src/engine/metadata-modules/connected-account/types/connected-account-for-workflow-step-resolution.type';
 import { type ConnectedAccountUsableByCaller } from 'src/engine/metadata-modules/connected-account/types/connected-account-usable-by-caller.type';
@@ -241,6 +244,42 @@ export class ConnectedAccountMetadataService {
     }
 
     return connectedAccount;
+  }
+
+  async updateScope({
+    id,
+    scope,
+    userWorkspaceId,
+    workspaceId,
+  }: {
+    id: string;
+    scope: ConnectedAccountScope;
+    userWorkspaceId: string;
+    workspaceId: string;
+  }): Promise<ConnectedAccountEntity> {
+    const connectedAccount = await this.findByIdOrThrow({ id, workspaceId });
+
+    if (connectedAccount.userWorkspaceId !== userWorkspaceId) {
+      throw new ConnectedAccountException(
+        `Connected account ${id} scope cannot be changed by user workspace ${userWorkspaceId}`,
+        ConnectedAccountExceptionCode.CONNECTED_ACCOUNT_OWNERSHIP_VIOLATION,
+      );
+    }
+
+    if (
+      connectedAccount.provider !== ConnectedAccountProvider.GOOGLE &&
+      connectedAccount.provider !== ConnectedAccountProvider.MICROSOFT &&
+      connectedAccount.provider !== ConnectedAccountProvider.IMAP_SMTP_CALDAV
+    ) {
+      throw new ConnectedAccountException(
+        `Connected account ${id} provider does not support scope changes`,
+        ConnectedAccountExceptionCode.INVALID_CONNECTED_ACCOUNT_INPUT,
+      );
+    }
+
+    await this.repository.update({ id, workspaceId }, { scope });
+
+    return this.findByIdOrThrow({ id, workspaceId });
   }
 
   async isAdministrableByCaller({
