@@ -100,7 +100,7 @@ export const GraphWidgetPieChart = ({
     graphWidgetPieTooltipComponentState,
   );
 
-  const { formatNumber } = useNumberFormat();
+  const { formatNumber, numberFormat } = useNumberFormat();
 
   const formatOptions: GraphValueFormatOptions = {
     displayType,
@@ -109,6 +109,7 @@ export const GraphWidgetPieChart = ({
     suffix,
     customFormatter,
     formatNumberFn: formatNumber,
+    numberFormat,
   };
 
   const tooltipFormatOptions: GraphValueFormatOptions = {

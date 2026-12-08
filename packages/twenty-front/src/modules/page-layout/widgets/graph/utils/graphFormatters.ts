@@ -1,10 +1,13 @@
-import { formatToShortNumber, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
+import { type NumberFormat } from '@/localization/constants/NumberFormat';
+import { formatToShortNumberWithFormat } from '@/localization/lakh-crore/formatToShortNumberWithFormat';
 import {
   formatNumber as utilFormatNumber,
   type FormatNumberOptions,
 } from '@/localization/utils/formatNumber';
 
 export type GraphValueFormatOptions = {
+  numberFormat?: NumberFormat;
   displayType?: 'percentage' | 'number' | 'shortNumber' | 'currency' | 'custom';
   decimals?: number;
   prefix?: string;
@@ -27,6 +30,7 @@ export const formatGraphValue = (
     suffix = '',
     customFormatter,
     formatNumberFn,
+    numberFormat,
   } = options || {};
 
   const formatNumber =
@@ -46,7 +50,7 @@ export const formatGraphValue = (
       return `${formatNumber(value * 100, { decimals })}%`;
 
     case 'shortNumber':
-      return `${sign}${prefix}${formatToShortNumber(absoluteValue)}${suffix}`;
+      return `${sign}${prefix}${formatToShortNumberWithFormat(absoluteValue, numberFormat)}${suffix}`;
 
     case 'currency': {
       const currencyPrefix = prefix || '$';

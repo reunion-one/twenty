@@ -39,6 +39,7 @@ export enum WorkspaceMemberNumberFormatEnum {
   SPACES_AND_COMMA = 'SPACES_AND_COMMA',
   DOTS_AND_COMMA = 'DOTS_AND_COMMA',
   APOSTROPHE_AND_DOT = 'APOSTROPHE_AND_DOT',
+  LAKH_AND_CRORE = 'LAKH_AND_CRORE',
 }
 
 registerEnumType(WorkspaceMemberNumberFormatEnum, {

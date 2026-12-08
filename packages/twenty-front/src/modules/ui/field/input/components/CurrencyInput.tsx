@@ -7,9 +7,11 @@ import { useNumberFormat } from '@/localization/hooks/useNumberFormat';
 import { CURRENCIES } from '@/ui/input/components/internal/currency/constants/Currencies';
 import { CurrencyPickerDropdownButton } from '@/ui/input/components/internal/currency/components/CurrencyPickerDropdownButton';
 import { CURRENCY_MICROS_DECIMAL_PLACES } from '@/ui/field/input/constants/CurrencyMicrosDecimalPlaces';
-import { IMaskInput } from 'react-imask';
+import { IMask, IMaskInput } from 'react-imask';
 import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 import { getSeparatorsForNumberFormat } from '@/localization/utils/getSeparatorsForNumberFormat';
+import { NumberFormat } from '@/localization/constants/NumberFormat';
+import { LakhAndCroreMaskedNumber } from '@/localization/lakh-crore/LakhAndCroreMaskedNumber';
 
 export const StyledIMaskInput = styled.div`
   display: contents;
@@ -87,6 +89,11 @@ export const CurrencyInput = ({
   const { thousandsSeparator, radix } =
     getSeparatorsForNumberFormat(numberFormat);
 
+  const numberMask: typeof IMask.MaskedNumber =
+    numberFormat === NumberFormat.LAKH_AND_CRORE
+      ? LakhAndCroreMaskedNumber
+      : IMask.MaskedNumber;
+
   // imask re-emits accept while formatting the incoming value, with no
   // originating input event; only a user keystroke may change the draft
   const handleAccept = (value: string, event?: InputEvent) => {
@@ -138,7 +145,7 @@ export const CurrencyInput = ({
       </StyledIcon>
       <StyledIMaskInput>
         <IMaskInput
-          mask={Number}
+          mask={numberMask}
           thousandsSeparator={thousandsSeparator}
           radix={radix}
           scale={CURRENCY_MICROS_DECIMAL_PLACES}

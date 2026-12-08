@@ -15,6 +15,8 @@ export const getWorkspaceNumberFormatFromNumberFormat = (
       return WorkspaceMemberNumberFormatEnum.DOTS_AND_COMMA;
     case NumberFormat.APOSTROPHE_AND_DOT:
       return WorkspaceMemberNumberFormatEnum.APOSTROPHE_AND_DOT;
+    case NumberFormat.LAKH_AND_CRORE:
+      return WorkspaceMemberNumberFormatEnum.LAKH_AND_CRORE;
     default:
       return WorkspaceMemberNumberFormatEnum.COMMAS_AND_DOT;
   }

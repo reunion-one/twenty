@@ -120,7 +120,7 @@ export const GraphWidgetBarChart = ({
 
   const allowDataTransitions = !isLayoutAnimating;
 
-  const { formatNumber } = useNumberFormat();
+  const { formatNumber, numberFormat } = useNumberFormat();
 
   const formatOptions = useMemo<GraphValueFormatOptions>(
     () => ({
@@ -128,10 +128,19 @@ export const GraphWidgetBarChart = ({
       decimals,
       displayType,
       formatNumberFn: formatNumber,
+      numberFormat,
       prefix,
       suffix,
     }),
-    [customFormatter, decimals, displayType, formatNumber, prefix, suffix],
+    [
+      customFormatter,
+      decimals,
+      displayType,
+      formatNumber,
+      numberFormat,
+      prefix,
+      suffix,
+    ],
   );
 
   const axisFormatOptions = useMemo<GraphValueFormatOptions>(

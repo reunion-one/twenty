@@ -105,7 +105,7 @@ export const GraphWidgetLineChart = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [chartWidth, setChartWidth] = useState(0);
 
-  const { formatNumber } = useNumberFormat();
+  const { formatNumber, numberFormat } = useNumberFormat();
 
   const formatOptions: GraphValueFormatOptions = {
     displayType,
@@ -114,6 +114,7 @@ export const GraphWidgetLineChart = ({
     suffix,
     customFormatter,
     formatNumberFn: formatNumber,
+    numberFormat,
   };
 
   const axisFormatOptions: GraphValueFormatOptions = {
