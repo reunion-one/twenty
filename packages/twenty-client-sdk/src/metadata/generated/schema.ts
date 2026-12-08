@@ -4707,7 +4707,7 @@ export type WorkspaceMemberDateFormatEnum = 'DAY_FIRST' | 'MONTH_FIRST' | 'SYSTE
 
 
 /** Number format for displaying numbers */
-export type WorkspaceMemberNumberFormatEnum = 'APOSTROPHE_AND_DOT' | 'COMMAS_AND_DOT' | 'DOTS_AND_COMMA' | 'SPACES_AND_COMMA' | 'SYSTEM'
+export type WorkspaceMemberNumberFormatEnum = 'APOSTROPHE_AND_DOT' | 'COMMAS_AND_DOT' | 'DOTS_AND_COMMA' | 'LAKH_AND_CRORE' | 'SPACES_AND_COMMA' | 'SYSTEM'
 
 
 /** Time time as Military, Standard or system as default */
@@ -14436,6 +14436,7 @@ export const enumWorkspaceMemberNumberFormatEnum = {
    APOSTROPHE_AND_DOT: 'APOSTROPHE_AND_DOT' as const,
    COMMAS_AND_DOT: 'COMMAS_AND_DOT' as const,
    DOTS_AND_COMMA: 'DOTS_AND_COMMA' as const,
+   LAKH_AND_CRORE: 'LAKH_AND_CRORE' as const,
    SPACES_AND_COMMA: 'SPACES_AND_COMMA' as const,
    SYSTEM: 'SYSTEM' as const
 }

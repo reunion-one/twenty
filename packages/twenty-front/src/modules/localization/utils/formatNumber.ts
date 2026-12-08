@@ -1,5 +1,6 @@
 import { NumberFormat } from '@/localization/constants/NumberFormat';
 import { detectNumberFormat } from '@/localization/utils/detection/detectNumberFormat';
+import { formatLakhAndCroreNumber } from '@/localization/lakh-crore/formatToShortNumberWithFormat';
 import { type MessageDescriptor } from '@lingui/core';
 import { msg, t } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
@@ -11,6 +12,7 @@ const FORMAT_LOCALE_MAP = {
   [NumberFormat.SPACES_AND_COMMA]: 'fr-FR',
   [NumberFormat.DOTS_AND_COMMA]: 'de-DE',
   [NumberFormat.APOSTROPHE_AND_DOT]: 'de-CH',
+  [NumberFormat.LAKH_AND_CRORE]: 'en-IN',
 } as const;
 
 export type FormatNumberOptions = {
@@ -139,6 +141,10 @@ export const formatNumber = (
   const locale = getLocaleForFormat(options.format);
 
   if (options.abbreviate) {
+    if (options.format === NumberFormat.LAKH_AND_CRORE) {
+      return formatLakhAndCroreNumber(value, options.decimals);
+    }
+
     const roundedAbsoluteValue = roundToDisplayedPrecision(
       Math.abs(value),
       options.decimals,

@@ -2,6 +2,7 @@ import { type Locale } from 'date-fns';
 
 import { type DateFormat } from '@/localization/constants/DateFormat';
 import { type NumberFormat } from '@/localization/constants/NumberFormat';
+import { formatToShortNumberWithFormat } from '@/localization/lakh-crore/formatToShortNumberWithFormat';
 import { type TimeFormat } from '@/localization/constants/TimeFormat';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { COUNT_AGGREGATE_OPERATION_OPTIONS } from '@/object-record/record-table/record-table-footer/constants/CountAggregateOperationOptions';
@@ -9,7 +10,7 @@ import { PERCENT_AGGREGATE_OPERATION_OPTIONS } from '@/object-record/record-tabl
 import { type ExtendedAggregateOperations } from '@/object-record/record-table/types/ExtendedAggregateOperations';
 
 import { FieldMetadataType, type Nullable } from 'twenty-shared/types';
-import { formatToShortNumber, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import {
   type AggregateOperations,
   ChartNumberFormat,
@@ -49,7 +50,7 @@ export const transformAggregateRawValueIntoAggregateDisplayValue = ({
     const countValue = Number(aggregateRawValue);
 
     return chartNumberFormat === ChartNumberFormat.SHORT
-      ? formatToShortNumber(countValue)
+      ? formatToShortNumberWithFormat(countValue, numberFormat)
       : formatNumber(countValue, { format: numberFormat });
   } else if (!isDefined(aggregateFieldMetadataItem)) {
     return '-';
@@ -65,7 +66,7 @@ export const transformAggregateRawValueIntoAggregateDisplayValue = ({
       const amount = Number(aggregateRawValue) / 1_000_000;
       return chartNumberFormat === ChartNumberFormat.FULL
         ? formatNumber(amount, { decimals: 2, format: numberFormat })
-        : formatToShortNumber(amount);
+        : formatToShortNumberWithFormat(amount, numberFormat);
     }
 
     case FieldMetadataType.NUMBER: {
@@ -75,7 +76,7 @@ export const transformAggregateRawValueIntoAggregateDisplayValue = ({
         return `${formatNumber(castedValue * 100, { decimals, format: numberFormat })}%`;
       }
       return chartNumberFormat === ChartNumberFormat.SHORT
-        ? formatToShortNumber(castedValue)
+        ? formatToShortNumberWithFormat(castedValue, numberFormat)
         : formatNumber(castedValue, { decimals, format: numberFormat });
     }
 

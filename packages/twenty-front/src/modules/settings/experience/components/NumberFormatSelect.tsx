@@ -37,6 +37,10 @@ export const NumberFormatSelect = ({
     format: NumberFormat.APOSTROPHE_AND_DOT,
     decimals: 2,
   });
+  const lakhAndCroreExample = utilFormatNumber(1234567.89, {
+    format: NumberFormat.LAKH_AND_CRORE,
+    decimals: 2,
+  });
 
   return (
     <Select
@@ -71,6 +75,11 @@ export const NumberFormatSelect = ({
           label: t`Apostrophe and dot`,
           value: NumberFormat.APOSTROPHE_AND_DOT,
           contextualText: apostropheAndDotExample,
+        },
+        {
+          label: t`Lakh and crore`,
+          value: NumberFormat.LAKH_AND_CRORE,
+          contextualText: lakhAndCroreExample,
         },
       ]}
       onChange={onChange}
