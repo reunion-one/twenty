@@ -16,6 +16,8 @@ import { ConnectedAccountMetadataService } from 'src/engine/metadata-modules/con
 import { ApplicationConnectedAccountDTO } from 'src/engine/metadata-modules/connected-account/dtos/application-connected-account.dto';
 import { ConnectedAccountPublicDTO } from 'src/engine/metadata-modules/connected-account/dtos/connected-account-public.dto';
 import { ConnectedAccountDTO } from 'src/engine/metadata-modules/connected-account/dtos/connected-account.dto';
+import { type ConnectedAccountScope } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
+import { ConnectedAccountScopeEnum } from 'src/engine/metadata-modules/connected-account/enums/connected-account-scope.enum';
 import { ConnectedAccountGraphqlApiExceptionInterceptor } from 'src/engine/metadata-modules/connected-account/interceptors/connected-account-graphql-api-exception.interceptor';
 import { buildPublicConnectedAccount } from 'src/engine/metadata-modules/connected-account/utils/build-public-connected-account.util';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
@@ -103,6 +105,28 @@ export class ConnectedAccountResolver {
       ...buildPublicConnectedAccount(account),
       isOwnedByCurrentUser: account.userWorkspaceId === userWorkspaceId,
     }));
+  }
+
+  @Mutation(() => ConnectedAccountPublicDTO)
+  @UseGuards(
+    AccessPolicyGuard(CONNECTED_ACCOUNT_ACCESS_POLICY),
+    CustomPermissionGuard,
+  )
+  async updateConnectedAccountScope(
+    @Args('id', { type: () => UUIDScalarType }) id: string,
+    @Args('scope', { type: () => ConnectedAccountScopeEnum })
+    scope: ConnectedAccountScope,
+    @AuthWorkspace() workspace: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+  ): Promise<ConnectedAccountPublicDTO> {
+    const updated = await this.connectedAccountMetadataService.updateScope({
+      id,
+      scope,
+      userWorkspaceId,
+      workspaceId: workspace.id,
+    });
+
+    return buildPublicConnectedAccount(updated);
   }
 
   @Mutation(() => ConnectedAccountPublicDTO)
