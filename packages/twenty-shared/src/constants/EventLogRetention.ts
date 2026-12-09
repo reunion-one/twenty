@@ -1,5 +1,5 @@
 export const EVENT_LOG_RETENTION = {
-  proPlanInHours: 2,
+  proPlanInHours: 1095 * 24,
   defaultInDays: 3,
   minInDays: 1,
   maxInDays: 1095,
