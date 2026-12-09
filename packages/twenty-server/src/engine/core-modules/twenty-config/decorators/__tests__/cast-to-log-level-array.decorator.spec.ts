@@ -1,5 +1,6 @@
 import { plainToClass } from 'class-transformer';
 
+import { ConfigVariables } from 'src/engine/core-modules/twenty-config/config-variables';
 import { CastToLogLevelArray } from 'src/engine/core-modules/twenty-config/decorators/cast-to-log-level-array.decorator';
 
 class TestClass {
@@ -70,5 +71,13 @@ describe('CastToLogLevelArray Decorator', () => {
     ).toThrow(
       'Invalid log level(s): toto. Valid levels are: log, error, warn, debug, verbose, performance',
     );
+  });
+
+  it('should keep LOG_LEVELS from the environment on ConfigVariables @custom', () => {
+    const configVariables = plainToClass(ConfigVariables, {
+      LOG_LEVELS: 'error,warn',
+    });
+
+    expect(configVariables.LOG_LEVELS).toStrictEqual(['error', 'warn']);
   });
 });
