@@ -34,8 +34,11 @@ const StyledDocumentViewerContainer = styled.div`
   background: ${themeCssVariables.background.secondary};
   display: flex;
   flex-direction: column;
-  height: calc(100vh / var(--t-zoom, 1) - 200px);
-  min-height: 500px;
+  height: var(
+    --file-preview-viewer-height,
+    calc(100vh / var(--t-zoom, 1) - 200px)
+  );
+  min-height: var(--file-preview-viewer-height, 500px);
   position: relative;
   width: 100%;
 

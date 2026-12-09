@@ -1,14 +1,17 @@
 import { FilePreviewDialogNavigationHotkeysEffect } from '@/ui/field/display/components/FilePreviewDialogNavigationHotkeysEffect';
 import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
 import { ScrollWrapper } from '@/ui/utilities/scroll/components/ScrollWrapper';
+import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { IconButton } from 'twenty-ui/components/input';
 import {
   IconChevronLeft,
   IconChevronRight,
   IconDownload,
+  IconMaximize,
+  IconMinimize,
   IconX,
 } from 'twenty-ui/icon';
 import { Dialog } from 'twenty-ui/primitives/surfaces';
@@ -20,10 +23,14 @@ const DocumentViewer = lazy(() =>
   })),
 );
 
-const StyledPreviewLayout = styled.div`
+const StyledPreviewLayout = styled.div<{ isFullScreen: boolean }>`
+  --file-preview-viewer-height: ${({ isFullScreen }) =>
+    isFullScreen ? '100%' : 'initial'};
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--t-spacing-2);
+  height: ${({ isFullScreen }) => (isFullScreen ? '100%' : 'auto')};
   min-height: 0;
   padding: var(--t-spacing-2);
 `;
@@ -51,10 +58,25 @@ const StyledActions = styled.div`
   gap: var(--t-spacing-1);
 `;
 
+const fullScreenScrollWrapperClassName = css`
+  flex: 1;
+  min-height: 0;
+`;
+
+// The viewer only caps images at their natural size; let them grow to fill full screen.
+const fullScreenPreviewLayoutClassName = css`
+  #image-img {
+    height: 95%;
+    object-fit: contain;
+    width: 95%;
+  }
+`;
+
 const StyledPreviewContent = styled.div`
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
+  height: var(--file-preview-viewer-height, auto);
 `;
 
 const StyledNavigation = styled.div`
@@ -101,17 +123,27 @@ export const FilePreviewDialog = ({
   loadingFallback,
 }: FilePreviewDialogProps) => {
   const { t } = useLingui();
+  const [isFullScreen, setIsFullScreen] = useState(false);
+
+  const handleClose = () => {
+    setIsFullScreen(false);
+    onClose();
+  };
+
   const hasNavigation = isDefined(positionLabel);
 
   return (
     <DialogInstance
       dialogId={dialogId}
       dismissible
-      onClose={onClose}
+      onClose={handleClose}
       renderInDocumentBody
     >
       {({ onKeyDown }) => (
-        <Dialog.Popup onKeyDown={onKeyDown} size="lg">
+        <Dialog.Popup
+          onKeyDown={onKeyDown}
+          size={isFullScreen ? 'fullscreen' : 'lg'}
+        >
           {hasNavigation && (
             <FilePreviewDialogNavigationHotkeysEffect
               dialogId={dialogId}
@@ -119,7 +151,12 @@ export const FilePreviewDialog = ({
               onNext={onNext}
             />
           )}
-          <StyledPreviewLayout>
+          <StyledPreviewLayout
+            isFullScreen={isFullScreen}
+            className={
+              isFullScreen ? fullScreenPreviewLayoutClassName : undefined
+            }
+          >
             <StyledHeader>
               <Dialog.Title size="md" render={<StyledTitle />}>
                 {title}
@@ -158,19 +195,35 @@ export const FilePreviewDialog = ({
                   </IconButton>
                 )}
                 <IconButton
+                  aria-label={
+                    isFullScreen ? t`Exit full screen` : t`Full screen`
+                  }
+                  aria-pressed={isFullScreen}
+                  onClick={() => setIsFullScreen((previous) => !previous)}
+                  size="sm"
+                >
+                  {isFullScreen ? <IconMinimize /> : <IconMaximize />}
+                </IconButton>
+                <IconButton
                   aria-label={t`Close preview`}
-                  onClick={onClose}
+                  onClick={handleClose}
                   size="sm"
                 >
                   <IconX />
                 </IconButton>
               </StyledActions>
             </StyledHeader>
-            <ScrollWrapper componentInstanceId={scrollWrapperId}>
+            <ScrollWrapper
+              componentInstanceId={scrollWrapperId}
+              className={
+                isFullScreen ? fullScreenScrollWrapperClassName : undefined
+              }
+            >
               <StyledPreviewContent>
                 <Suspense fallback={loadingFallback}>
                   <DocumentViewer
-                    key={documentUrl}
+                    // The PDF renderer drops its pages when resized, so remount on toggle.
+                    key={`${documentUrl}-${isFullScreen}`}
                     documentName={documentName}
                     documentUrl={documentUrl}
                     documentExtension={documentExtension}
