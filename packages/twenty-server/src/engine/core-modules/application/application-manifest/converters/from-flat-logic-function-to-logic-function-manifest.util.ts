@@ -38,15 +38,23 @@ export const fromFlatLogicFunctionToLogicFunctionManifest = ({
     ...(isDefined(logicFunction.cronTriggerSettings)
       ? { cronTriggerSettings: logicFunction.cronTriggerSettings }
       : {}),
-    ...(isDefined(logicFunction.databaseEventTriggerSettings)
+    ...(logicFunction.databaseEventTriggerSettings?.eventName ===
+    'email.observed'
       ? {
-          databaseEventTriggerSettings: printDatabaseEventTriggerSettings({
-            settings: logicFunction.databaseEventTriggerSettings,
-            flatObjectMetadataMaps,
-            flatFieldMetadataMaps,
-          }),
+          eventTriggerSettings: {
+            on: 'workspaceEvent',
+            eventName: 'email.observed',
+          },
         }
-      : {}),
+      : isDefined(logicFunction.databaseEventTriggerSettings)
+        ? {
+            databaseEventTriggerSettings: printDatabaseEventTriggerSettings({
+              settings: logicFunction.databaseEventTriggerSettings,
+              flatObjectMetadataMaps,
+              flatFieldMetadataMaps,
+            }),
+          }
+        : {}),
     ...(isDefined(logicFunction.appEventTriggerSettings)
       ? {
           eventTriggerSettings: {

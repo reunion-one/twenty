@@ -45370,6 +45370,7 @@ __metadata:
     esbuild: "npm:^0.28.1"
     expr-eval-fork: "npm:3.0.3"
     glob: "npm:^11.1.0"
+    googleapis: "npm:188.0.0"
     jest: "npm:29.7.0"
     jest-environment-jsdom: "npm:30.0.0-beta.3"
     libphonenumber-js: "npm:^1.10.26"

@@ -5,7 +5,10 @@ import {
   isValidCronTriggerSpreadMs,
   LOGIC_FUNCTION_MAX_RETRY_LIMIT,
 } from 'twenty-shared/logic-function';
-import { isAppEventTriggerManifestSettings } from 'twenty-shared/application';
+import {
+  isAppEventTriggerManifestSettings,
+  isWorkspaceEventTriggerManifestSettings,
+} from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type LogicFunctionConfig } from '@/sdk/define/logic-functions/logic-function-config';
@@ -98,7 +101,11 @@ export const defineLogicFunction: DefineEntity<LogicFunctionConfig> = (
     const settings = config.eventTriggerSettings;
     const subject = 'Event trigger';
 
-    if (isAppEventTriggerManifestSettings(settings)) {
+    if (isWorkspaceEventTriggerManifestSettings(settings)) {
+      if (settings.eventName !== 'email.observed') {
+        errors.push(`${subject} eventName must be email.observed`);
+      }
+    } else if (isAppEventTriggerManifestSettings(settings)) {
       errors.push(...getAppEventTriggerSettingsErrors({ settings, subject }));
     } else {
       errors.push(

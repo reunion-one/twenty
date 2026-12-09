@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { isNonEmptyString } from '@sniptt/guards';
 import { type gmail_v1, google, type people_v1 } from 'googleapis';
 import MailComposer from 'nodemailer/lib/mail-composer';
+import { ConnectedAccountProvider } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type MessageOutboundDriver } from 'src/modules/messaging/message-outbound-manager/interfaces/message-outbound-driver.interface';
@@ -42,8 +43,10 @@ export class GmailMessageOutboundService implements MessageOutboundDriver {
       },
     });
 
-    const gmailAssignedHeaderMessageId =
-      await this.getGmailAssignedHeaderMessageId(gmailClient, data.id);
+    const sentMessage = await this.getSentGmailMessage(gmailClient, data.id);
+    const gmailAssignedHeaderMessageId = isDefined(sentMessage)
+      ? getPropertyFromHeaders(sentMessage, 'Message-ID')
+      : undefined;
 
     return {
       headerMessageId:
@@ -51,30 +54,33 @@ export class GmailMessageOutboundService implements MessageOutboundDriver {
         extractMessageIdFromBuffer(messageBuffer),
       messageExternalId: data.id ?? undefined,
       threadExternalId: data.threadId ?? undefined,
+      ...(isDefined(sentMessage) && {
+        providerResponse: {
+          provider: ConnectedAccountProvider.GOOGLE,
+          providerPayload: sentMessage,
+        },
+      }),
     };
   }
 
-  private async getGmailAssignedHeaderMessageId(
+  private async getSentGmailMessage(
     gmailClient: gmail_v1.Gmail,
     messageExternalId: string | null | undefined,
-  ) {
+  ): Promise<gmail_v1.Schema$Message | undefined> {
     if (!isNonEmptyString(messageExternalId)) {
       return;
     }
 
     return gmailClient.users.messages
-      .get({
-        userId: 'me',
-        id: messageExternalId,
-        format: 'metadata',
-        metadataHeaders: ['Message-ID'],
-      })
-      .then(({ data }) => getPropertyFromHeaders(data, 'Message-ID'))
-      .catch((error) =>
+      .get({ userId: 'me', id: messageExternalId, format: 'full' })
+      .then(({ data }) => data)
+      .catch((error) => {
         this.logger.warn(
-          `Failed to read Gmail Message-ID for sent message ${messageExternalId}: ${error}`,
-        ),
-      );
+          `Failed to read Gmail sent message ${messageExternalId}: ${error}`,
+        );
+
+        return undefined;
+      });
   }
 
   async createDraft(

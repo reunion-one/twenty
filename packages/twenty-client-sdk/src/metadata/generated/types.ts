@@ -12791,6 +12791,15 @@ export default {
             "listPlans": [
                 132
             ],
+            "mailboxAccessToken": [
+                4,
+                {
+                    "messageChannelId": [
+                        584,
+                        "UUID!"
+                    ]
+                }
+            ],
             "mcpServer": [
                 386,
                 {

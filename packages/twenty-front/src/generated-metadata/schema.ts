@@ -6533,6 +6533,7 @@ export type Query = {
   lineChartData: LineChartData;
   /** @deprecated Use billingPlans instead. */
   listPlans: Array<BillingPlan>;
+  mailboxAccessToken: Scalars['String']['output'];
   mcpServer?: Maybe<McpServer>;
   mcpServers: Array<McpServer>;
   messageSuppressions: MessageSuppressionList;
@@ -7026,6 +7027,11 @@ export type QueryIsApplicationStoppedArgs = {
 
 export type QueryLineChartDataArgs = {
   input: LineChartDataInput;
+};
+
+
+export type QueryMailboxAccessTokenArgs = {
+  messageChannelId: Scalars['UUID']['input'];
 };
 
 

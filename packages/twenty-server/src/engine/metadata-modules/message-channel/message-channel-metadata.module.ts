@@ -33,6 +33,9 @@ import { MessagingImportManagerModule } from 'src/modules/messaging/message-impo
 import { provideWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/provide-workspace-scoped-repository';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 import { ChannelVisibilityModule } from 'src/engine/permissions/channel-visibility/channel-visibility.module';
+import { MailboxAccessTokenService } from 'src/engine/metadata-modules/message-channel/services/mailbox-access-token.service';
+import { ConnectedAccountTokenEncryptionModule } from 'src/engine/metadata-modules/connected-account/services/connected-account-token-encryption.module';
+import { RefreshTokensManagerModule } from 'src/modules/connected-account/refresh-tokens-manager/connected-account-refresh-tokens-manager.module';
 
 @Module({
   imports: [
@@ -55,12 +58,15 @@ import { ChannelVisibilityModule } from 'src/engine/permissions/channel-visibili
     FileUrlModule,
     FilesFieldModule,
     FileEmailAttachmentModule,
+    RefreshTokensManagerModule,
+    ConnectedAccountTokenEncryptionModule,
   ],
   providers: [
     MessageChannelMetadataService,
     MessageChannelResolver,
     ApplicationMessageChannelsService,
     ApplicationMessageChannelsResolver,
+    MailboxAccessTokenService,
     ApplicationMessageFoldersService,
     ApplicationMessageFoldersResolver,
     ApplicationMessageIngestionService,

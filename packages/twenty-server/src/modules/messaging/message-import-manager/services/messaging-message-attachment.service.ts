@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { type EmailObservedAttachment } from 'twenty-shared/application';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { type ActorMetadata } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -164,6 +165,78 @@ export class MessagingMessageAttachmentService {
         targetMessageId: remoteAttachments[index].messageId,
       })),
     );
+  }
+
+  async findEmailObservedAttachmentsByMessageId({
+    messageIds,
+    workspaceId,
+    transactionScope,
+  }: {
+    messageIds: string[];
+    workspaceId: string;
+    transactionScope: WorkspaceTransactionScope;
+  }): Promise<Map<string, EmailObservedAttachment[]>> {
+    const attachments = await transactionScope
+      .getRepositoryWithoutPermissionChecks<AttachmentWorkspaceEntity>(
+        'attachment',
+      )
+      .find({
+        where: { targetMessageId: In(messageIds) },
+        select: { id: true, targetMessageId: true, file: true },
+      });
+    const fileIds = attachments.flatMap(({ file }) =>
+      (file ?? []).map(({ fileId }) => fileId),
+    );
+    const filesById = new Map(
+      (fileIds.length === 0
+        ? []
+        : await this.fileRepository.find(workspaceId, {
+            where: { id: In(fileIds) },
+            select: { id: true, size: true, remoteOrigin: true },
+          })
+      ).map((file) => [file.id, file]),
+    );
+    const attachmentsByMessageId = new Map<string, EmailObservedAttachment[]>();
+
+    for (const { id, targetMessageId, file: fileItems } of attachments) {
+      for (const { fileId, label } of fileItems ?? []) {
+        const file = filesById.get(fileId);
+
+        if (!isDefined(file) || !isDefined(targetMessageId)) {
+          continue;
+        }
+
+        const { remoteOrigin } = file;
+
+        attachmentsByMessageId.set(targetMessageId, [
+          ...(attachmentsByMessageId.get(targetMessageId) ?? []),
+          {
+            attachmentId: id,
+            fileId,
+            label,
+            size: file.size,
+            remoteOrigin:
+              remoteOrigin?.originType === FILE_REMOTE_ORIGIN_TYPE.MESSAGE &&
+              isDefined(remoteOrigin.originKey)
+                ? {
+                    messageChannelMessageAssociationId: remoteOrigin.originId,
+                    providerPartId: remoteOrigin.originKey,
+                  }
+                : null,
+          },
+        ]);
+      }
+    }
+
+    for (const messageAttachments of attachmentsByMessageId.values()) {
+      messageAttachments.sort(
+        (first, second) =>
+          first.attachmentId.localeCompare(second.attachmentId) ||
+          first.fileId.localeCompare(second.fileId),
+      );
+    }
+
+    return attachmentsByMessageId;
   }
 
   private async findMessageIdsWithAttachments({

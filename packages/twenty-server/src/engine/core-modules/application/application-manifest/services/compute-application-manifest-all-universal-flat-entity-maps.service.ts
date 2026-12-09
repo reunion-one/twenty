@@ -8,6 +8,7 @@ import {
   normalizePageLayoutTabManifest,
   getDeclaredLegacyRoleRecordsPermissionsKeys,
   isAppEventTriggerManifestSettings,
+  isWorkspaceEventTriggerManifestSettings,
   normalizeLegacyCompliantRoleManifest,
   serializeApplicationVariableValue,
 } from 'twenty-shared/application';
@@ -277,11 +278,15 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
                     ...logicFunctionManifest,
                     eventTriggerSettings: undefined,
                     databaseEventTriggerSettings:
-                      resolveDatabaseEventTriggerManifestSettingsOrThrow({
-                        settings: eventTriggerSettings,
-                        lookup: databaseEventTriggerManifestLookup,
-                        subject: `Logic function ${logicFunctionManifest.name ?? logicFunctionManifest.universalIdentifier}`,
-                      }),
+                      isWorkspaceEventTriggerManifestSettings(
+                        eventTriggerSettings,
+                      )
+                        ? { eventName: eventTriggerSettings.eventName }
+                        : resolveDatabaseEventTriggerManifestSettingsOrThrow({
+                            settings: eventTriggerSettings,
+                            lookup: databaseEventTriggerManifestLookup,
+                            subject: `Logic function ${logicFunctionManifest.name ?? logicFunctionManifest.universalIdentifier}`,
+                          }),
                   }
                 : logicFunctionManifest,
             applicationUniversalIdentifier,

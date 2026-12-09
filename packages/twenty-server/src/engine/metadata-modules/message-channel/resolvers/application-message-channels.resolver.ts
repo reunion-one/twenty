@@ -20,6 +20,7 @@ import { MessageChannelDTO } from 'src/engine/metadata-modules/message-channel/d
 import { UpdateAppMessageChannelInput } from 'src/engine/metadata-modules/message-channel/dtos/update-app-message-channel.input';
 import { MessageChannelGraphqlApiExceptionInterceptor } from 'src/engine/metadata-modules/message-channel/interceptors/message-channel-graphql-api-exception.interceptor';
 import { ApplicationMessageChannelsService } from 'src/engine/metadata-modules/message-channel/services/application-message-channels.service';
+import { MailboxAccessTokenService } from 'src/engine/metadata-modules/message-channel/services/mailbox-access-token.service';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
@@ -41,7 +42,23 @@ import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 export class ApplicationMessageChannelsResolver {
   constructor(
     private readonly applicationMessageChannelsService: ApplicationMessageChannelsService,
+    private readonly mailboxAccessTokenService: MailboxAccessTokenService,
   ) {}
+
+  @Query(() => String)
+  async mailboxAccessToken(
+    @AuthWorkspace() workspace: FlatWorkspace,
+    @AuthUserWorkspaceId({ allowUndefined: true })
+    userWorkspaceId: string | undefined,
+    @Args('messageChannelId', { type: () => UUIDScalarType })
+    messageChannelId: string,
+  ): Promise<string> {
+    return this.mailboxAccessTokenService.findAccessTokenOrThrow({
+      messageChannelId,
+      workspaceId: workspace.id,
+      userWorkspaceId,
+    });
+  }
 
   @Query(() => [MessageChannelDTO])
   async appMessageChannels(

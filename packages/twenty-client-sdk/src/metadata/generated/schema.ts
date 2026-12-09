@@ -3468,6 +3468,7 @@ export interface Query {
     lineChartData: LineChartData
     /** @deprecated Use billingPlans instead. */
     listPlans: BillingPlan[]
+    mailboxAccessToken: Scalars['String']
     mcpServer?: McpServer
     mcpServers: McpServer[]
     messageSuppressions: MessageSuppressionList
@@ -8572,6 +8573,7 @@ export interface QueryGenqlSelection{
     lineChartData?: (LineChartDataGenqlSelection & { __args: {input: LineChartDataInput} })
     /** @deprecated Use billingPlans instead. */
     listPlans?: BillingPlanGenqlSelection
+    mailboxAccessToken?: { __args: {messageChannelId: Scalars['UUID']} }
     mcpServer?: (McpServerGenqlSelection & { __args: {id: Scalars['UUID']} })
     mcpServers?: McpServerGenqlSelection
     messageSuppressions?: (MessageSuppressionListGenqlSelection & { __args: {input: FindMessageSuppressionsInput} })

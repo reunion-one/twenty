@@ -7,6 +7,10 @@ import {
   MessageChannelType,
   MessageParticipantRole,
 } from 'twenty-shared/types';
+import {
+  type EmailObservedAttachment,
+  type EmailObservedPayload,
+} from 'twenty-shared/application';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { isDefined, isNonEmptyArray, isWorkEmail } from 'twenty-shared/utils';
 import { Any, In, IsNull } from 'typeorm';
@@ -15,6 +19,7 @@ import { type MessageChannelEntity } from 'src/engine/metadata-modules/message-c
 import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decorators/message-queue.decorator';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
+import { EmailObservedEventService } from 'src/engine/core-modules/logic-function/logic-function-trigger/triggers/workspace-event/email-observed-event.service';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -50,10 +55,11 @@ export class MessagingSaveMessagesAndEnqueueContactCreationService {
     private readonly messageAttachmentService: MessagingMessageAttachmentService,
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly workspaceCacheService: WorkspaceCacheService,
+    private readonly emailObservedEventService: EmailObservedEventService,
   ) {}
 
   async saveMessagesAndEnqueueContactCreation({
-    messagesToSave,
+    messagesToSave: messagesWithProviderResponse,
     messageChannel,
     connectedAccount,
     workspaceId,
@@ -75,6 +81,19 @@ export class MessagingSaveMessagesAndEnqueueContactCreationService {
       }
     | undefined
   > {
+    const providerResponseByExternalId = new Map(
+      messagesWithProviderResponse.flatMap(
+        ({ externalId, providerResponse }) =>
+          isDefined(providerResponse)
+            ? [[externalId, providerResponse] as const]
+            : [],
+      ),
+    );
+    // The provider payload is only for email.observed, not for the save logic
+    const messagesToSave = messagesWithProviderResponse.map((message) => ({
+      ...message,
+      providerResponse: undefined,
+    }));
     const handleAliases = connectedAccount.handleAliases || [];
     const authContext = buildSystemAuthContext(workspaceId);
     const { flatFieldMetadataMaps, flatWorkspaceMemberMaps } =
@@ -286,7 +305,80 @@ export class MessagingSaveMessagesAndEnqueueContactCreationService {
             transactionScope,
           });
 
+          const observedMessages = messagesToSave.flatMap((message) => {
+            const messageId = messageExternalIdsAndIdsMap.get(
+              message.externalId,
+            );
+            const messageChannelMessageAssociationId =
+              messageExternalIdToMessageChannelMessageAssociationIdMap.get(
+                message.externalId,
+              );
+            const providerResponse = providerResponseByExternalId.get(
+              message.externalId,
+            );
+
+            return isDefined(providerResponse) &&
+              isDefined(messageId) &&
+              isDefined(messageChannelMessageAssociationId)
+              ? [
+                  {
+                    message,
+                    messageId,
+                    messageChannelMessageAssociationId,
+                    providerResponse,
+                  },
+                ]
+              : [];
+          });
+          const attachmentsByMessageId =
+            observedMessages.length > 0
+              ? await this.messageAttachmentService.findEmailObservedAttachmentsByMessageId(
+                  {
+                    messageIds: observedMessages.map(
+                      ({ messageId }) => messageId,
+                    ),
+                    workspaceId,
+                    transactionScope,
+                  },
+                )
+              : new Map<string, EmailObservedAttachment[]>();
+          const emailObservedPayloads: EmailObservedPayload[] =
+            observedMessages.map(
+              ({
+                message,
+                messageId,
+                messageChannelMessageAssociationId,
+                providerResponse,
+              }) => {
+                const attachments = attachmentsByMessageId.get(messageId) ?? [];
+
+                return {
+                  name: 'email.observed',
+                  workspaceId,
+                  messageChannelId: messageChannel.id,
+                  handle: messageChannel.handle,
+                  messageId,
+                  messageChannelMessageAssociationId,
+                  ...providerResponse,
+                  // Files Twenty sent itself keep the order they were attached in
+                  attachments: [
+                    ...attachments.filter(({ remoteOrigin }) =>
+                      isDefined(remoteOrigin),
+                    ),
+                    ...(message.attachmentFiles ?? []).flatMap(({ fileId }) =>
+                      attachments.filter(
+                        (attachment) =>
+                          attachment.fileId === fileId &&
+                          !isDefined(attachment.remoteOrigin),
+                      ),
+                    ),
+                  ],
+                };
+              },
+            );
+
           return {
+            emailObservedPayloads,
             participantsWithMessageId,
             savedMessageParticipants,
             messageExternalIdsAndIdsMap,
@@ -321,6 +413,12 @@ export class MessagingSaveMessagesAndEnqueueContactCreationService {
     if (!isDefined(savedMessagesResult)) {
       return undefined;
     }
+
+    await this.emailObservedEventService.publish({
+      workspaceId,
+      userWorkspaceId: connectedAccount.userWorkspaceId,
+      payloads: savedMessagesResult.emailObservedPayloads,
+    });
 
     const messageIds = [
       ...new Set(

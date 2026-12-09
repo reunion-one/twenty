@@ -3,6 +3,7 @@ import { type EventTriggerManifestSettings } from '@/application/eventTriggerMan
 import { type ServerRouteTriggerSettings } from '@/application/serverRouteTriggerSettingsType';
 import { type SyncableEntityOptions } from '@/application/syncableEntityOptionsType';
 import { type ToolTriggerSettings } from '@/application/toolTriggerSettingsType';
+import { type WorkspaceEventTriggerManifestSettings } from '@/application/workspaceEventTriggerManifestSettingsType';
 import { type WorkflowActionTriggerSettings } from '@/application/workflowActionTriggerSettingsType';
 import { type HTTPMethod, type StoredExpressionTree } from '@/types';
 
@@ -13,7 +14,9 @@ export type LogicFunctionManifest = SyncableEntityOptions & {
   retryLimit?: number;
   jobFailureHandlerName?: string;
   cronTriggerSettings?: CronTriggerSettings;
-  eventTriggerSettings?: EventTriggerManifestSettings;
+  eventTriggerSettings?:
+    | EventTriggerManifestSettings
+    | WorkspaceEventTriggerManifestSettings;
   /** @deprecated Use `eventTriggerSettings` instead. */
   databaseEventTriggerSettings?: DatabaseEventTriggerSettings;
   httpRouteTriggerSettings?: HttpRouteTriggerSettings;

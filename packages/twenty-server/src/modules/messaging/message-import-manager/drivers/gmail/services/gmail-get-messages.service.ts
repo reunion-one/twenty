@@ -5,7 +5,10 @@ import { isNonEmptyString } from '@sniptt/guards';
 import { type gmail_v1 as gmailV1, google } from 'googleapis';
 import { isDefined } from 'twenty-shared/utils';
 
-import { MessageFolderImportPolicy } from 'twenty-shared/types';
+import {
+  ConnectedAccountProvider,
+  MessageFolderImportPolicy,
+} from 'twenty-shared/types';
 import { type MessageChannelEntity } from 'src/engine/metadata-modules/message-channel/entities/message-channel.entity';
 import { GoogleOAuth2ClientProvider } from 'src/modules/connected-account/oauth2-client-manager/drivers/google/google-oauth2-client.provider';
 import { type ConnectedAccountEntity } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
@@ -181,10 +184,20 @@ export class GmailGetMessagesService {
           return undefined;
         }
 
-        return parseAndFormatGmailMessage(
+        const message = parseAndFormatGmailMessage(
           data as gmailV1.Schema$Message,
           connectedAccount,
         );
+
+        return isDefined(message)
+          ? {
+              ...message,
+              providerResponse: {
+                provider: ConnectedAccountProvider.GOOGLE as const,
+                providerPayload: data as gmailV1.Schema$Message,
+              },
+            }
+          : undefined;
       })
       .filter(isDefined)
       .filter(

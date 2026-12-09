@@ -35,6 +35,10 @@ export type {
   ObjectRecordUpsertEvent,
 } from '@/sdk/define/logic-functions/triggers/database-event-payload-type';
 
+export type {
+  EmailObservedAttachment,
+  EmailObservedPayload,
+} from 'twenty-shared/application';
 export type { RoutePayload } from '@/sdk/define/logic-functions/triggers/route-payload-type';
 
 export {

@@ -525,4 +525,33 @@ describe('defineLogicFunction', () => {
       'Logic function retryLimit must be an integer between 0 and 10',
     );
   });
+
+  describe('workspace event trigger @custom', () => {
+    it('accepts email.observed', () => {
+      const result = defineLogicFunction({
+        universalIdentifier: 'e56d363b-0bdc-4d8a-a393-6f0d1c75bdcf',
+        handler: mockHandler,
+        eventTriggerSettings: {
+          on: 'workspaceEvent',
+          eventName: 'email.observed',
+        },
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects an unknown event name', () => {
+      const result = defineLogicFunction({
+        universalIdentifier: 'e56d363b-0bdc-4d8a-a393-6f0d1c75bdcf',
+        handler: mockHandler,
+        eventTriggerSettings: JSON.parse(
+          '{"on":"workspaceEvent","eventName":"email.deleted"}',
+        ),
+      });
+
+      expect(result.errors).toEqual([
+        'Event trigger eventName must be email.observed',
+      ]);
+    });
+  });
 });

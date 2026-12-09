@@ -64,5 +64,8 @@ export const formatSentMessage = ({
     participants,
     isDraft: false,
     ...(isDefined(input.createdBy) ? { createdBy: input.createdBy } : {}),
+    ...(isDefined(input.sendResult.providerResponse) && {
+      providerResponse: input.sendResult.providerResponse,
+    }),
   };
 };

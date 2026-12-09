@@ -192,6 +192,11 @@ export { getViewSortUniversalIdentifier } from './deterministic-identifier/get-v
 export { getViewUniversalIdentifier } from './deterministic-identifier/get-view-universal-identifier.util';
 export { getWorkflowCommandMenuItemUniversalIdentifier } from './deterministic-identifier/get-workflow-command-menu-item-universal-identifier.util';
 export { getWorkflowVersionUniversalIdentifier } from './deterministic-identifier/get-workflow-version-universal-identifier.util';
+export type {
+  EmailObservedProviderResponse,
+  EmailObservedAttachment,
+  EmailObservedPayload,
+} from './emailObservedPayloadType';
 export type { EmitEventInput, EmitEventResult } from './emitEventType';
 export type {
   EnqueueJobOptions,
@@ -243,6 +248,7 @@ export { isApplicationBillingPricePeriod } from './isApplicationBillingPricePeri
 export { isApplicationBillingPriceType } from './isApplicationBillingPriceType';
 export { isApplicationBillingPriceUnit } from './isApplicationBillingPriceUnit';
 export { isRecordEventTriggerManifestSettings } from './isRecordEventTriggerManifestSettings';
+export { isWorkspaceEventTriggerManifestSettings } from './isWorkspaceEventTriggerManifestSettings';
 export type {
   LogicFunctionManifest,
   CronTriggerSettings,
@@ -466,3 +472,7 @@ export {
   APPLICATION_WORKFLOW_TRIGGER_TYPES,
   workflowTriggerManifestSchema,
 } from './workflowTriggerManifestType';
+export type {
+  WorkspaceEventName,
+  WorkspaceEventTriggerManifestSettings,
+} from './workspaceEventTriggerManifestSettingsType';

@@ -1,3 +1,4 @@
+import { type EmailObservedProviderResponse } from 'twenty-shared/application';
 import { type ActorMetadata } from 'twenty-shared/types';
 
 import { type MessageDirection } from 'src/modules/messaging/common/enums/message-direction.enum';
@@ -30,6 +31,7 @@ export type Message = Omit<
   attachmentFiles?: MessageAttachmentFile[];
   labelIds?: string[];
   messageHeaders?: MessageHeader[];
+  providerResponse?: EmailObservedProviderResponse;
 };
 
 export type MessageAttachmentFile = {
