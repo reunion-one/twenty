@@ -80,6 +80,37 @@ export const WithoutDownloadAction: Story = {
     expect(
       within(dialog).queryByRole('button', { name: 'Download attachment' }),
     ).toBeNull();
+    expect(
+      within(dialog).getByRole('button', { name: 'Full screen' }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Close preview' }),
+    );
+    await waitFor(() => expect(args.onClose).toHaveBeenCalledOnce());
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  },
+};
+
+export const FullScreenToggle: Story = {
+  name: 'Full screen toggle @custom',
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Open preview' }),
+    );
+    const dialog = await body.findByRole('dialog', { name: 'Archive.zip' });
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Full screen' }),
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Exit full screen' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Exit full screen' }),
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Full screen' }),
+    ).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Close preview' }),
     );
