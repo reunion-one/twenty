@@ -13,8 +13,11 @@ export const CastToLogLevelArray = () =>
   Transform(({ value }: { value: string }) => toLogLevelArray(value));
 
 const toLogLevelArray = (value: unknown) => {
-  if (typeof value === 'string') {
-    const rawLogLevels = value.split(',').map((level) => level.trim());
+  // The ARRAY config transform may already have split the env string.
+  if (typeof value === 'string' || Array.isArray(value)) {
+    const rawLogLevels = (
+      Array.isArray(value) ? value.map(String) : value.split(',')
+    ).map((level) => level.trim());
     const invalidLevels = rawLogLevels.filter(
       (level) => !VALID_LOG_LEVELS.includes(level),
     );
