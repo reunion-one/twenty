@@ -73,6 +73,44 @@ describe('MetadataStoreSSEEffect', () => {
     expect(store.get(metadataLoadedVersionState.atom)).toBe(0);
   });
 
+  it('should keep the other properties when an update only carries some of them @custom', () => {
+    const store = renderEffectWithStore();
+    const frontComponent = {
+      id: 'front-component-id',
+      applicationId: 'application-id',
+      isHeadless: true,
+      frontComponentSharedDependenciesChecksum: 'old-checksum',
+    };
+
+    act(() => {
+      store.set(metadataStoreState.atomFamily('frontComponents'), {
+        current: [frontComponent],
+        draft: [],
+        status: 'up-to-date',
+        currentCollectionHash: 'front-components-hash',
+      });
+      dispatchMetadataOperationBrowserEvent({
+        metadataName: 'frontComponent',
+        operation: {
+          type: 'update',
+          updatedRecord: {
+            id: 'front-component-id',
+            frontComponentSharedDependenciesChecksum: 'new-checksum',
+          },
+        },
+      });
+    });
+
+    expect(
+      store.get(metadataStoreState.atomFamily('frontComponents')).current,
+    ).toEqual([
+      {
+        ...frontComponent,
+        frontComponentSharedDependenciesChecksum: 'new-checksum',
+      },
+    ]);
+  });
+
   it('should not invalidate a key that has not been loaded yet', () => {
     const store = renderEffectWithStore();
 

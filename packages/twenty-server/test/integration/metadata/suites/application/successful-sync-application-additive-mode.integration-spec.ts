@@ -114,6 +114,40 @@ const findApplicationReferences = async (): Promise<{
   return application;
 };
 
+const buildManifestWithApplicationSettings = (): Manifest => {
+  const baseManifest = buildManifest({
+    objects: [ticketObject, invoiceObject],
+  });
+
+  return {
+    ...baseManifest,
+    application: {
+      ...baseManifest.application,
+      logo: 'public/logo.svg',
+      billing: { description: 'Charged per report' },
+      allowedOutboundHosts: ['api.example.com'],
+      frontComponentSharedDependencies: {
+        dependencies: ['react'],
+        builtPath: 'front-component-shared-dependencies.mjs',
+        builtChecksum: 'first-checksum',
+      },
+    },
+  };
+};
+
+const findApplicationSettings = async () => {
+  const [application] = await globalThis.testDataSource.query(
+    `SELECT "logo", "billing", "allowedOutboundHosts",
+       "frontComponentSharedDependenciesBuiltPath",
+       "frontComponentSharedDependenciesChecksum"
+     FROM core."application"
+     WHERE "universalIdentifier" = $1 AND "deletedAt" IS NULL`,
+    [TEST_APP_ID],
+  );
+
+  return application;
+};
+
 const findObjectNames = async (): Promise<string[]> => {
   const { objects } = await findManyObjectMetadata({
     input: { filter: {}, paging: { first: 100 } },
@@ -250,6 +284,70 @@ describe('Manifest sync - additive mode', () => {
     expect(await findApplicationReferences()).toEqual({
       settingsCustomTabFrontComponentId: null,
       uninstallLogicFunctionId: null,
+    });
+  }, 60000);
+
+  it('keeps undeclared application settings and the shared dependencies bundle when deletions are turned off @custom', async () => {
+    const manifestWithSettings = buildManifestWithApplicationSettings();
+
+    await syncApplication({
+      manifest: manifestWithSettings,
+      expectToFail: false,
+    });
+
+    const declaredSettings = {
+      logo: 'public/logo.svg',
+      billing: { description: 'Charged per report' },
+      allowedOutboundHosts: ['api.example.com'],
+      frontComponentSharedDependenciesBuiltPath:
+        'front-component-shared-dependencies.mjs',
+      frontComponentSharedDependenciesChecksum: 'first-checksum',
+    };
+
+    expect(await findApplicationSettings()).toEqual(declaredSettings);
+
+    const manifestWithoutSettings = buildManifest({ objects: [ticketObject] });
+
+    await syncApplication({
+      manifest: manifestWithoutSettings,
+      inferDeletionFromMissingEntities: false,
+      expectToFail: false,
+    });
+
+    expect(await findApplicationSettings()).toEqual(declaredSettings);
+
+    await syncApplication({
+      manifest: {
+        ...manifestWithSettings,
+        application: {
+          ...manifestWithSettings.application,
+          frontComponentSharedDependencies: {
+            dependencies: ['react'],
+            builtPath: 'front-component-shared-dependencies.mjs',
+            builtChecksum: 'second-checksum',
+          },
+        },
+      },
+      inferDeletionFromMissingEntities: false,
+      expectToFail: false,
+    });
+
+    expect(await findApplicationSettings()).toEqual({
+      ...declaredSettings,
+      frontComponentSharedDependenciesChecksum: 'second-checksum',
+    });
+
+    await syncApplication({
+      manifest: manifestWithoutSettings,
+      expectToFail: false,
+    });
+
+    expect(await findApplicationSettings()).toEqual({
+      logo: null,
+      billing: {},
+      allowedOutboundHosts: null,
+      frontComponentSharedDependenciesBuiltPath: null,
+      frontComponentSharedDependenciesChecksum: null,
     });
   }, 60000);
 

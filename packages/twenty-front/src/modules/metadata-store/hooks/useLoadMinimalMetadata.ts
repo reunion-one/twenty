@@ -66,8 +66,12 @@ export const useLoadMinimalMetadata = () => {
       }
     }
 
-    // Cached before the fragment selected universalIdentifier, with a matching hash
-    for (const entityKey of ['views', 'navigationMenuItems'] as const) {
+    // A matching hash can hide fields missing from older or partial records.
+    for (const entityKey of [
+      'views',
+      'navigationMenuItems',
+      'frontComponents',
+    ] as const) {
       const cachedEntities = store.get(
         metadataStoreState.atomFamily(entityKey),
       ).current;

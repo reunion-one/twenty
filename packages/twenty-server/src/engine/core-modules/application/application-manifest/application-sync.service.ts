@@ -110,6 +110,7 @@ export class ApplicationSyncService {
           manifest,
           applicationRegistrationId,
           persistVersion,
+          inferDeletionFromMissingEntities,
         });
 
     let syncResult: ApplicationManifestSyncResult;
@@ -259,6 +260,7 @@ export class ApplicationSyncService {
       manifest,
       applicationRegistrationId,
       persistVersion: false,
+      inferDeletionFromMissingEntities: false,
     });
 
     const ownerFlatApplication: FlatApplication = application;
@@ -279,11 +281,13 @@ export class ApplicationSyncService {
     manifest,
     applicationRegistrationId,
     persistVersion,
+    inferDeletionFromMissingEntities,
   }: {
     workspaceId: string;
     manifest: Manifest;
     applicationRegistrationId?: string;
     persistVersion: boolean;
+    inferDeletionFromMissingEntities: boolean;
   }): Promise<ApplicationEntity> {
     const name = manifest.application.displayName;
     const applicationUniversalIdentifier =
@@ -308,22 +312,29 @@ export class ApplicationSyncService {
     const resolvedRegistrationId =
       applicationRegistrationId ?? application.applicationRegistrationId;
 
+    const logo = manifest.application.logo ?? manifest.application.logoUrl;
+    const { billing, allowedOutboundHosts, frontComponentSharedDependencies } =
+      manifest.application;
+    const shouldWriteSharedDependencies =
+      isDefined(frontComponentSharedDependencies) ||
+      inferDeletionFromMissingEntities;
     const frontComponentSharedDependenciesChecksum =
-      manifest.application.frontComponentSharedDependencies?.builtChecksum ??
-      null;
-    const frontComponentSharedDependenciesBuiltPath =
-      manifest.application.frontComponentSharedDependencies?.builtPath ?? null;
+      frontComponentSharedDependencies?.builtChecksum ?? null;
 
     const updatedApplication = await this.applicationService.update(
       application.id,
       {
         name,
         description: manifest.application.description,
-        logo: manifest.application.logo ?? manifest.application.logoUrl ?? null,
+        ...(isDefined(logo) || inferDeletionFromMissingEntities
+          ? { logo: logo ?? null }
+          : {}),
         ...(persistVersion ? { version: packageJson.version } : {}),
         packageJsonChecksum: storedFilesChecksums.packageJsonChecksum,
         yarnLockChecksum: storedFilesChecksums.yarnLockChecksum,
-        billing: manifest.application.billing ?? {},
+        ...(isDefined(billing) || inferDeletionFromMissingEntities
+          ? { billing: billing ?? {} }
+          : {}),
         grantedCapabilities: resolveSyncedApplicationCapabilities({
           sourceType: application.sourceType,
           grantedCapabilities: application.grantedCapabilities,
@@ -337,19 +348,28 @@ export class ApplicationSyncService {
             requestedIframeMediaPermissions:
               manifest.application.requestedIframeMediaPermissions,
           }),
-        allowedOutboundHosts: toAllowedOutboundHostsOrThrow(
-          manifest.application.allowedOutboundHosts,
-        ),
-        frontComponentSharedDependenciesChecksum,
-        frontComponentSharedDependenciesBuiltPath,
+        ...(isDefined(allowedOutboundHosts) || inferDeletionFromMissingEntities
+          ? {
+              allowedOutboundHosts:
+                toAllowedOutboundHostsOrThrow(allowedOutboundHosts),
+            }
+          : {}),
+        ...(shouldWriteSharedDependencies
+          ? {
+              frontComponentSharedDependenciesChecksum,
+              frontComponentSharedDependenciesBuiltPath:
+                frontComponentSharedDependencies?.builtPath ?? null,
+            }
+          : {}),
         applicationRegistrationId: resolvedRegistrationId,
         workspaceId,
       },
     );
 
     if (
+      shouldWriteSharedDependencies &&
       application.frontComponentSharedDependenciesChecksum !==
-      frontComponentSharedDependenciesChecksum
+        frontComponentSharedDependenciesChecksum
     ) {
       await this.applicationService.broadcastFrontComponentSharedDependenciesChecksumUpdates(
         {

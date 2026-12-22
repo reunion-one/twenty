@@ -27,7 +27,7 @@ const toMetadataStoreItem = (
 
 export const MetadataStoreSSEEffect = () => {
   const store = useStore();
-  const { addToDraft, removeFromDraft, applyChanges } =
+  const { addToDraft, updateInDraft, removeFromDraft, applyChanges } =
     useUpdateMetadataStoreDraft();
   const { invalidateMetadataStore } = useInvalidateMetadataStore();
 
@@ -58,25 +58,25 @@ export const MetadataStoreSSEEffect = () => {
         }
         case 'update': {
           const updatedRecordId = eventDetail.operation.updatedRecord.id;
+          const hasExistingRecord = getDraftOrCurrentMetadataItems({
+            store,
+            metadataEntityKey: entityKey,
+          }).some((item) => item.id === updatedRecordId);
 
           isUpdateOfUnknownRecord =
+            !hasExistingRecord &&
             store.get(metadataStoreState.atomFamily(entityKey)).status !==
-              'empty' &&
-            !getDraftOrCurrentMetadataItems({
-              store,
-              metadataEntityKey: entityKey,
-            }).some((item) => item.id === updatedRecordId);
+              'empty';
 
-          addToDraft({
-            key: entityKey,
-            items: [
-              toMetadataStoreItem(
-                entityKey,
-                eventDetail.operation.updatedRecord,
-              ),
-            ],
-            collectionHash,
-          });
+          const items = [
+            toMetadataStoreItem(entityKey, eventDetail.operation.updatedRecord),
+          ];
+
+          if (hasExistingRecord) {
+            updateInDraft(entityKey, items, collectionHash);
+          } else {
+            addToDraft({ key: entityKey, items, collectionHash });
+          }
           break;
         }
         case 'delete': {
