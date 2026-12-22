@@ -1,4 +1,8 @@
-import { FeatureFlagKey, FieldMetadataType } from 'twenty-shared/types';
+import {
+  FeatureFlagKey,
+  fieldMetadataDefaultValueFunctionName,
+  FieldMetadataType,
+} from 'twenty-shared/types';
 import { DataSource } from 'typeorm';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
@@ -96,11 +100,13 @@ const buildRepository = ({
   shouldSkipEventEmission,
   statementResultsByKind = {},
   computedColumnShapes,
+  fieldMetadataMaps = flatFieldMetadataMaps,
 }: {
   shouldBypassPermissionChecks?: boolean;
   shouldSkipEventEmission: boolean;
   statementResultsByKind?: Record<string, Record<string, unknown>[][]>;
   computedColumnShapes?: WorkspaceTableShape['computedColumnShapes'];
+  fieldMetadataMaps?: FlatEntityMaps<FlatFieldMetadata>;
 }) => {
   const executedStatements: CompiledStatement[] = [];
   const emitDatabaseBatchEvent = jest.fn();
@@ -113,7 +119,7 @@ const buildRepository = ({
       featureFlagsMap: DISABLED_FEATURE_FLAGS_MAP,
       billingEntitlements: {},
       flatObjectMetadataMaps,
-      flatFieldMetadataMaps,
+      flatFieldMetadataMaps: fieldMetadataMaps,
       flatIndexMaps: createEmptyFlatEntityMaps(),
       permissionsPrincipals: undefined,
       recordPermissions: {
@@ -179,10 +185,52 @@ const buildRepository = ({
   const getExecutedStatementKinds = () =>
     executedStatements.map(getStatementKind);
 
-  return { repository, getExecutedStatementKinds, emitDatabaseBatchEvent };
+  return {
+    repository,
+    executedStatements,
+    getExecutedStatementKinds,
+    emitDatabaseBatchEvent,
+  };
 };
 
 describe('WorkspaceRepository mutations', () => {
+  it('uses the generated default only for new blank IDs @custom', async () => {
+    const { repository, executedStatements } = buildRepository({
+      shouldSkipEventEmission: true,
+      fieldMetadataMaps: {
+        ...flatFieldMetadataMaps,
+        byUniversalIdentifier: {
+          ...flatFieldMetadataMaps.byUniversalIdentifier,
+          'field-state': {
+            ...buildField('state', FieldMetadataType.TEXT),
+            defaultValue: fieldMetadataDefaultValueFunctionName.TEMP_ID,
+          },
+        },
+      },
+    });
+
+    await repository.runInsert({
+      records: [
+        { id: 'omitted' },
+        { id: 'cleared', state: null },
+        { id: 'blank', state: '  ' },
+        { id: 'explicit', state: 'REAL-ID' },
+      ],
+      columnsToReturn: ['id', 'state'],
+    });
+
+    expect(executedStatements[0].text).toContain(
+      'VALUES ($1, DEFAULT), ($2, DEFAULT), ($3, DEFAULT), ($4, $5)',
+    );
+    expect(executedStatements[0].values).toEqual([
+      'omitted',
+      'cleared',
+      'blank',
+      'explicit',
+      'REAL-ID',
+    ]);
+  });
+
   describe('on a repository that bypasses permission checks and skips events', () => {
     it('should update without reading a before-image', async () => {
       const { repository, getExecutedStatementKinds } = buildRepository({

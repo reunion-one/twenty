@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 
 import { msg, t } from '@lingui/core/macro';
 import { ALL_METADATA_NAME } from 'twenty-shared/metadata';
-import { RelationType, compositeTypeDefinitions } from 'twenty-shared/types';
+import {
+  RelationType,
+  compositeTypeDefinitions,
+  fieldMetadataDefaultValueFunctionName,
+} from 'twenty-shared/types';
 import { isDefined, isMorphRelationHead } from 'twenty-shared/utils';
 
 import { FlatEntityMapsExceptionCode } from 'src/engine/metadata-modules/flat-entity/exceptions/flat-entity-maps.exception';
@@ -169,7 +173,9 @@ export class FlatIndexValidatorService {
                     compositeProperties: compositeType.properties,
                     defaultValue: relatedFlatField.defaultValue,
                   })
-                : !isDefined(relatedFlatField.defaultValue);
+                : !isDefined(relatedFlatField.defaultValue) ||
+                  relatedFlatField.defaultValue ===
+                    fieldMetadataDefaultValueFunctionName.TEMP_ID;
 
               if (
                 !canUseDefaultValueInUniqueIndex &&

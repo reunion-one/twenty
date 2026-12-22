@@ -14,6 +14,12 @@ describe('serializeDefaultValue', () => {
     expect(serializeDefaultValue('now')).toBe('now()');
   });
 
+  it('should serialize tempId as eight zero-padded digits @custom', () => {
+    expect(serializeDefaultValue('tempId')).toBe(
+      "('TEMP-' || pg_catalog.lpad(pg_catalog.floor(pg_catalog.random() * 100000000)::bigint::text, 8, '0'))",
+    );
+  });
+
   it('should throw FieldMetadataException for invalid dynamic default value type', () => {
     expect(() => serializeDefaultValue('invalid')).toThrow(
       FieldMetadataException,

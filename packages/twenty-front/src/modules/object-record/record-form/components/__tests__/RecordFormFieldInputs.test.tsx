@@ -2,6 +2,8 @@ import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataIte
 import { RecordFormFieldInputs } from '@/object-record/record-form/components/RecordFormFieldInputs';
 import { render } from '@testing-library/react';
 import { CurrencyCode } from 'twenty-shared/constants';
+import { fieldMetadataDefaultValueFunctionName } from 'twenty-shared/types';
+import { FieldMetadataType } from '~/generated-metadata/graphql';
 import { getMockFieldMetadataItemOrThrow } from '~/testing/utils/getMockFieldMetadataItemOrThrow';
 import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectMetadataItemOrThrow';
 
@@ -26,12 +28,14 @@ const currencyFieldMetadataItem: FieldMetadataItem = {
 
 const renderInputs = (
   draftRecord: Record<string, unknown>,
-  onFieldValueChange = jest.fn(),
+  fieldMetadataItem = currencyFieldMetadataItem,
 ) => {
+  const onFieldValueChange = jest.fn();
+
   render(
     <RecordFormFieldInputs
       objectMetadataItem={objectMetadataItem}
-      fieldMetadataItems={[currencyFieldMetadataItem]}
+      fieldMetadataItems={[fieldMetadataItem]}
       draftRecord={draftRecord}
       onFieldValueChange={onFieldValueChange}
       onFieldValueClear={jest.fn()}
@@ -49,6 +53,37 @@ const getPassedDefaultValue = () =>
 describe('RecordFormFieldInputs', () => {
   beforeEach(() => {
     mockRecordFormFieldInput.mockClear();
+  });
+
+  it('passes the temporary ID hint only when the text field has the tempId default @custom', () => {
+    const textFieldMetadataItem = {
+      ...getMockFieldMetadataItemOrThrow({
+        objectMetadataItem,
+        fieldName: 'name',
+      }),
+      type: FieldMetadataType.TEXT,
+      defaultValue: null,
+    };
+
+    renderInputs(
+      {},
+      {
+        ...textFieldMetadataItem,
+        defaultValue: fieldMetadataDefaultValueFunctionName.TEMP_ID,
+      },
+    );
+
+    expect(mockRecordFormFieldInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        placeholder: 'Leave empty to get a temporary ID',
+      }),
+    );
+
+    renderInputs({}, textFieldMetadataItem);
+
+    expect(mockRecordFormFieldInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({ placeholder: undefined }),
+    );
   });
 
   it('pre-fills the currency field default when the draft has no value yet', () => {

@@ -5,6 +5,7 @@ import { type IsExactly } from '@/types/IsExactly';
 export const fieldMetadataDefaultValueFunctionName = {
   UUID: 'uuid',
   NOW: 'now',
+  TEMP_ID: 'tempId',
 } as const;
 
 export type FieldMetadataDefaultValueFunctionNames =
@@ -97,8 +98,7 @@ export type FieldMetadataDefaultValueMapping = {
 };
 
 export type FieldMetadataFunctionDefaultValue =
-  | FieldMetadataDefaultValueUuidFunction
-  | FieldMetadataDefaultValueNowFunction;
+  FieldMetadataDefaultValueFunctionNames;
 
 export type FieldMetadataDefaultValueForAnyType =
   | null

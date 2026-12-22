@@ -27,6 +27,11 @@ export {
   getFieldUniversalIdentifier,
   getSystemRelationFieldUniversalIdentifier,
 } from 'twenty-shared/application';
+export {
+  RECORD_UI_EDIT_LOCK_FIELD_NAME,
+  TEMPORARY_ID_PREFIX,
+} from 'twenty-shared/constants';
+export { fieldMetadataDefaultValueFunctionName } from 'twenty-shared/types';
 export { OnDeleteAction } from '@/sdk/define/fields/on-delete-action';
 export { RelationType } from '@/sdk/define/fields/relation-type';
 export { validateFields } from '@/sdk/define/fields/validate-fields';

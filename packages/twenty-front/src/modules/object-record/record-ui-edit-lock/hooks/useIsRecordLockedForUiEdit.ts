@@ -1,6 +1,6 @@
 import { recordStoreFamilySelector } from '@/object-record/record-store/states/selectors/recordStoreFamilySelector';
-import { RECORD_UI_EDIT_LOCK_FIELD_NAME } from '@/object-record/record-ui-edit-lock/constants/RecordUiEditLockFieldName';
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
+import { RECORD_UI_EDIT_LOCK_FIELD_NAME } from 'twenty-shared/constants';
 
 type UseIsRecordLockedForUiEditParams = {
   recordId: string;

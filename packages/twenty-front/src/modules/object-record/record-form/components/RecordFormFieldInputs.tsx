@@ -12,6 +12,8 @@ import { getRecordFormFieldInputInstanceId } from '@/object-record/record-form/u
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { type ValidationRuleViolation } from '@/validation-rules/types/ValidationRuleViolation';
 import { styled } from '@linaria/react';
+import { useLingui } from '@lingui/react/macro';
+import { fieldMetadataDefaultValueFunctionName } from 'twenty-shared/types';
 import { type JsonValue } from 'type-fest';
 import { Field } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme';
@@ -44,6 +46,8 @@ export const RecordFormFieldInputs = ({
   onFieldValueClear,
   formInstanceId,
 }: RecordFormFieldInputsProps) => {
+  const { t } = useLingui();
+
   return (
     <>
       <RecordFormFieldInputsEffect
@@ -87,7 +91,12 @@ export const RecordFormFieldInputs = ({
                   }
                   onChange={(value) => onFieldValueChange(gqlFieldName, value)}
                   onClear={() => onFieldValueClear(gqlFieldName)}
-                  placeholder={placeholder}
+                  placeholder={
+                    fieldMetadataItem.defaultValue ===
+                    fieldMetadataDefaultValueFunctionName.TEMP_ID
+                      ? t`Leave empty to get a temporary ID`
+                      : placeholder
+                  }
                   subFieldPlaceholders={subFieldPlaceholders}
                 />
                 {(

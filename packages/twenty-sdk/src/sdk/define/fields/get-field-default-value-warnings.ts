@@ -75,7 +75,7 @@ export const getFieldDefaultValueWarnings = (
         .map((value) => `"${value}"`)
         .join(
           ', ',
-        )}. Unquoted strings are reserved for computed defaults ('uuid', 'now'). To define a literal string default, wrap it in single quotes: "'${quotedExample}'" instead of "${quotedExample}".`,
+        )}. Unquoted strings are reserved for computed defaults ('uuid', 'now', 'tempId'). To define a literal string default, wrap it in single quotes: "'${quotedExample}'" instead of "${quotedExample}".`,
     ];
   });
 };

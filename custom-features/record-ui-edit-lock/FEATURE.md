@@ -10,7 +10,7 @@ The front treats a record as read-only when its object is not UI-editable, the r
 
 ## Behavior
 
-- An object opts in by defining an active BOOLEAN field named exactly `isLockedForUiEdit`, from Settings or an app. Twenty does not create it.
+- An object opts in by defining an active BOOLEAN field named exactly `isLockedForUiEdit`, from Settings or an app. Apps can import `RECORD_UI_EDIT_LOCK_FIELD_NAME` from `twenty-sdk/define`. Twenty does not create it.
 - A record with the value `true` is read-only in the UI for every user: table, board and calendar cells, card and table row drag, the record page fields, title and body, and the Field, Fields and Fields group from relation widgets, including expanded relation cards of a locked record.
 - Dragging a selection leaves its locked records where they are. Lookup columns fetch the linked record's lock, so a locked linked record is read-only there too.
 - UI only. The API, workflows, logic functions, imports and permissions ignore the field. Delete, restore, bulk update, linking from another record, notes, tasks, attachments and the command menu are unchanged.
@@ -34,7 +34,7 @@ Check that `useIsRecordReadOnly` is still the per-record gate and that `RecordTa
 | [packages/twenty-front/src/modules/object-record/record-field/hooks/useRelevantRecordsGqlFields.ts](../../packages/twenty-front/src/modules/object-record/record-field/hooks/useRelevantRecordsGqlFields.ts) | upstream edit | Always fetches the lock field in views, like `deletedAt`, and for lookup targets. |
 | [packages/twenty-front/src/modules/object-record/record-table/record-table-row/components/RecordTableDraggableTr.tsx](../../packages/twenty-front/src/modules/object-record/record-table/record-table-row/components/RecordTableDraggableTr.tsx) | upstream edit | Disables row drag for a locked record. |
 | [packages/twenty-front/src/modules/object-record/record-drag/hooks/useStartRecordDrag.ts](../../packages/twenty-front/src/modules/object-record/record-drag/hooks/useStartRecordDrag.ts) | upstream edit | Leaves locked records out of a multi-record drag. |
-| [packages/twenty-front/src/modules/object-record/record-ui-edit-lock/constants/RecordUiEditLockFieldName.ts](../../packages/twenty-front/src/modules/object-record/record-ui-edit-lock/constants/RecordUiEditLockFieldName.ts) | new file | The field name. |
+| [packages/twenty-shared/src/constants/RecordUiEditLockFieldName.ts](../../packages/twenty-shared/src/constants/RecordUiEditLockFieldName.ts) | new file | The field name. |
 | [packages/twenty-front/src/modules/object-record/record-ui-edit-lock/hooks/useIsRecordLockedForUiEdit.ts](../../packages/twenty-front/src/modules/object-record/record-ui-edit-lock/hooks/useIsRecordLockedForUiEdit.ts) | new file | Reads the lock from the record store. |
 | [packages/twenty-front/src/modules/object-record/record-ui-edit-lock/utils/hasRecordUiEditLockField.ts](../../packages/twenty-front/src/modules/object-record/record-ui-edit-lock/utils/hasRecordUiEditLockField.ts) | new file | Whether the object has a readable, active BOOLEAN lock field. |
 | [packages/twenty-front/src/modules/object-record/record-ui-edit-lock/utils/getRecordUiEditLockGqlFields.ts](../../packages/twenty-front/src/modules/object-record/record-ui-edit-lock/utils/getRecordUiEditLockGqlFields.ts) | new file | Adds the field to view queries when the object has it. |

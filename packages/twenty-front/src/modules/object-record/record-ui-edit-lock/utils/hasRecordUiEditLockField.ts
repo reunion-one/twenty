@@ -1,5 +1,5 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
-import { RECORD_UI_EDIT_LOCK_FIELD_NAME } from '@/object-record/record-ui-edit-lock/constants/RecordUiEditLockFieldName';
+import { RECORD_UI_EDIT_LOCK_FIELD_NAME } from 'twenty-shared/constants';
 import { FieldMetadataType } from '~/generated-metadata/graphql';
 
 export const hasRecordUiEditLockField = (

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 import { msg } from '@lingui/core/macro';
 import { isDefined } from 'class-validator';
-import { FieldMetadataType } from 'twenty-shared/types';
+import {
+  fieldMetadataDefaultValueFunctionName,
+  FieldMetadataType,
+} from 'twenty-shared/types';
 
 import { FieldMetadataExceptionCode } from 'src/engine/metadata-modules/field-metadata/field-metadata.exception';
 import {
@@ -91,6 +94,21 @@ export class FlatFieldMetadataTypeValidatorService {
   ): FlatFieldMetadataValidationError[] {
     const { flatEntityToValidate } = args;
     const fieldType = flatEntityToValidate.type;
+
+    if (
+      flatEntityToValidate.defaultValue ===
+        fieldMetadataDefaultValueFunctionName.TEMP_ID &&
+      fieldType !== FieldMetadataType.TEXT
+    ) {
+      return [
+        {
+          code: FieldMetadataExceptionCode.INVALID_FIELD_INPUT,
+          message: 'The tempId default is supported only on TEXT fields',
+          userFriendlyMessage: msg`Temporary ID defaults require a text field.`,
+        },
+      ];
+    }
+
     const fieldMetadataTypeValidator =
       this.FIELD_METADATA_TYPE_VALIDATOR_HASHMAP[fieldType];
 

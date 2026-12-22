@@ -2,6 +2,8 @@ import { msg } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
 import {
+  fieldMetadataDefaultValueFunctionName,
+  FieldMetadataType,
   type ObjectRecord,
   type ObjectRecordsOperationType,
 } from 'twenty-shared/types';
@@ -21,6 +23,7 @@ import {
 import { DatabaseEventAction } from 'src/engine/workspace-event-emitter/enums/database-event-action';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { isRecordStockTrackedObject } from 'src/engine/core-modules/usage-limit/utils/is-record-stock-tracked-object.util';
+import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type RelatedRecords } from 'src/engine/permissions/types/related-records.type';
 import {
@@ -1336,12 +1339,25 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           return { kind: 'default' };
         }
 
+        const value = valueByColumnName[columnName];
+        const column =
+          this.options.tableShape.columnShapeByColumnName[columnName];
+
+        if (
+          column.fieldMetadataType === FieldMetadataType.TEXT &&
+          (value === null ||
+            (typeof value === 'string' && value.trim() === '')) &&
+          findFlatEntityByIdInFlatEntityMaps({
+            flatEntityId: column.fieldMetadataId,
+            flatEntityMaps: this.options.internalContext.flatFieldMetadataMaps,
+          })?.defaultValue === fieldMetadataDefaultValueFunctionName.TEMP_ID
+        ) {
+          return { kind: 'default' };
+        }
+
         const parameterName = `ormInsert_${parameterSequence++}`;
 
-        parameters[parameterName] = serializeJsonbWriteValue(
-          this.options.tableShape.columnShapeByColumnName[columnName],
-          valueByColumnName[columnName],
-        );
+        parameters[parameterName] = serializeJsonbWriteValue(column, value);
 
         return { kind: 'parameter', parameterName };
       });
