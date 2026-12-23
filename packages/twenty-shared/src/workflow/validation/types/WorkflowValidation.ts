@@ -84,5 +84,6 @@ export type ValidatableWorkflowTrigger = {
 
 export type ValidatableWorkflow = {
   trigger: ValidatableWorkflowTrigger | null | undefined;
+  triggers?: ValidatableWorkflowTrigger[] | null;
   steps: ValidatableWorkflowStep[] | null | undefined;
 };

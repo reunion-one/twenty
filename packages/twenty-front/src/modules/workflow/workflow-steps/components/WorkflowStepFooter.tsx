@@ -5,12 +5,17 @@ import { SidePanelFooter } from '@/ui/layout/side-panel/components/SidePanelFoot
 import { WorkflowStepOptionsMenuItems } from '@/workflow/workflow-steps/components/WorkflowStepOptionsMenuItems';
 import { useDeleteStep } from '@/workflow/workflow-steps/hooks/useDeleteStep';
 import { useDuplicateStep } from '@/workflow/workflow-steps/hooks/useDuplicateStep';
+import { useSidePanelHistory } from '@/side-panel/hooks/useSidePanelHistory';
+import { useSidePanelWorkflowTriggerId } from '@/side-panel/pages/workflow/hooks/useSidePanelWorkflowTriggerId';
+import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
+import { flowComponentState } from '@/workflow/states/flowComponentState';
+import { useUpdateTrigger } from '@/workflow/workflow-trigger/hooks/useUpdateTrigger';
 import { useLingui } from '@lingui/react/macro';
 import { useId } from 'react';
 import { Dropdown } from 'twenty-ui/components/navigation';
 import { isDefined } from 'twenty-shared/utils';
 import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
-import { IconSettings, IconTrash } from 'twenty-ui/icon';
+import { IconBolt, IconSettings, IconTrash } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 
 type WorkflowStepFooterProps = {
@@ -32,12 +37,20 @@ export const WorkflowStepFooter = ({
     openWorkflowTriggerTypeInSidePanel,
   } = useSidePanelWorkflowNavigation();
   const { deleteStep } = useDeleteStep();
+  const { updateTriggersNow } = useUpdateTrigger();
+  const { goBackFromSidePanel } = useSidePanelHistory();
+  const flow = useAtomComponentStateValue(flowComponentState);
+  const sidePanelWorkflowTriggerId = useSidePanelWorkflowTriggerId();
+  const canAddTrigger =
+    stepId === TRIGGER_STEP_ID && flow?.triggers.length === 1;
   const shouldPinDeleteButton =
     !isDefined(additionalActions) || additionalActions.length === 0;
 
   const handleChangeNodeType = () => {
     if (stepId === TRIGGER_STEP_ID) {
-      openWorkflowTriggerTypeInSidePanel(workflowId);
+      openWorkflowTriggerTypeInSidePanel(workflowId, {
+        triggerId: sidePanelWorkflowTriggerId,
+      });
       return;
     }
 
@@ -48,8 +61,23 @@ export const WorkflowStepFooter = ({
     duplicateStep({ stepId });
   };
 
-  const handleDeleteNode = () => {
-    deleteStep(stepId);
+  const handleDeleteNode = async () => {
+    if (
+      stepId === TRIGGER_STEP_ID &&
+      isDefined(sidePanelWorkflowTriggerId) &&
+      isDefined(flow) &&
+      flow.triggers.length > 1
+    ) {
+      const saved = await updateTriggersNow(
+        flow.triggers.filter(({ id }) => id !== sidePanelWorkflowTriggerId),
+      );
+
+      if (isDefined(saved)) {
+        goBackFromSidePanel();
+      }
+      return;
+    }
+    await deleteStep(stepId);
   };
 
   const handleNodeSettings = () => {
@@ -81,9 +109,7 @@ export const WorkflowStepFooter = ({
   const deleteButton = (
     <Button
       size="sm"
-      onClick={() => {
-        deleteStep(stepId);
-      }}
+      onClick={handleDeleteNode}
       startIcon={<IconTrash />}
       color="danger"
     >{t`Delete`}</Button>
@@ -94,6 +120,19 @@ export const WorkflowStepFooter = ({
       actions={[
         OptionsDropdown,
         ...(additionalActions ?? []),
+        ...(canAddTrigger
+          ? [
+              <Button
+                size="sm"
+                startIcon={<IconBolt />}
+                onClick={() =>
+                  openWorkflowTriggerTypeInSidePanel(workflowId, { add: true })
+                }
+              >
+                {t`Add trigger`}
+              </Button>,
+            ]
+          : []),
         ...(shouldPinDeleteButton ? [deleteButton] : []),
       ]}
     />

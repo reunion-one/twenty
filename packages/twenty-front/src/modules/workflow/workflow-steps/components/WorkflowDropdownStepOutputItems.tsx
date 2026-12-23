@@ -51,7 +51,7 @@ export const WorkflowDropdownStepOutputItems = ({
     updateStepFilterFromVariable({
       rawVariableName,
       isFullRecord,
-      stepType: step.type,
+      stepOutputSchema: step,
     });
   };
 
@@ -97,7 +97,7 @@ export const WorkflowDropdownStepOutputItems = ({
         path: [...currentPath, currentSubStep.object.fieldIdName ?? 'id'],
       }),
       isFullRecord: true,
-      stepType: step.type,
+      stepOutputSchema: step,
     });
   };
 

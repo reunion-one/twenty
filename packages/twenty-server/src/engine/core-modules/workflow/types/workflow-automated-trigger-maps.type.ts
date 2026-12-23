@@ -3,6 +3,7 @@ import { type AutomatedTriggerSettings } from 'src/modules/workflow/workflow-tri
 
 export type CachedWorkflowAutomatedTrigger = {
   workflowId: string;
+  triggerId?: string;
   coreWorkflowVersionId: string;
   applicationId: string;
   type: AutomatedTriggerType;
@@ -10,5 +11,8 @@ export type CachedWorkflowAutomatedTrigger = {
 };
 
 export type WorkflowAutomatedTriggerMaps = {
-  byWorkflowId: Record<string, CachedWorkflowAutomatedTrigger>;
+  byWorkflowId: Record<
+    string,
+    CachedWorkflowAutomatedTrigger[] | CachedWorkflowAutomatedTrigger
+  >;
 };

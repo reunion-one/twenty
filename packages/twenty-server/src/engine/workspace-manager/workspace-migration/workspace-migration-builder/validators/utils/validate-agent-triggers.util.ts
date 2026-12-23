@@ -3,6 +3,8 @@ import { isBoolean, isNonEmptyString, isNull, isString } from '@sniptt/guards';
 import { CronExpressionParser } from 'cron-parser';
 import {
   AGENT_TRIGGER_EVENT_NAME_PATTERN,
+  databaseEventTriggerEventNameSchema,
+  parseDatabaseEventTriggerEventName,
   AGENT_TRIGGER_LIMITS,
   AGENT_TRIGGER_TYPES,
 } from 'twenty-shared/application';
@@ -48,13 +50,14 @@ const validateDatabaseEventTriggerSettings = (
 ): AgentTriggerValidationError[] => {
   const { eventName, updatedFields, condition, batchMode } = settings;
 
-  if (
-    !isString(eventName) ||
-    !AGENT_TRIGGER_EVENT_NAME_PATTERN.test(eventName)
-  ) {
+  const parsedEventName = databaseEventTriggerEventNameSchema(
+    AGENT_TRIGGER_EVENT_NAME_PATTERN,
+  ).safeParse(eventName);
+
+  if (!parsedEventName.success) {
     return [
       buildInvalidTriggerError(
-        t`Database event triggers need an event name such as "company.created"`,
+        t`Database event triggers need an event name such as "company.created" or a non-empty list for one object without upserted`,
       ),
     ];
   }
@@ -72,8 +75,9 @@ const validateDatabaseEventTriggerSettings = (
         ),
       );
     } else if (
-      !eventName.endsWith('.updated') &&
-      !eventName.endsWith('.upserted')
+      !parseDatabaseEventTriggerEventName(parsedEventName.data).actions.some(
+        (action) => action === 'updated' || action === 'upserted',
+      )
     ) {
       errors.push(
         buildInvalidTriggerError(

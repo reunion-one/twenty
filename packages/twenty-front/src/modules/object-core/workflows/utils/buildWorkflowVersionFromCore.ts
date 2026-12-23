@@ -11,6 +11,7 @@ export const buildWorkflowVersionFromCore = (
         | 'label'
         | 'status'
         | 'trigger'
+        | 'triggers'
         | 'steps'
         | 'createdAt'
         | 'updatedAt'
@@ -26,6 +27,9 @@ export const buildWorkflowVersionFromCore = (
         name: version.label,
         status: version.status,
         trigger: version.trigger,
+        triggers:
+          version.triggers ??
+          (isDefined(version.trigger) ? [version.trigger] : []),
         steps: version.steps,
         createdAt: version.createdAt,
         updatedAt: version.updatedAt,

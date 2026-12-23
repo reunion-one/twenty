@@ -24,10 +24,12 @@ import { v4 } from 'uuid';
 
 export const generateWorkflowDiagram = ({
   trigger,
+  triggers,
   steps,
   workflowContext,
 }: {
   trigger: WorkflowTrigger | undefined;
+  triggers?: WorkflowTrigger[];
   steps: Array<WorkflowStep>;
   workflowContext: WorkflowContext;
 }): WorkflowDiagram => {
@@ -39,7 +41,7 @@ export const generateWorkflowDiagram = ({
   });
 
   if (isDefined(trigger)) {
-    nodes.push(getWorkflowDiagramTriggerNode({ trigger }));
+    nodes.push(getWorkflowDiagramTriggerNode({ trigger, triggers }));
   } else {
     nodes.push(WORKFLOW_DIAGRAM_EMPTY_TRIGGER_NODE_DEFINITION);
   }

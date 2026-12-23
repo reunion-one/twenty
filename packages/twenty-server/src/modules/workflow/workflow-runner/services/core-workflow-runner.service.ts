@@ -20,6 +20,7 @@ import { type RunWorkflowJobData } from 'src/modules/workflow/workflow-runner/ty
 import { buildRunWorkflowJobOptions } from 'src/modules/workflow/workflow-runner/utils/build-run-workflow-job-options.util';
 import { WorkflowRunJobScopeWorkspaceService } from 'src/modules/workflow/workflow-runner/workflow-run/workflow-run-job-scope.workspace-service';
 import { WorkflowRunWorkspaceService } from 'src/modules/workflow/workflow-runner/workflow-run/workflow-run.workspace-service';
+import { WorkflowTriggerType } from 'src/modules/workflow/workflow-trigger/types/workflow-trigger.type';
 
 @Injectable()
 export class CoreWorkflowRunnerService {
@@ -37,18 +38,24 @@ export class CoreWorkflowRunnerService {
   async run({
     workspaceId,
     coreWorkflowVersionId,
+    triggerId,
     payload,
     source,
     workflowRunId,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
+    triggerId?: string;
     payload: object;
     source: ActorMetadata;
     workflowRunId?: string;
   }) {
     const { workflow, workflowVersion, trigger, steps } =
-      await this.resolveRunDefinition({ workspaceId, coreWorkflowVersionId });
+      await this.resolveRunDefinition({
+        workspaceId,
+        coreWorkflowVersionId,
+        triggerId,
+      });
 
     const subscriptionInactiveReason =
       await this.billingUsageService.getSubscriptionInactiveReason(workspaceId);
@@ -108,18 +115,24 @@ export class CoreWorkflowRunnerService {
   async createFailedRun({
     workspaceId,
     coreWorkflowVersionId,
+    triggerId,
     payload,
     source,
     error,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
+    triggerId?: string;
     payload: object;
     source: ActorMetadata;
     error: string;
   }): Promise<string> {
     const { workflow, workflowVersion, trigger, steps } =
-      await this.resolveRunDefinition({ workspaceId, coreWorkflowVersionId });
+      await this.resolveRunDefinition({
+        workspaceId,
+        coreWorkflowVersionId,
+        triggerId,
+      });
 
     return this.workflowRunWorkspaceService.createCoreWorkflowRun({
       coreWorkflowId: workflow.id,
@@ -142,9 +155,11 @@ export class CoreWorkflowRunnerService {
   private async resolveRunDefinition({
     workspaceId,
     coreWorkflowVersionId,
+    triggerId,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
+    triggerId?: string;
   }) {
     const workflowVersion =
       await this.coreWorkflowTriggerService.findCoreVersionById(
@@ -175,10 +190,23 @@ export class CoreWorkflowRunnerService {
       );
     }
 
+    const trigger = isDefined(triggerId)
+      ? workflowVersion.triggers.find(({ id }) => id === triggerId)
+      : (workflowVersion.triggers.find(
+          ({ type }) => type === WorkflowTriggerType.MANUAL,
+        ) ?? workflowVersion.triggers[0]);
+
+    if (!isDefined(trigger)) {
+      throw new WorkflowRunException(
+        `Trigger ${triggerId} does not exist on this workflow version`,
+        WorkflowRunExceptionCode.INVALID_INPUT,
+      );
+    }
+
     return {
       workflow,
       workflowVersion,
-      trigger: workflowVersion.triggers[0],
+      trigger,
       steps: workflowVersion.steps,
     };
   }

@@ -1,6 +1,7 @@
 import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
 import { flowComponentState } from '@/workflow/states/flowComponentState';
 import { applyDiff, isDefined } from 'twenty-shared/utils';
+import { synchronizeWorkflowTriggers } from 'twenty-shared/workflow';
 import { type WorkflowVersionStepChanges } from '~/generated/graphql';
 
 export const useApplyWorkflowVersionStepChanges = (instanceId?: string) => {
@@ -26,8 +27,11 @@ export const useApplyWorkflowVersionStepChanges = (instanceId?: string) => {
 
       return {
         workflowVersionId,
-        trigger: applyDiff({ trigger: currentFlow.trigger }, triggerDiff)
-          .trigger,
+        triggers: synchronizeWorkflowTriggers(
+          currentFlow.triggers,
+          applyDiff({ trigger: currentFlow.triggers[0] ?? null }, triggerDiff)
+            .trigger,
+        ),
         steps: applyDiff({ steps: currentFlow.steps }, stepsDiff).steps,
       };
     });

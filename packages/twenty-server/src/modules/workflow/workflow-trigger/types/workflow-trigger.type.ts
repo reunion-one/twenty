@@ -19,6 +19,7 @@ type BaseWorkflowTriggerSettings = {
 };
 
 type BaseTrigger = {
+  id?: string;
   name: string;
   type: WorkflowTriggerType;
   settings: BaseWorkflowTriggerSettings;
@@ -32,7 +33,7 @@ type BaseTrigger = {
 export type WorkflowDatabaseEventTrigger = BaseTrigger & {
   type: WorkflowTriggerType.DATABASE_EVENT;
   settings: BaseWorkflowTriggerSettings & {
-    eventName: string;
+    eventName: string | string[];
   };
 };
 

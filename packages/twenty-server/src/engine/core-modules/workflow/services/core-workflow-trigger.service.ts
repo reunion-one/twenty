@@ -2,7 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { isDefined } from 'twenty-shared/utils';
 
-import { WorkflowVersionEntity } from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
+import {
+  WorkflowVersionEntity,
+  WorkflowVersionStatus,
+} from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
 import { WorkflowEntity } from 'src/engine/core-modules/workflow/entities/workflow.entity';
 import {
   CoreWorkflowMetadataException,
@@ -19,6 +22,10 @@ import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/works
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { findFlatEntityByUuidPropertyInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-uuid-property-in-flat-entity-maps.util';
 import { type FlatWorkflow } from 'src/engine/metadata-modules/flat-workflow/types/flat-workflow.type';
+import {
+  WorkflowTriggerException,
+  WorkflowTriggerExceptionCode,
+} from 'src/modules/workflow/workflow-trigger/exceptions/workflow-trigger.exception';
 
 @Injectable()
 export class CoreWorkflowTriggerService {
@@ -44,6 +51,42 @@ export class CoreWorkflowTriggerService {
         logger: this.logger,
       });
     }
+  }
+
+  async findActiveVersionOrThrow(
+    workspaceId: string,
+    workflow: FlatWorkflow,
+  ): Promise<WorkflowVersionEntity> {
+    if (!isDefined(workflow.lastPublishedCoreWorkflowVersionId)) {
+      throw new WorkflowTriggerException(
+        `Workflow ${workflow.id} has not been activated in workspace ${workspaceId}`,
+        WorkflowTriggerExceptionCode.INVALID_WORKFLOW_STATUS,
+      );
+    }
+
+    const workflowVersion = await this.findCoreVersionById(
+      workspaceId,
+      workflow.lastPublishedCoreWorkflowVersionId,
+    );
+
+    if (
+      !isDefined(workflowVersion) ||
+      workflowVersion.coreWorkflowId !== workflow.id
+    ) {
+      throw new WorkflowTriggerException(
+        `No workflow version activated for workflow ${workflow.id} in workspace ${workspaceId}`,
+        WorkflowTriggerExceptionCode.INVALID_WORKFLOW_VERSION,
+      );
+    }
+
+    if (workflowVersion.status !== WorkflowVersionStatus.ACTIVE) {
+      throw new WorkflowTriggerException(
+        `Workflow version ${workflowVersion.id} is not active in workspace ${workspaceId}`,
+        WorkflowTriggerExceptionCode.INVALID_WORKFLOW_STATUS,
+      );
+    }
+
+    return workflowVersion;
   }
 
   async findCoreVersionById(

@@ -161,6 +161,7 @@ export type WorkflowVersion = {
   updatedAt: string;
   workflowId: string;
   trigger: WorkflowTrigger | null;
+  triggers?: WorkflowTrigger[] | null;
   steps: Array<WorkflowStep> | null;
   status: WorkflowVersionStatus;
   __typename: 'WorkflowVersion';

@@ -5,12 +5,14 @@ export const postGraphqlRequest = async <TVariables, TData>({
   variables,
   caller,
   signal,
+  path = '/metadata',
   isActingAsCaller = false,
 }: {
   query: string;
   variables: TVariables;
   caller: string;
   signal?: AbortSignal;
+  path?: string;
   isActingAsCaller?: boolean;
 }): Promise<TData> => {
   const { apiUrl, accessToken } = getApplicationApiConfigOrThrow({
@@ -18,7 +20,7 @@ export const postGraphqlRequest = async <TVariables, TData>({
     isActingAsCaller,
   });
 
-  const response = await fetch(`${apiUrl}/metadata`, {
+  const response = await fetch(`${apiUrl}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

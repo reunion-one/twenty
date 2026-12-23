@@ -1,7 +1,10 @@
 import { useLingui } from '@lingui/react/macro';
 import { isNonEmptyString } from '@sniptt/guards';
-import { type AgentDatabaseEventTrigger } from 'twenty-shared/application';
-import { isDefined } from 'twenty-shared/utils';
+import {
+  parseDatabaseEventTriggerEventName,
+  type AgentDatabaseEventTrigger,
+} from 'twenty-shared/application';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { CoreAgentTriggerConditionInput } from '@/object-core/agents/components/CoreAgentTriggerConditionInput';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
@@ -10,9 +13,9 @@ import { type FieldMultiSelectValue } from '@/object-record/record-field/ui/type
 import { Select } from '@/ui/input/components/Select';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { WorkflowFieldsMultiSelect } from '@/workflow/components/WorkflowEditUpdateEventFieldsMultiSelect';
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
 import { WorkflowStepBody } from '@/workflow/workflow-steps/components/WorkflowStepBody';
-import { RECORD_IS_UPDATED_TRIGGER } from '@/workflow/workflow-trigger/constants/triggers/RecordIsUpdatedTrigger';
+import { RecordEventActionsSelect } from '@/workflow/components/RecordEventActionsSelect';
+import { buildRecordEventName } from '@/workflow/utils/buildRecordEventName';
 
 type CoreAgentRecordTriggerFormProps = {
   trigger: AgentDatabaseEventTrigger;
@@ -28,9 +31,8 @@ export const CoreAgentRecordTriggerForm = ({
   const { t } = useLingui();
   const { objectMetadataItems } = useFilteredObjectMetadataItems();
 
-  const { objectType, event } = splitWorkflowTriggerEventName(
-    trigger.settings.eventName,
-  );
+  const { objectName: objectType, actions } =
+    parseDatabaseEventTriggerEventName(trigger.settings.eventName);
 
   const objectOptions = useObjectMetadataItemSelectOptions({
     selectedObjectNameSingular: objectType,
@@ -67,7 +69,9 @@ export const CoreAgentRecordTriggerForm = ({
             ...trigger,
             settings: {
               ...trigger.settings,
-              eventName: `${nextObjectType}.${event}`,
+              eventName: Array.isArray(trigger.settings.eventName)
+                ? actions.map((action) => `${nextObjectType}.${action}`)
+                : `${nextObjectType}.${actions[0]}`,
               updatedFields: undefined,
               condition: undefined,
             },
@@ -77,10 +81,27 @@ export const CoreAgentRecordTriggerForm = ({
         dropdownSideOffset={4}
         dropdownWidth={GenericDropdownContentWidth.ExtraLarge}
       />
+      <RecordEventActionsSelect
+        actions={actions}
+        includeDestroyed
+        readonly={isReadOnly}
+        onChange={(selectedActions) =>
+          onTriggerUpdate({
+            ...trigger,
+            settings: {
+              ...trigger.settings,
+              eventName: buildRecordEventName(objectType, selectedActions),
+              updatedFields: selectedActions.includes('updated')
+                ? trigger.settings.updatedFields
+                : undefined,
+            },
+          })
+        }
+      />
       {isDefined(selectedObjectMetadataItem) &&
-        event === RECORD_IS_UPDATED_TRIGGER.event && (
+        (actions.includes('updated') || actions.includes('upserted')) && (
           <WorkflowFieldsMultiSelect
-            key={objectType}
+            key={`fields-${objectType}`}
             label={t`Fields (Optional)`}
             placeholder={t`Select specific fields to listen to`}
             objectMetadataItem={selectedObjectMetadataItem}
@@ -88,11 +109,17 @@ export const CoreAgentRecordTriggerForm = ({
             readonly={isReadOnly}
             defaultFields={trigger.settings.updatedFields}
             actionType="DATABASE_EVENT"
+            hint={
+              actions.includes('created') &&
+              isNonEmptyArray(trigger.settings.updatedFields)
+                ? t`Every new record also starts a run.`
+                : undefined
+            }
           />
         )}
       {isDefined(selectedObjectMetadataItem) && (
         <CoreAgentTriggerConditionInput
-          key={objectType}
+          key={`condition-${objectType}`}
           objectMetadataItem={selectedObjectMetadataItem}
           condition={trigger.settings.condition ?? ''}
           onConditionChange={(condition) =>

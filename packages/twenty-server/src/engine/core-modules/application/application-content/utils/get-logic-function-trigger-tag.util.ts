@@ -1,5 +1,5 @@
-import { type LogicFunctionManifest } from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
+import { type FlatLogicFunction } from 'src/engine/metadata-modules/logic-function/types/flat-logic-function.type';
 
 type LogicFunctionTriggerSettingsKey =
   | 'cronTriggerSettings'
@@ -11,7 +11,7 @@ type LogicFunctionTriggerSettingsKey =
 
 // Installed logic functions store missing settings as null, manifests omit them
 type LogicFunctionTriggerSettings = {
-  [Key in LogicFunctionTriggerSettingsKey]?: LogicFunctionManifest[Key] | null;
+  [Key in LogicFunctionTriggerSettingsKey]?: FlatLogicFunction[Key];
 };
 
 export const getLogicFunctionTriggerTag = (

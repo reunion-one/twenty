@@ -139,6 +139,7 @@ export type {
   ConnectionCallbackResult,
 } from './customConnectionFlowType';
 export type { CustomConnectionProviderConfig } from './customConnectionProviderConfigType';
+export { databaseEventTriggerEventNameSchema } from './databaseEventTriggerEventNameSchema';
 export { computeDeterministicUuid } from './deterministic-identifier/compute-deterministic-uuid.util';
 export type { DeterministicEntityNamespace } from './deterministic-identifier/deterministic-entity-namespace.type';
 export { getAgentUniversalIdentifier } from './deterministic-identifier/get-agent-universal-identifier.util';
@@ -442,6 +443,7 @@ export { normalizeLegacyCompliantRoleManifest } from './utils/normalizeLegacyCom
 export { normalizeMcpServerManifest } from './utils/normalizeMcpServerManifest';
 export { normalizeMessagingProviderManifest } from './utils/normalizeMessagingProviderManifest';
 export { normalizeNavigationMenuItemManifest } from './utils/normalizeNavigationMenuItemManifest';
+export { parseDatabaseEventTriggerEventName } from './utils/parseDatabaseEventTriggerEventName';
 export { resolveManifestReferenceUniversalIdentifier } from './utils/resolveManifestReferenceUniversalIdentifier';
 export { withDeprecatedConnectionProviderReferences } from './utils/withDeprecatedConnectionProviderReferences';
 export { withDeprecatedMcpServerReferences } from './utils/withDeprecatedMcpServerReferences';
@@ -460,7 +462,10 @@ export type {
 } from './viewManifestType';
 export type { WorkflowActionTriggerSettings } from './workflowActionTriggerSettingsType';
 export type { WorkflowManifest } from './workflowManifestType';
-export { workflowManifestSchema } from './workflowManifestType';
+export {
+  getWorkflowManifestTriggers,
+  workflowManifestSchema,
+} from './workflowManifestType';
 export type { WorkflowStepManifest } from './workflowStepManifestType';
 export {
   workflowManifestPositionSchema,

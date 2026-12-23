@@ -42,9 +42,26 @@ export const getRecordEventTriggerSettingsErrors = ({
     batchMode,
   } = settings;
 
+  const actions = [action].flat();
+
   if (
-    !RECORD_EVENT_TRIGGER_ACTIONS.includes(action) ||
-    (isObjectRequired && action === '*')
+    Array.isArray(action) &&
+    (actions.length === 0 ||
+      !isNonEmptyString(objectUniversalIdentifier) ||
+      actions.some(
+        (value) =>
+          value === '*' ||
+          value === 'upserted' ||
+          !RECORD_EVENT_TRIGGER_ACTIONS.includes(value),
+      ))
+  ) {
+    errors.push(
+      `${subject} action list needs one object and at least one concrete action other than upserted`,
+    );
+  } else if (
+    !Array.isArray(action) &&
+    (!RECORD_EVENT_TRIGGER_ACTIONS.includes(action) ||
+      (isObjectRequired && action === '*'))
   ) {
     errors.push(
       `${subject} action '${action}' must be one of: ${RECORD_EVENT_TRIGGER_ACTIONS.filter((validAction) => !isObjectRequired || validAction !== '*').join(', ')}`,
@@ -83,8 +100,8 @@ export const getRecordEventTriggerSettingsErrors = ({
 
   if (
     isNonEmptyArray(watchedFieldUniversalIdentifiers) &&
-    action !== 'updated' &&
-    action !== 'upserted'
+    !actions.includes('updated') &&
+    !actions.includes('upserted')
   ) {
     errors.push(
       `${subject} watchedFieldUniversalIdentifiers only apply to the updated and upserted actions`,

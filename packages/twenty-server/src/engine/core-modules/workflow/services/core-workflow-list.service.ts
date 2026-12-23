@@ -87,6 +87,7 @@ export class CoreWorkflowListService {
             currentVersion: {
               ...currentVersion,
               trigger: currentFlatWorkflowVersion.triggers?.[0] ?? null,
+              triggers: currentFlatWorkflowVersion.triggers ?? null,
               steps: currentFlatWorkflowVersion.steps ?? null,
             },
           },

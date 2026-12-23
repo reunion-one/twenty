@@ -8,4 +8,7 @@ import { WorkflowTrigger } from 'src/modules/workflow/workflow-trigger/types/wor
 export class WorkflowVersionTriggerDTO {
   @Field(() => graphqlTypeJson, { nullable: true })
   trigger: WorkflowTrigger | null;
+
+  @Field(() => [graphqlTypeJson], { nullable: true })
+  triggers: WorkflowTrigger[] | null;
 }

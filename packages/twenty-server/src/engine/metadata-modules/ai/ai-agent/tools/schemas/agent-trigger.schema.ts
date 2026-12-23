@@ -1,5 +1,7 @@
 import {
   AGENT_TRIGGER_EVENT_NAME_PATTERN,
+  databaseEventTriggerEventNameSchema,
+  parseDatabaseEventTriggerEventName,
   AGENT_TRIGGER_LIMITS,
 } from 'twenty-shared/application';
 import { z } from 'zod';
@@ -27,32 +29,43 @@ const agentTriggerBaseSchema = z.object({
 
 const databaseEventTriggerSchema = agentTriggerBaseSchema.extend({
   type: z.literal('DATABASE_EVENT'),
-  settings: z.object({
-    eventName: z
-      .string()
-      .regex(AGENT_TRIGGER_EVENT_NAME_PATTERN)
-      .describe(
-        "'<objectNameSingular>.<action>' where action is created, updated, deleted, destroyed, restored or upserted (e.g. 'opportunity.created'). Wildcards are not allowed.",
+  settings: z
+    .object({
+      eventName: databaseEventTriggerEventNameSchema(
+        AGENT_TRIGGER_EVENT_NAME_PATTERN,
+      ).describe(
+        "'<objectNameSingular>.<action>' where action is created, updated, deleted, destroyed, restored or upserted (e.g. 'opportunity.created'). Or pass a non-empty list of events on one object, excluding upserted. Wildcards are not allowed.",
       ),
-    updatedFields: z
-      .array(z.string().min(1))
-      .optional()
-      .describe(
-        "Only for '.updated' and '.upserted' events: field names that must change for the trigger to fire. A relation to one record is named by its id field (e.g. 'companyId').",
-      ),
-    condition: z
-      .string()
-      .optional()
-      .describe(
-        "Rule expression the record must meet for the trigger to fire, using the object's field names (e.g. \"stage == 'CUSTOMER' and previous.stage != 'CUSTOMER'\"). previous.<field> reads the value before an update. A relation to one record reads its target's fields, as in a validation rule (company.id, company.employees > 100); previous.<field> only covers the record's own fields.",
-      ),
-    batchMode: z
-      .boolean()
-      .optional()
-      .describe(
-        'When true, events fired close together are grouped into a single run.',
-      ),
-  }),
+      updatedFields: z
+        .array(z.string().min(1))
+        .optional()
+        .describe(
+          "Only for '.updated' and '.upserted' events: field names that must change for the trigger to fire. A relation to one record is named by its id field (e.g. 'companyId').",
+        ),
+      condition: z
+        .string()
+        .optional()
+        .describe(
+          "Rule expression the record must meet for the trigger to fire, using the object's field names (e.g. \"stage == 'CUSTOMER' and previous.stage != 'CUSTOMER'\"). previous.<field> reads the value before an update. A relation to one record reads its target's fields, as in a validation rule (company.id, company.employees > 100); previous.<field> only covers the record's own fields.",
+        ),
+      batchMode: z
+        .boolean()
+        .optional()
+        .describe(
+          'When true, events fired close together are grouped into a single run.',
+        ),
+    })
+    .refine(
+      ({ eventName, updatedFields }) =>
+        !updatedFields?.length ||
+        parseDatabaseEventTriggerEventName(eventName).actions.some(
+          (action) => action === 'updated' || action === 'upserted',
+        ),
+      {
+        path: ['updatedFields'],
+        message: 'Watched fields require an updated or upserted event.',
+      },
+    ),
 });
 
 const cronTriggerSchema = agentTriggerBaseSchema.extend({

@@ -88,12 +88,14 @@ const initializeWorkflow = ({
     flowComponentState.atomFamily({ instanceId: WORKFLOW_INSTANCE_ID }),
     {
       workflowVersionId: WORKFLOW_VERSION_ID,
-      trigger: {
-        type: 'MANUAL',
-        name: 'Manual trigger',
-        settings: { outputSchema: triggerOutputSchema },
-        nextStepIds: [hasPreviousStep ? PREVIOUS_STEP_ID : CURRENT_STEP_ID],
-      },
+      triggers: [
+        {
+          type: 'MANUAL',
+          name: 'Manual trigger',
+          settings: { outputSchema: triggerOutputSchema },
+          nextStepIds: [hasPreviousStep ? PREVIOUS_STEP_ID : CURRENT_STEP_ID],
+        },
+      ],
       steps: hasPreviousStep ? [PREVIOUS_STEP, CURRENT_STEP] : [CURRENT_STEP],
     },
   );

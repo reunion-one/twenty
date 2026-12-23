@@ -161,12 +161,12 @@ const fromDatabaseEventTriggerManifestOrThrow = ({
   const { settings } = trigger;
   const { base, outputSchema } = fromTriggerManifestBase(trigger);
 
+  const objectName = resolvers.objectName(settings.objectUniversalIdentifier);
   const databaseEventSettings: WorkflowDatabaseEventTrigger['settings'] &
     Partial<UpdateEventTriggerSettings> = {
-    eventName: computeEventName(
-      resolvers.objectName(settings.objectUniversalIdentifier),
-      settings.action,
-    ),
+    eventName: Array.isArray(settings.action)
+      ? settings.action.map((action) => computeEventName(objectName, action))
+      : computeEventName(objectName, settings.action),
     outputSchema,
     ...(isNonEmptyArray(settings.fieldUniversalIdentifiers)
       ? {
@@ -210,13 +210,15 @@ const fromWebhookTriggerManifestSettings = ({
   settings: WebhookTriggerManifest['settings'];
   outputSchema: OutputSchema;
 }): WorkflowWebhookTrigger['settings'] => {
+  const authentication = settings.isAuthRequired === true ? 'API_KEY' : null;
+
   if (settings.httpMethod === 'GET') {
-    return { httpMethod: 'GET', authentication: null, outputSchema };
+    return { httpMethod: 'GET', authentication, outputSchema };
   }
 
   return {
     httpMethod: 'POST',
-    authentication: null,
+    authentication,
     expectedBody: settings.expectedBody,
     expectedOutputSchema: settings.expectedBody,
     outputSchema,

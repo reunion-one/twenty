@@ -737,7 +737,7 @@ describe('fromFlatWorkflowToWorkflowManifest', () => {
       });
     });
 
-    it('reports a webhook with authentication', () => {
+    it('@custom exports a webhook with authentication required', () => {
       const synced = syncWorkflow(
         buildWorkflow({
           trigger: {
@@ -753,8 +753,15 @@ describe('fromFlatWorkflowToWorkflowManifest', () => {
         authentication: 'API_KEY',
       });
 
-      expect(exportWorkflow(synced)).toEqual({
-        reason: 'webhook trigger with authentication',
+      expect(exportWorkflow(synced)).toMatchObject({
+        manifest: {
+          version: {
+            trigger: {
+              type: 'WEBHOOK',
+              settings: { httpMethod: 'GET', isAuthRequired: true },
+            },
+          },
+        },
       });
     });
 
@@ -1117,7 +1124,7 @@ describe('fromFlatWorkflowToWorkflowManifest on versions built in the workflow b
         steps: [createRecordStep()],
       });
 
-      expect(trigger.name).toBe(builderTrigger.name);
+      expect(trigger?.name).toBe(builderTrigger.name);
     },
   );
 
@@ -1126,7 +1133,7 @@ describe('fromFlatWorkflowToWorkflowManifest on versions built in the workflow b
       exportBuilderVersion({
         triggers: [recordCreatedTrigger({ position: { x: 120, y: 26 } })],
         steps: [createRecordStep()],
-      }).trigger.position,
+      }).trigger?.position,
     ).toEqual({ x: 120, y: 26 });
     expect(
       exportBuilderVersion({
@@ -1164,7 +1171,7 @@ describe('fromFlatWorkflowToWorkflowManifest on versions built in the workflow b
       steps: [createRecordStep()],
     });
 
-    expect(trigger.outputSchema).toEqual(outputSchema);
+    expect(trigger?.outputSchema).toEqual(outputSchema);
   });
 
   it('exports an empty step output schema the builder kept over the declared one', () => {
@@ -1477,7 +1484,7 @@ describe('fromFlatWorkflowToWorkflowManifest on versions built in the workflow b
       steps: [createRecordStep()],
     });
 
-    expect(trigger.settings).toEqual({
+    expect(trigger?.settings).toEqual({
       availability: {
         type: 'SINGLE_RECORD',
         objectUniversalIdentifier: OBJECT_ID,
@@ -1531,11 +1538,52 @@ describe('fromFlatWorkflowToWorkflowManifest on versions built in the workflow b
       fieldMetadataUniversalIdentifier: PRIORITY_FIELD_ID,
     };
 
-    expect(trigger.settings).toMatchObject({
+    expect(trigger?.settings).toMatchObject({
       filter: { stepFilters: [manifestStepFilter] },
     });
     expect(steps[0].input).toMatchObject({
       stepFilters: [manifestStepFilter],
     });
+  });
+});
+
+it('@custom round-trips a workflow record event action list', () => {
+  expectRoundTrip(
+    buildWorkflow({
+      trigger: {
+        universalIdentifier: TRIGGER_ID,
+        type: 'DATABASE_EVENT',
+        nextStepIds: [STEP_ID],
+        settings: {
+          objectUniversalIdentifier: OBJECT_ID,
+          action: ['created', 'updated'],
+        },
+      },
+    }),
+  );
+});
+
+it('@custom round-trips a workflow version with several triggers', () => {
+  const manifest = buildWorkflow({});
+  const { trigger, ...version } = manifest.version;
+
+  expectRoundTrip({
+    ...manifest,
+    version: {
+      ...version,
+      triggers: [
+        {
+          type: 'MANUAL',
+          universalIdentifier: TRIGGER_ID,
+          nextStepIds: trigger?.nextStepIds ?? [STEP_ID],
+        },
+        {
+          type: 'WEBHOOK',
+          universalIdentifier: '6df0389b-7545-4c94-b590-1c9787ac39b1',
+          nextStepIds: [STEP_ID],
+          settings: { httpMethod: 'GET' },
+        },
+      ],
+    },
   });
 });

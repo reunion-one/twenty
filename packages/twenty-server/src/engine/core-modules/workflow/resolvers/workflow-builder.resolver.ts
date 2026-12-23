@@ -93,7 +93,11 @@ export class WorkflowBuilderResolver {
     workspaceId: string;
     coreWorkflowVersionId?: string;
   }): Promise<
-    | { trigger: WorkflowTrigger | null; steps: WorkflowAction[] | null }
+    | {
+        trigger: WorkflowTrigger | null;
+        triggers?: WorkflowTrigger[] | null;
+        steps: WorkflowAction[] | null;
+      }
     | undefined
   > {
     if (!isDefined(coreWorkflowVersionId)) {
@@ -120,6 +124,7 @@ export class WorkflowBuilderResolver {
 
     return {
       trigger: coreWorkflowVersion.trigger,
+      triggers: coreWorkflowVersion.triggers,
       steps: coreWorkflowVersion.steps,
     };
   }

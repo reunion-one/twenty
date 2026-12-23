@@ -44,7 +44,7 @@ export const WorkflowVersionVisualizerEffect = ({
 
     setFlow({
       workflowVersionId: workflowVersion.id,
-      trigger: content.trigger,
+      triggers: content.triggers ?? (content.trigger ? [content.trigger] : []),
       steps: content.steps,
     });
 
@@ -70,6 +70,7 @@ export const WorkflowVersionVisualizerEffect = ({
 
     const nextWorkflowDiagram = generateWorkflowDiagram({
       trigger: content.trigger ?? undefined,
+      triggers: content.triggers,
       steps: content.steps ?? [],
       workflowContext: 'workflow-version',
     });
@@ -89,6 +90,7 @@ export const WorkflowVersionVisualizerEffect = ({
     populateStepsOutputSchema({
       ...workflowVersion,
       trigger: content.trigger,
+      triggers: content.triggers,
       steps: content.steps,
     });
   }, [content, populateStepsOutputSchema, workflowVersion]);

@@ -67,7 +67,7 @@ describe('useUpdateWorkflowVersionTrigger', () => {
     await act(async () => {
       await result.current.updateWorkflowVersionTrigger({
         workflowVersionId: 'version-id',
-        trigger,
+        triggers: [trigger],
       });
     });
 
@@ -76,7 +76,7 @@ describe('useUpdateWorkflowVersionTrigger', () => {
         variables: {
           input: {
             coreWorkflowVersionId: 'version-id',
-            trigger,
+            triggers: [trigger],
           },
         },
       }),
@@ -129,7 +129,7 @@ describe('useUpdateWorkflowVersionTrigger', () => {
       await act(async () => {
         await result.current.updateWorkflowVersionTrigger({
           workflowVersionId: 'version-id',
-          trigger: testTrigger,
+          triggers: [testTrigger],
         });
       });
 

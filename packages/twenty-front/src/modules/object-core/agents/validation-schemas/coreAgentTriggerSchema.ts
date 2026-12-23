@@ -1,6 +1,8 @@
 import { CronExpressionParser } from 'cron-parser';
 import {
   AGENT_TRIGGER_EVENT_NAME_PATTERN,
+  databaseEventTriggerEventNameSchema,
+  parseDatabaseEventTriggerEventName,
   AGENT_TRIGGER_LIMITS,
 } from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
@@ -31,7 +33,9 @@ export const coreAgentTriggerSchema = z.discriminatedUnion('type', [
     type: z.literal('DATABASE_EVENT'),
     settings: z
       .object({
-        eventName: z.string().regex(AGENT_TRIGGER_EVENT_NAME_PATTERN),
+        eventName: databaseEventTriggerEventNameSchema(
+          AGENT_TRIGGER_EVENT_NAME_PATTERN,
+        ),
         updatedFields: z.array(z.string().min(1)).optional(),
         condition: z.string().optional(),
         batchMode: z.boolean().optional(),
@@ -39,8 +43,9 @@ export const coreAgentTriggerSchema = z.discriminatedUnion('type', [
       .refine(
         ({ eventName, updatedFields }) =>
           !isDefined(updatedFields) ||
-          eventName.endsWith('.updated') ||
-          eventName.endsWith('.upserted'),
+          parseDatabaseEventTriggerEventName(eventName).actions.some(
+            (action) => action === 'updated' || action === 'upserted',
+          ),
       ),
   }),
   z.object({

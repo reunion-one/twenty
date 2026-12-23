@@ -1,6 +1,7 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { isDefined } from 'twenty-shared/utils';
 import { WorkflowActionType } from 'twenty-shared/workflow';
+import { getWorkflowManifestTriggers } from 'twenty-shared/application';
 
 import { type GettingStartedWorkflowPreviewDTO } from 'src/engine/core-modules/getting-started/dtos/getting-started-workflow-preview.dto';
 import { type GettingStartedStepActionKey } from 'src/engine/core-modules/getting-started/enums/getting-started-step-action-key.enum';
@@ -15,14 +16,20 @@ export const buildGettingStartedWorkflowPreview = ({
   gettingStartedWorkflow: GettingStartedWorkflow;
   translate: (descriptor: MessageDescriptor) => string;
 }): GettingStartedWorkflowPreviewDTO => {
-  const { trigger, steps } = manifest.version;
+  const { steps } = manifest.version;
+  const [trigger] = getWorkflowManifestTriggers(manifest.version);
+  const action =
+    trigger.type === 'DATABASE_EVENT' ? trigger.settings.action : null;
 
   return {
     stepActionKey,
     trigger: {
       type: trigger.type,
-      databaseEventAction:
-        trigger.type === 'DATABASE_EVENT' ? trigger.settings.action : null,
+      databaseEventAction: Array.isArray(action)
+        ? action.length === 1
+          ? (action[0] ?? null)
+          : null
+        : action,
       title: translate(triggerTitle),
     },
     actions: steps.flatMap((workflowStep) => {

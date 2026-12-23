@@ -7,6 +7,7 @@ import { type WorkflowVersion } from '@/workflow/types/Workflow';
 export type WorkflowVersionContent = {
   workflowVersionId: string;
   trigger: WorkflowVersion['trigger'];
+  triggers: NonNullable<WorkflowVersion['triggers']>;
   steps: WorkflowVersion['steps'];
 };
 
@@ -20,6 +21,11 @@ export const useWorkflowVersionContent = (workflowVersionId?: string) => {
         ? {
             workflowVersionId: coreWorkflowVersion.id,
             trigger: coreWorkflowVersion.trigger,
+            triggers:
+              coreWorkflowVersion.triggers ??
+              (coreWorkflowVersion.trigger
+                ? [coreWorkflowVersion.trigger]
+                : []),
             steps: coreWorkflowVersion.steps,
           }
         : undefined,

@@ -46,7 +46,7 @@ describe('useFlowOrThrow', () => {
     const store = createStore();
     const flow = {
       workflowVersionId: 'workflow-version-1',
-      trigger: null,
+      triggers: [],
       steps: [],
     };
 

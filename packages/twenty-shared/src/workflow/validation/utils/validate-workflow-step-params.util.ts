@@ -30,12 +30,14 @@ const formatZodIssues = (zodError: z.ZodError): string[] =>
 
 export const validateWorkflowStepParams = ({
   trigger,
+  triggers,
   steps,
 }: ValidatableWorkflow): WorkflowValidationIssue[] => {
   const issues: WorkflowValidationIssue[] = [];
 
-  if (isDefined(trigger)) {
-    const triggerResult = workflowTriggerSchema.safeParse(trigger);
+  for (const triggerDefinition of triggers ??
+    (isDefined(trigger) ? [trigger] : [])) {
+    const triggerResult = workflowTriggerSchema.safeParse(triggerDefinition);
 
     if (!triggerResult.success) {
       for (const message of formatZodIssues(triggerResult.error)) {

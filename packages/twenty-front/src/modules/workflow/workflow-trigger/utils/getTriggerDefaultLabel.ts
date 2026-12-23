@@ -1,19 +1,24 @@
 import { type WorkflowTrigger } from '@/workflow/types/Workflow';
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
 import { DATABASE_TRIGGER_TYPES } from '@/workflow/workflow-trigger/constants/DatabaseTriggerTypes';
 import { APP_EVENT_TRIGGER } from '@/workflow/workflow-trigger/constants/triggers/AppEventTrigger';
 import { OTHER_TRIGGER_TYPES } from '@/workflow/workflow-trigger/constants/OtherTriggerTypes';
+import { RECORD_EVENT_TRIGGER } from '@/workflow/workflow-trigger/constants/RecordEventTrigger';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
+import { parseDatabaseEventTriggerEventName } from 'twenty-shared/application';
 
 export const getTriggerDefaultLabel = (trigger: WorkflowTrigger): string => {
   if (trigger.type === 'DATABASE_EVENT') {
-    const triggerEvent = splitWorkflowTriggerEventName(
+    const triggerEvent = parseDatabaseEventTriggerEventName(
       trigger.settings.eventName,
     );
 
+    if (triggerEvent.actions.length > 1) {
+      return RECORD_EVENT_TRIGGER.defaultLabel;
+    }
+
     const label = DATABASE_TRIGGER_TYPES.find(
-      (type) => type.event === triggerEvent.event,
+      (type) => type.event === triggerEvent.actions[0],
     )?.defaultLabel;
 
     if (!isDefined(label)) {

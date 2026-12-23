@@ -107,6 +107,7 @@ export const createGetWorkflowCurrentVersionTool = (
             name: coreWorkflowVersion.label,
             status: coreWorkflowVersion.status,
             trigger: coreWorkflowVersion.trigger,
+            triggers: coreWorkflowVersion.triggers,
             steps: coreWorkflowVersion.steps,
             coreWorkflowId,
           },

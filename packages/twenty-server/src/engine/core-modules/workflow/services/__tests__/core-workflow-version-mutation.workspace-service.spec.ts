@@ -11,6 +11,7 @@ import { CoreWorkflowVersionWriteService } from 'src/engine/core-modules/workflo
 import { getWorkspaceScopedRepositoryToken } from 'src/engine/twenty-orm/workspace-scoped-repository/get-workspace-scoped-repository-token.util';
 import { WorkflowVersionStepOperationsWorkspaceService } from 'src/modules/workflow/workflow-builder/workflow-version-step/workflow-version-step-operations.workspace-service';
 import { type WorkflowAiAgentAction } from 'src/modules/workflow/workflow-executor/workflow-actions/types/workflow-action.type';
+import { WorkflowTriggerType } from 'src/modules/workflow/workflow-trigger/types/workflow-trigger.type';
 
 const WORKSPACE_ID = 'workspace-id';
 const CORE_WORKFLOW_VERSION_ID = 'core-workflow-version-id';
@@ -44,12 +45,12 @@ const buildService = async ({
   const coreWorkflowVersionWriteService = {
     getValidatedDraftCoreWorkflowVersion: jest.fn().mockResolvedValue({
       coreWorkflowVersion: { id: CORE_WORKFLOW_VERSION_ID },
-      trigger: null,
+      triggers: null,
       steps: [existingStep],
     }),
     writeContent: jest
       .fn()
-      .mockImplementation(async ({ steps }) => ({ trigger: null, steps })),
+      .mockImplementation(async ({ triggers, steps }) => ({ triggers, steps })),
   };
   const workflowVersionStepOperationsWorkspaceService = {
     runStepCreationSideEffectsAndBuildStep: jest.fn(),
@@ -156,11 +157,96 @@ describe('CoreWorkflowVersionMutationWorkspaceService.updateStep', () => {
       workspaceId: WORKSPACE_ID,
       coreWorkflowVersionId: CORE_WORKFLOW_VERSION_ID,
       expectedVersion: { id: CORE_WORKFLOW_VERSION_ID },
-      trigger: null,
+      triggers: null,
       steps: [step],
     });
     expect(
       workflowVersionStepOperationsWorkspaceService.runStepCreationSideEffectsAndBuildStep,
     ).not.toHaveBeenCalled();
   });
+});
+
+it('@custom replaces a trigger by id and keeps the other trigger', async () => {
+  const existingStep = buildAiAgentStep({ input: { agentId: 'agent-id' } });
+  const { service, coreWorkflowVersionWriteService } = await buildService({
+    existingStep,
+  });
+  const manual = {
+    id: 'manual',
+    name: 'Manual',
+    type: WorkflowTriggerType.MANUAL,
+    settings: { outputSchema: {} },
+    nextStepIds: ['step'],
+  } as const;
+  const webhook = {
+    id: 'webhook',
+    name: 'Webhook',
+    type: WorkflowTriggerType.WEBHOOK,
+    settings: { httpMethod: 'GET', authentication: null, outputSchema: {} },
+  } as const;
+  coreWorkflowVersionWriteService.getValidatedDraftCoreWorkflowVersion.mockResolvedValue(
+    {
+      coreWorkflowVersion: {
+        id: CORE_WORKFLOW_VERSION_ID,
+        triggers: [manual, webhook],
+      },
+      triggers: [manual, webhook],
+      steps: [existingStep],
+    },
+  );
+
+  const result = await service.updateTrigger({
+    workspaceId: WORKSPACE_ID,
+    coreWorkflowVersionId: CORE_WORKFLOW_VERSION_ID,
+    trigger: { ...webhook, name: 'Renamed' },
+  });
+
+  expect(result.triggers).toEqual([
+    manual,
+    expect.objectContaining({ id: 'webhook', name: 'Renamed' }),
+  ]);
+});
+
+it('@custom updates the shared edges on every trigger', async () => {
+  const existingStep = buildAiAgentStep({ input: { agentId: 'agent-id' } });
+  const { service, coreWorkflowVersionWriteService } = await buildService({
+    existingStep,
+  });
+  const triggers = [
+    {
+      id: 'manual',
+      type: WorkflowTriggerType.MANUAL,
+      settings: { outputSchema: {} },
+    },
+    {
+      id: 'webhook',
+      type: WorkflowTriggerType.WEBHOOK,
+      settings: { outputSchema: {}, httpMethod: 'GET', authentication: null },
+    },
+  ];
+  coreWorkflowVersionWriteService.getValidatedDraftCoreWorkflowVersion.mockResolvedValue(
+    {
+      coreWorkflowVersion: { id: CORE_WORKFLOW_VERSION_ID, triggers },
+      triggers,
+      steps: [existingStep],
+    },
+  );
+
+  await service.createEdge({
+    workspaceId: WORKSPACE_ID,
+    coreWorkflowVersionId: CORE_WORKFLOW_VERSION_ID,
+    source: 'trigger',
+    target: existingStep.id,
+  });
+
+  expect(coreWorkflowVersionWriteService.writeContent).toHaveBeenCalledWith(
+    expect.objectContaining({
+      triggers: triggers.map((trigger) =>
+        expect.objectContaining({
+          id: trigger.id,
+          nextStepIds: [existingStep.id],
+        }),
+      ),
+    }),
+  );
 });

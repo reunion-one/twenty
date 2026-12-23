@@ -55,10 +55,11 @@ export const useSavePendingWorkflowFlow = (instanceId?: string) => {
 
         if (flowKey === TRIGGER_STEP_ID) {
           if (
-            isDefined(flow?.trigger) &&
+            isDefined(flow) &&
+            flow.triggers.length > 0 &&
             !(await updateWorkflowVersionTrigger({
               workflowVersionId,
-              trigger: flow.trigger,
+              triggers: flow.triggers,
             }))
           ) {
             failedFlowKeys.push(flowKey);

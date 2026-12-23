@@ -23,7 +23,10 @@ const WORKFLOWS = {
   },
 };
 
-const buildService = (triggerType: WorkflowTriggerType) => {
+const buildService = (
+  triggerType: WorkflowTriggerType,
+  triggerTypes = [triggerType],
+) => {
   const messageQueueService = { add: jest.fn() };
   const workflowRunWorkspaceService = {
     endWorkflowRun: jest.fn(),
@@ -80,7 +83,10 @@ const buildService = (triggerType: WorkflowTriggerType) => {
           id: versionId,
           coreWorkflowId: versionId.replace('version-of-', ''),
           workflowId: null,
-          triggers: [{ type: triggerType }],
+          triggers: triggerTypes.map((type, index) => ({
+            type,
+            id: `trigger-${index}`,
+          })),
           steps: [],
         })),
     } as never,
@@ -95,12 +101,13 @@ const buildService = (triggerType: WorkflowTriggerType) => {
     messageQueueService as never,
   );
 
-  const runBothWorkflows = async () => {
+  const runBothWorkflows = async (triggerId?: string) => {
     for (const coreWorkflowId of Object.keys(WORKFLOWS)) {
       await service.run({
         workspaceId: WORKSPACE_ID,
         coreWorkflowVersionId: `version-of-${coreWorkflowId}`,
         payload: {},
+        triggerId,
         source: {
           source: FieldActorSource.MANUAL,
           name: 'Tim',
@@ -186,4 +193,38 @@ describe('CoreWorkflowRunnerService', () => {
       ],
     ]);
   });
+});
+
+it.each([
+  {
+    name: 'requested trigger',
+    types: [WorkflowTriggerType.CRON, WorkflowTriggerType.MANUAL],
+    triggerId: 'trigger-0',
+    expected: WorkflowTriggerType.CRON,
+  },
+  {
+    name: 'manual trigger by default',
+    types: [WorkflowTriggerType.CRON, WorkflowTriggerType.MANUAL],
+    expected: WorkflowTriggerType.MANUAL,
+  },
+  {
+    name: 'first trigger without manual',
+    types: [WorkflowTriggerType.CRON, WorkflowTriggerType.WEBHOOK],
+    expected: WorkflowTriggerType.CRON,
+  },
+])('@custom stores the $name', async ({ types, triggerId, expected }) => {
+  const { runBothWorkflows, workflowRunWorkspaceService } = buildService(
+    types[0],
+    types,
+  );
+
+  await runBothWorkflows(triggerId);
+
+  expect(
+    workflowRunWorkspaceService.createCoreWorkflowRun,
+  ).toHaveBeenCalledWith(
+    expect.objectContaining({
+      trigger: expect.objectContaining({ type: expected }),
+    }),
+  );
 });

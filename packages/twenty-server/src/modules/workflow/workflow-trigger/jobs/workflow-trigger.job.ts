@@ -16,6 +16,7 @@ export type WorkflowTriggerJobData = {
   workflowId: string;
   coreWorkflowVersionId: string;
   payload: object;
+  triggerId?: string;
 };
 
 @Processor({ queueName: MessageQueue.workflowQueue, scope: Scope.REQUEST })
@@ -33,6 +34,7 @@ export class WorkflowTriggerJob {
     workspaceId,
     coreWorkflowVersionId,
     payload,
+    triggerId,
   }: WorkflowTriggerJobData): Promise<void> {
     const coreWorkflowVersion =
       await this.coreWorkflowTriggerService.findCoreVersionById(
@@ -77,6 +79,7 @@ export class WorkflowTriggerJob {
       workspaceId,
       coreWorkflowVersionId,
       payload,
+      ...(triggerId !== undefined && { triggerId }),
       source: buildWorkflowRunSource(coreWorkflow.name),
     });
   }

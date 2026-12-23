@@ -1,5 +1,6 @@
 import { type ValidationRuleFieldDescriptor } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
+import { parseDatabaseEventTriggerEventName } from 'twenty-shared/application';
 
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
@@ -14,12 +15,13 @@ export const buildDatabaseEventTriggerConditionFields = ({
   flatFieldMetadataMaps,
   shouldIncludeInactiveFields,
 }: {
-  eventName: string;
+  eventName: string | string[];
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
   shouldIncludeInactiveFields?: boolean;
 }): ValidationRuleFieldDescriptor[] | undefined => {
-  const [objectNameSingular] = eventName.split('.');
+  const { objectName: objectNameSingular } =
+    parseDatabaseEventTriggerEventName(eventName);
   const objectMetadataId = buildObjectIdByNameMaps(flatObjectMetadataMaps)
     .idByNameSingular[objectNameSingular];
 

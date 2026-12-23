@@ -76,8 +76,9 @@ describe('Database event trigger filter (e2e)', () => {
         ['workflowAutomatedTriggerMaps'],
       );
 
-    const automatedTrigger =
-      workflowAutomatedTriggerMaps.byWorkflowId[coreWorkflowId];
+    const automatedTrigger = [
+      workflowAutomatedTriggerMaps.byWorkflowId[coreWorkflowId],
+    ].flat()[0];
 
     expect(automatedTrigger?.type).toBe('DATABASE_EVENT');
     expect(automatedTrigger?.settings).toMatchObject({

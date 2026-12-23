@@ -4,6 +4,7 @@ import {
   type RecordEventTriggerManifestSettings,
   type DatabaseEventTriggerSettings,
   isRecordEventTriggerManifestSettings,
+  parseDatabaseEventTriggerEventName,
 } from 'twenty-shared/application';
 import { type ExpressionNode } from 'twenty-shared/expression';
 import { isDefined } from 'twenty-shared/utils';
@@ -117,7 +118,8 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
       return legacySettings;
     }
 
-    const [objectNameSingular] = eventName.split('.');
+    const { objectName: objectNameSingular } =
+      parseDatabaseEventTriggerEventName(eventName);
 
     return {
       ...legacySettings,
@@ -157,6 +159,26 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
     });
   }
 
+  if (
+    Array.isArray(action) &&
+    (!isDefined(objectUniversalIdentifier) ||
+      action.length === 0 ||
+      (watchedFieldUniversalIdentifiers?.length &&
+        !action.includes('updated')) ||
+      action.some(
+        (value) =>
+          !['created', 'updated', 'deleted', 'destroyed', 'restored'].includes(
+            value,
+          ),
+      ))
+  ) {
+    return throwInvalidTrigger({
+      subject,
+      reason:
+        'an action list needs one object and at least one concrete action other than upserted',
+    });
+  }
+
   const updatedFields = watchedFieldUniversalIdentifiers?.map(
     (fieldUniversalIdentifier) => {
       const field = findDatabaseEventTriggerManifestField({
@@ -186,7 +208,9 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
   );
 
   return {
-    eventName: `${objectNameSingular}.${action}`,
+    eventName: Array.isArray(action)
+      ? action.map((value) => `${objectNameSingular}.${value}`)
+      : `${objectNameSingular}.${action}`,
     ...(isDefined(updatedFields) && { updatedFields }),
     ...(isDefined(condition) && {
       conditionTree: compileConditionTreeOrThrow({

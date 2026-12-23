@@ -6,6 +6,7 @@ import {
 
 import { type Response } from 'express';
 
+import { AuthException } from 'src/engine/core-modules/auth/auth.exception';
 import { HttpExceptionHandlerService } from 'src/engine/core-modules/exception-handler/http-exception-handler.service';
 import { type CustomException } from 'src/utils/custom-exception';
 import {
@@ -13,15 +14,26 @@ import {
   WorkflowTriggerExceptionCode,
 } from 'src/modules/workflow/workflow-trigger/exceptions/workflow-trigger.exception';
 
-@Catch(WorkflowTriggerException)
+@Catch(WorkflowTriggerException, AuthException)
 export class WorkflowTriggerRestApiExceptionFilter implements ExceptionFilter {
   constructor(
     private readonly httpExceptionHandlerService: HttpExceptionHandlerService,
   ) {}
 
-  catch(exception: WorkflowTriggerException, host: ArgumentsHost) {
+  catch(
+    exception: WorkflowTriggerException | AuthException,
+    host: ArgumentsHost,
+  ) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
+
+    if (exception instanceof AuthException) {
+      return this.httpExceptionHandlerService.handleError(
+        exception,
+        response,
+        exception.statusCode ?? 500,
+      );
+    }
 
     switch (exception.code) {
       case WorkflowTriggerExceptionCode.INVALID_INPUT:

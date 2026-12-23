@@ -4,6 +4,7 @@ export const WORKFLOW_TRIGGER_DEFAULT_NAMES = {
   WEBHOOK: 'Webhook',
   APP_EVENT: 'App event',
   DATABASE_EVENT: {
+    recordEvent: 'Record event',
     created: 'Record is created',
     updated: 'Record is updated',
     deleted: 'Record is deleted',

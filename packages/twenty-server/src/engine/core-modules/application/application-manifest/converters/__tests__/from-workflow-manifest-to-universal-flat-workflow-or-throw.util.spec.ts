@@ -8,6 +8,9 @@ import {
   getWorkflowVersionUniversalIdentifier,
   type WorkflowManifest,
 } from 'twenty-shared/application';
+import { createHash } from 'node:crypto';
+import { sortKeysDeeply } from 'twenty-shared/utils';
+import { workflowDatabaseEventTriggerSchema } from 'twenty-shared/workflow';
 
 import { fromWorkflowManifestToUniversalFlatWorkflowOrThrow } from 'src/engine/core-modules/application/application-manifest/converters/from-workflow-manifest-to-universal-flat-workflow-or-throw.util';
 import { type FlatWorkflow } from 'src/engine/metadata-modules/flat-workflow/types/flat-workflow.type';
@@ -302,6 +305,40 @@ describe('application workflow definitions', () => {
     });
   });
 
+  it('@custom imports a POST webhook with authentication required', () => {
+    const { version } = convert({
+      ...options,
+      manifest: {
+        ...manifest,
+        version: {
+          ...manifest.version,
+          trigger: {
+            universalIdentifier: TRIGGER_ID,
+            type: 'WEBHOOK',
+            nextStepIds: [STEP_ID],
+            settings: {
+              httpMethod: 'POST',
+              isAuthRequired: true,
+              expectedBody: { email: 'jane@example.com' },
+            },
+          },
+        },
+      },
+    });
+
+    expect(version.triggers?.[0]).toMatchObject({
+      type: 'WEBHOOK',
+      name: 'Webhook',
+      settings: {
+        httpMethod: 'POST',
+        authentication: 'API_KEY',
+        expectedBody: { email: 'jane@example.com' },
+        expectedOutputSchema: { email: 'jane@example.com' },
+        outputSchema: { email: { isLeaf: true, type: 'string' } },
+      },
+    });
+  });
+
   it('converts a GET webhook without authentication or body', () => {
     const { version } = convert({
       ...options,
@@ -551,7 +588,7 @@ describe('application workflow definitions', () => {
 
   it('rejects an unsupported trigger on the server too', () => {
     const invalid = structuredClone(manifest);
-    Object.assign(invalid.version.trigger, { type: 'UNKNOWN' });
+    Object.assign(invalid.version.trigger!, { type: 'UNKNOWN' });
     expect(() =>
       convert({
         ...options,
@@ -646,4 +683,37 @@ describe('application workflow action graphs', () => {
       convert({ ...options, manifest: httpRequestManifest }),
     ).toThrow();
   });
+});
+
+it.each([
+  { eventName: ['company.created', 'person.updated'] },
+  { eventName: ['company.upserted'] },
+  { eventName: [] },
+])(
+  '@custom rejects an invalid workflow event list: $eventName',
+  ({ eventName }) => {
+    expect(
+      workflowDatabaseEventTriggerSchema.safeParse({
+        name: 'Record event',
+        type: 'DATABASE_EVENT',
+        settings: { eventName, outputSchema: {} },
+      }).success,
+    ).toBe(false);
+  },
+);
+
+it('@custom preserves the legacy single-trigger stored form and hash', () => {
+  const { workflow, version } = convert({ ...options, manifest });
+  const trigger = version?.triggers?.[0];
+
+  expect(version?.triggers).toEqual([
+    expect.not.objectContaining({ id: expect.anything() }),
+  ]);
+  expect(workflow.versionDefinitionHash).toBe(
+    createHash('sha256')
+      .update(
+        JSON.stringify(sortKeysDeeply({ trigger, steps: version?.steps })),
+      )
+      .digest('hex'),
+  );
 });

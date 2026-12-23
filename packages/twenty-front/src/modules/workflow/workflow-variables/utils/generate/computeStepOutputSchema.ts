@@ -21,6 +21,7 @@ import {
   WORKFLOW_TRIGGER_METADATA_WORKSPACE_MEMBER_ID_KEY,
   WORKFLOW_TRIGGER_PAYLOAD_KEY,
 } from 'twenty-shared/workflow';
+import { parseDatabaseEventTriggerEventName } from 'twenty-shared/application';
 import { DatabaseEventAction } from '~/generated-metadata/graphql';
 
 const PERSISTED_OUTPUT_SCHEMA_TYPES = [
@@ -42,9 +43,10 @@ const findObjectMetadataItemByName = (
 };
 
 const parseEventName = (
-  eventName: string,
+  eventName: string | string[],
 ): { objectName: string; action: DatabaseEventAction } | undefined => {
-  const [objectName, actionString] = eventName.split('.');
+  const { objectName, actions } = parseDatabaseEventTriggerEventName(eventName);
+  const actionString = Array.isArray(eventName) ? 'created' : actions[0];
 
   if (!objectName || !actionString) {
     return undefined;

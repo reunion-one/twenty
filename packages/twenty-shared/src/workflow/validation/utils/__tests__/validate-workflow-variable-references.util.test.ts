@@ -210,3 +210,80 @@ describe('validateWorkflowVariableReferences', () => {
     expect(getCodes(workflow)).toEqual([]);
   });
 });
+
+it.each([
+  {
+    name: 'warning when only some triggers provide the value',
+    key: 'present',
+    severity: 'warning',
+  },
+  {
+    name: 'error when no trigger provides the value',
+    key: 'missing',
+    severity: 'error',
+  },
+])('@custom reports a $name', ({ key, severity }) => {
+  const workflow = {
+    trigger: { type: 'MANUAL', nextStepIds: ['step'] },
+    triggers: [
+      {
+        name: 'Manual',
+        settings: { outputSchema: { present: { isLeaf: true } } },
+      },
+      {
+        name: 'Webhook',
+        settings: { outputSchema: { other: { isLeaf: true } } },
+      },
+    ],
+    steps: [
+      {
+        id: 'step',
+        type: 'HTTP_REQUEST',
+        settings: { input: { body: `{{trigger.${key}}}` } },
+      },
+    ],
+  };
+
+  expect(
+    validateWorkflowVariableReferences({
+      workflow,
+      graph: buildWorkflowGraph(workflow),
+      stepsById: new Map(workflow.steps.map((step) => [step.id, step])),
+    }),
+  ).toEqual([expect.objectContaining({ severity })]);
+});
+
+it('@custom warns when a schedule cannot supply another trigger’s variable', () => {
+  const trigger = {
+    type: 'WEBHOOK',
+    settings: { outputSchema: OUTPUT_SCHEMA },
+    nextStepIds: ['step'],
+  };
+  const workflow: ValidatableWorkflow = {
+    trigger,
+    triggers: [
+      trigger,
+      { type: 'CRON', name: 'Nightly', settings: { outputSchema: {} } },
+    ],
+    steps: [
+      {
+        id: 'step',
+        type: 'HTTP_REQUEST',
+        settings: { input: '{{trigger.name}}' },
+      },
+    ],
+  };
+
+  expect(
+    validateWorkflowVariableReferences({
+      workflow,
+      graph: buildWorkflowGraph(workflow),
+      stepsById: new Map(),
+    }),
+  ).toEqual([
+    expect.objectContaining({
+      severity: 'warning',
+      message: expect.stringContaining('Nightly'),
+    }),
+  ]);
+});

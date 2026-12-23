@@ -4,7 +4,6 @@ import { SidePanelPages } from 'twenty-shared/types';
 import { useIcons } from 'twenty-ui/icon/provider';
 
 import { CommandMenuItemSectionGroup } from '@/command-menu-item/display/components/CommandMenuItemSectionGroup';
-import { CORE_AGENT_ADDITIONAL_RECORD_TRIGGER_EVENTS } from '@/object-core/agents/constants/CoreAgentAdditionalRecordTriggerEvents';
 import { CoreAgentTriggerTypeItem } from '@/object-core/agents/components/CoreAgentTriggerTypeItem';
 import { useCoreAgentDraft } from '@/object-core/agents/hooks/useCoreAgentDraft';
 import { useOpenCoreAgentSidePanelPage } from '@/object-core/agents/hooks/useOpenCoreAgentSidePanelPage';
@@ -15,7 +14,10 @@ import { getCoreAgentTriggerTypeLabelAndIcon } from '@/object-core/agents/utils/
 import { parseCoreAgentTriggers } from '@/object-core/agents/utils/parseCoreAgentTriggers';
 import { useObjectMetadataItemSelectOptions } from '@/object-metadata/hooks/useObjectMetadataItemSelectOptions';
 import { SidePanelStepListContainer } from '@/workflow/workflow-steps/components/SidePanelWorkflowSelectStepContainer';
-import { DATABASE_TRIGGER_TYPES } from '@/workflow/workflow-trigger/constants/DatabaseTriggerTypes';
+import { RECORD_EVENT_TRIGGER } from '@/workflow/workflow-trigger/constants/RecordEventTrigger';
+import { getTriggerIconColor } from '@/workflow/workflow-trigger/utils/getTriggerIconColor';
+import { ListItemButton } from 'twenty-ui/components/navigation';
+import { ListItemIconContainer } from '@/ui/navigation/list-item/components/ListItemIconContainer';
 
 type CoreAgentTriggerTypeListProps = {
   agent: CoreAgent;
@@ -54,28 +56,28 @@ export const CoreAgentTriggerTypeList = ({
   };
 
   const cronTrigger = buildDefaultCoreAgentTrigger({ type: 'CRON' });
-  const recordTriggerEvents = [
-    ...DATABASE_TRIGGER_TYPES.map(({ event }) => event),
-    ...CORE_AGENT_ADDITIONAL_RECORD_TRIGGER_EVENTS.map(({ event }) => event),
-  ];
+  const recordTrigger = buildDefaultCoreAgentTrigger({
+    type: 'DATABASE_EVENT',
+    eventName: `${defaultObjectNameSingular}.created`,
+  });
+  const RecordEventIcon = getIcon(RECORD_EVENT_TRIGGER.icon);
 
   return (
     <SidePanelStepListContainer>
       <CommandMenuItemSectionGroup heading={t`Data`}>
-        {recordTriggerEvents.map((event) => {
-          const trigger = buildDefaultCoreAgentTrigger({
-            type: 'DATABASE_EVENT',
-            eventName: `${defaultObjectNameSingular}.${event}`,
-          });
-
-          return (
-            <CoreAgentTriggerTypeItem
-              key={event}
-              trigger={trigger}
-              onClick={() => addTrigger(trigger)}
-            />
-          );
-        })}
+        <ListItemButton
+          startIcon={
+            <ListItemIconContainer>
+              <RecordEventIcon
+                color={getTriggerIconColor(recordTrigger.type)}
+                size={16}
+              />
+            </ListItemIconContainer>
+          }
+          onClick={() => addTrigger(recordTrigger)}
+        >
+          {t`Record event`}
+        </ListItemButton>
       </CommandMenuItemSectionGroup>
       <CommandMenuItemSectionGroup heading={t`Others`}>
         <CoreAgentTriggerTypeItem

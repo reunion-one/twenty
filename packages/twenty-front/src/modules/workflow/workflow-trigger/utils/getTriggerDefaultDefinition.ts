@@ -4,6 +4,7 @@ import {
   type WorkflowTriggerType,
 } from '@/workflow/types/Workflow';
 import { DATABASE_TRIGGER_TYPES } from '@/workflow/workflow-trigger/constants/DatabaseTriggerTypes';
+import { RECORD_EVENT_TRIGGER } from '@/workflow/workflow-trigger/constants/RecordEventTrigger';
 import { getManualTriggerDefaultSettings } from '@/workflow/workflow-trigger/utils/getManualTriggerDefaultSettings';
 import { assertUnreachable } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
@@ -36,11 +37,15 @@ export const getTriggerDefaultDefinition = ({
         ...baseTriggerDefinition,
         type,
         settings: {
-          eventName: `${activeNonSystemObjectMetadataItems[0].nameSingular}.${
-            DATABASE_TRIGGER_TYPES.find(
-              (availableEvent) => availableEvent.defaultLabel === defaultLabel,
-            )?.event
-          }`,
+          eventName:
+            defaultLabel === RECORD_EVENT_TRIGGER.defaultLabel
+              ? `${activeNonSystemObjectMetadataItems[0].nameSingular}.created`
+              : `${activeNonSystemObjectMetadataItems[0].nameSingular}.${
+                  DATABASE_TRIGGER_TYPES.find(
+                    (availableEvent) =>
+                      availableEvent.defaultLabel === defaultLabel,
+                  )?.event
+                }`,
           outputSchema: {},
         },
       };

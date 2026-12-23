@@ -21,22 +21,22 @@ export const useUpdateWorkflowVersionTrigger = (instanceId?: string) => {
 
   const updateWorkflowVersionTrigger = async ({
     workflowVersionId,
-    trigger,
+    triggers,
   }: {
     workflowVersionId: string;
-    trigger: WorkflowTrigger;
+    triggers: WorkflowTrigger[];
   }) => {
     const { data } = await mutateCore({
       variables: {
         input: {
           coreWorkflowVersionId: workflowVersionId,
-          trigger,
+          triggers,
         },
       },
     });
 
     if (!isDefined(data?.updateWorkflowVersionTrigger)) {
-      return false;
+      return undefined;
     }
 
     markStepForRecomputation({
@@ -46,7 +46,11 @@ export const useUpdateWorkflowVersionTrigger = (instanceId?: string) => {
 
     await invalidateCoreWorkflowVersions(apolloCoreClient);
 
-    return true;
+    return (
+      data.updateWorkflowVersionTrigger.triggers ?? [
+        data.updateWorkflowVersionTrigger.trigger,
+      ]
+    );
   };
 
   return { updateWorkflowVersionTrigger };

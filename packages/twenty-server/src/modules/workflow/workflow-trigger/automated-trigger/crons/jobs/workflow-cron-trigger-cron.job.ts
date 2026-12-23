@@ -107,6 +107,9 @@ export class WorkflowCronTriggerCronJob {
               workflowId: trigger.workflowId,
               coreWorkflowVersionId: trigger.coreWorkflowVersionId,
               payload: {},
+              ...(isDefined(trigger.triggerId) && {
+                triggerId: trigger.triggerId,
+              }),
             },
             jobOptions: { retryLimit: 3, ...jobScope },
           },
@@ -218,6 +221,9 @@ export class WorkflowCronTriggerCronJob {
                 workflowId: cachedTrigger.workflowId,
                 coreWorkflowVersionId: cachedTrigger.coreWorkflowVersionId,
                 payload: {},
+                ...(isDefined(cachedTrigger.triggerId) && {
+                  triggerId: cachedTrigger.triggerId,
+                }),
               },
               jobOptions: { retryLimit: 3, ...jobScope },
             },
@@ -249,6 +255,7 @@ export class WorkflowCronTriggerCronJob {
       ]);
 
     return Object.values(workflowAutomatedTriggerMaps.byWorkflowId)
+      .flat()
       .filter(isCachedCronTrigger)
       .map((trigger) => ({
         workflowId: trigger.workflowId,
@@ -280,7 +287,9 @@ export class WorkflowCronTriggerCronJob {
       trigger.workspaceId,
       workflow.lastPublishedCoreWorkflowVersionId,
     );
-    const definition = version?.triggers?.[0];
+    const definition = version?.triggers?.find(
+      ({ type }) => type === WorkflowTriggerType.CRON,
+    );
 
     if (
       !isDefined(version) ||
@@ -298,6 +307,7 @@ export class WorkflowCronTriggerCronJob {
         legacyWorkflowId: workflow.workspaceWorkflowId ?? undefined,
         coreWorkflowVersionId: version.id,
         pattern: computeCronPatternFromSchedule(definition),
+        ...(isDefined(definition.id) && { triggerId: definition.id }),
       },
       isApplicationInstalled: !isApplicationInstallPending(
         flatApplicationMaps,

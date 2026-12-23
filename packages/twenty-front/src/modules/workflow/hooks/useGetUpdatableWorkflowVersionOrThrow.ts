@@ -79,7 +79,9 @@ export const useGetUpdatableWorkflowVersionOrThrow = (instanceId?: string) => {
       buildFlowWithLocalEdits({
         serverFlow: {
           workflowVersionId,
-          trigger: workflowVersion.trigger,
+          triggers:
+            workflowVersion.triggers ??
+            (workflowVersion.trigger ? [workflowVersion.trigger] : []),
           steps: workflowVersion.steps,
         },
         localFlow,

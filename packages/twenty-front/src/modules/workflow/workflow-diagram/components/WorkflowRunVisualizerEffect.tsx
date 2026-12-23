@@ -21,7 +21,6 @@ import { useStore } from 'jotai';
 import { useCallback, useContext, useEffect } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
-
 import { useIcons } from 'twenty-ui/icon/provider';
 
 export const WorkflowRunVisualizerEffect = ({
@@ -121,7 +120,7 @@ export const WorkflowRunVisualizerEffect = ({
 
       store.set(flow, {
         workflowVersionId: versionId,
-        trigger: workflowRunState.flow.trigger,
+        triggers: [workflowRunState.flow.trigger],
         steps: workflowRunState.flow.steps,
       });
 
@@ -255,6 +254,7 @@ export const WorkflowRunVisualizerEffect = ({
     populateStepsOutputSchema({
       ...workflowVersion,
       trigger: workflowRun.state.flow.trigger,
+      triggers: [workflowRun.state.flow.trigger],
       steps: workflowRun.state.flow.steps,
     });
   }, [populateStepsOutputSchema, workflowRun?.state, workflowVersion]);

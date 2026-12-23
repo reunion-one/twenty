@@ -120,7 +120,7 @@ export const WorkflowStepFilterFieldSelect = ({
 
     updateStepFilterFromVariable({
       rawVariableName,
-      stepType: step.type,
+      stepOutputSchema: step,
       isFullRecord,
     });
   };

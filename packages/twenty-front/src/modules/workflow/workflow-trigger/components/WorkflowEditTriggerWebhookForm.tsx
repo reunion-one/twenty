@@ -1,4 +1,5 @@
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
+import { FormBooleanFieldSwitchInput } from '@/object-record/record-field/ui/form-types/components/FormBooleanFieldSwitchInput';
 import { FormRawJsonFieldInput } from '@/object-record/record-field/ui/form-types/components/FormRawJsonFieldInput';
 import { Select } from '@/ui/input/components/Select';
 import { TextInput } from '@/ui/input/components/TextInput';
@@ -9,7 +10,6 @@ import { type WorkflowWebhookTrigger } from '@/workflow/types/Workflow';
 import { parseAndValidateVariableFriendlyStringifiedJson } from '~/utils/parseAndValidateVariableFriendlyStringifiedJson';
 import { WorkflowStepBody } from '@/workflow/workflow-steps/components/WorkflowStepBody';
 import { WorkflowStepFooter } from '@/workflow/workflow-steps/components/WorkflowStepFooter';
-import { WEBHOOK_TRIGGER_AUTHENTICATION_OPTIONS } from '@/workflow/workflow-trigger/constants/WebhookTriggerAuthenticationOptions';
 import { WEBHOOK_TRIGGER_HTTP_METHOD_OPTIONS } from '@/workflow/workflow-trigger/constants/WebhookTriggerHttpMethodOptions';
 import { getWebhookTriggerDefaultSettings } from '@/workflow/workflow-trigger/utils/getWebhookTriggerDefaultSettings';
 import { isNonEmptyString } from '@sniptt/guards';
@@ -106,7 +106,10 @@ export const WorkflowEditTriggerWebhookForm = ({
             triggerOptions.onTriggerUpdate(
               {
                 ...trigger,
-                settings: getWebhookTriggerDefaultSettings(newTriggerType),
+                settings: {
+                  ...getWebhookTriggerDefaultSettings(newTriggerType),
+                  authentication: trigger.settings.authentication,
+                },
               },
               { computeOutputSchema: false },
             );
@@ -170,30 +173,25 @@ export const WorkflowEditTriggerWebhookForm = ({
             }}
           />
         )}
-        <Select
-          dropdownId="workflow-edit-webhook-trigger-auth"
-          label={t`Auth`}
-          fullWidth
-          disabled
-          value={trigger.settings.authentication}
-          options={WEBHOOK_TRIGGER_AUTHENTICATION_OPTIONS.map(
-            (authenticationOption) => ({
-              ...authenticationOption,
-              label: t(authenticationOption.label),
-            }),
-          )}
-          onChange={(newAuthenticationType) => {
+        <FormBooleanFieldSwitchInput
+          description={t`Require authentication`}
+          disabled={triggerOptions.readonly}
+          value={trigger.settings.authentication === 'API_KEY'}
+          onChange={(isAuthRequired) => {
             if (triggerOptions.readonly === true) {
               return;
             }
 
-            triggerOptions.onTriggerUpdate({
-              ...trigger,
-              settings: {
-                ...trigger.settings,
-                authentication: newAuthenticationType,
+            triggerOptions.onTriggerUpdate(
+              {
+                ...trigger,
+                settings: {
+                  ...trigger.settings,
+                  authentication: isAuthRequired ? 'API_KEY' : null,
+                },
               },
-            });
+              { computeOutputSchema: false },
+            );
           }}
         />
       </WorkflowStepBody>

@@ -1,5 +1,8 @@
 import { useLingui } from '@lingui/react/macro';
-import { type AgentTrigger } from 'twenty-shared/application';
+import {
+  parseDatabaseEventTriggerEventName,
+  type AgentTrigger,
+} from 'twenty-shared/application';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { TimeFormat } from '@/localization/constants/TimeFormat';
@@ -7,7 +10,6 @@ import { useDateTimeFormat } from '@/localization/hooks/useDateTimeFormat';
 import { dateLocaleState } from '@/localization/states/dateLocaleState';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
 import { useAppEventsForWorkflowTrigger } from '@/workflow/workflow-trigger/hooks/useAppEventsForWorkflowTrigger';
 import { describeCronExpression } from '~/utils/cron-to-human/describeCronExpression';
 
@@ -40,7 +42,7 @@ export const useGetCoreAgentTriggerDescription = () => {
       );
     }
 
-    const { objectType } = splitWorkflowTriggerEventName(
+    const { objectName: objectType } = parseDatabaseEventTriggerEventName(
       trigger.settings.eventName,
     );
     const objectMetadataItem = objectMetadataItems.find(
@@ -48,7 +50,7 @@ export const useGetCoreAgentTriggerDescription = () => {
     );
 
     if (!isDefined(objectMetadataItem)) {
-      return trigger.settings.eventName;
+      return [trigger.settings.eventName].flat().join(', ');
     }
 
     const objectLabel = objectMetadataItem.labelPlural;

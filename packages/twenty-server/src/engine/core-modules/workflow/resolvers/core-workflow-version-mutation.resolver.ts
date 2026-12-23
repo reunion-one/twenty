@@ -144,13 +144,18 @@ export class CoreWorkflowVersionMutationResolver {
   async updateCoreWorkflowVersionTrigger(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
     @Args('input')
-    { coreWorkflowVersionId, trigger }: UpdateCoreWorkflowVersionTriggerInput,
+    {
+      coreWorkflowVersionId,
+      trigger,
+      triggers,
+    }: UpdateCoreWorkflowVersionTriggerInput,
   ): Promise<WorkflowVersionTriggerDTO> {
     return this.coreWorkflowVersionMutationWorkspaceService.updateTrigger({
       workspaceId,
 
       coreWorkflowVersionId,
       trigger,
+      triggers,
     });
   }
 

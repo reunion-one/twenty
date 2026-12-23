@@ -6,7 +6,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 type Flow = {
   workflowVersionId: string;
-  trigger: WorkflowTrigger | null;
+  triggers: WorkflowTrigger[];
   steps: WorkflowAction[] | null;
 };
 

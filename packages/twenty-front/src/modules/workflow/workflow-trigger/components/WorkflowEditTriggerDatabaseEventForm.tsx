@@ -5,14 +5,18 @@ import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/Gene
 import { useObjectMetadataItemSelectOptions } from '@/object-metadata/hooks/useObjectMetadataItemSelectOptions';
 import { WorkflowFieldsMultiSelect } from '@/workflow/components/WorkflowEditUpdateEventFieldsMultiSelect';
 import { type WorkflowDatabaseEventTrigger } from '@/workflow/types/Workflow';
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
 import { WorkflowStepBody } from '@/workflow/workflow-steps/components/WorkflowStepBody';
 import { WorkflowStepFooter } from '@/workflow/workflow-steps/components/WorkflowStepFooter';
 import { WorkflowStepFilterBuilder } from '@/workflow/workflow-steps/filters/components/WorkflowStepFilterBuilder';
 import { type FilterSettings } from '@/workflow/workflow-steps/filters/types/FilterSettings';
+import { DatabaseTriggerDefaultLabel } from '@/workflow/workflow-trigger/constants/DatabaseTriggerDefaultLabel';
+import { getTriggerDefaultLabel } from '@/workflow/workflow-trigger/utils/getTriggerDefaultLabel';
+import { RecordEventActionsSelect } from '@/workflow/components/RecordEventActionsSelect';
+import { buildRecordEventName } from '@/workflow/utils/buildRecordEventName';
 import { useLingui } from '@lingui/react/macro';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
+import { parseDatabaseEventTriggerEventName } from 'twenty-shared/application';
 
 type WorkflowEditTriggerDatabaseEventFormProps = {
   trigger: WorkflowDatabaseEventTrigger;
@@ -37,15 +41,14 @@ export const WorkflowEditTriggerDatabaseEventForm = ({
   const { objectMetadataItems } = useFilteredObjectMetadataItems();
   const objectOptions = useObjectMetadataItemSelectOptions();
 
-  const triggerEvent = splitWorkflowTriggerEventName(
+  const { objectName, actions } = parseDatabaseEventTriggerEventName(
     trigger.settings.eventName,
   );
-  const isUpdateEvent = triggerEvent.event === 'updated';
-  const isUpsertEvent = triggerEvent.event === 'upserted';
-  const isFieldFilteringSupported = isUpdateEvent || isUpsertEvent;
+  const isFieldFilteringSupported =
+    actions.includes('updated') || actions.includes('upserted');
 
   const selectedObjectMetadataItem = objectMetadataItems.find(
-    (item) => item.isActive && item.nameSingular === triggerEvent.objectType,
+    (item) => item.isActive && item.nameSingular === objectName,
   );
 
   const handleOptionClick = (value: string) => {
@@ -57,8 +60,58 @@ export const WorkflowEditTriggerDatabaseEventForm = ({
       ...trigger,
       settings: {
         ...trigger.settings,
-        eventName: `${value}.${triggerEvent.event}`,
+        eventName: Array.isArray(trigger.settings.eventName)
+          ? actions.map((action) => `${value}.${action}`)
+          : `${value}.${actions[0]}`,
       },
+    });
+  };
+
+  const handleActionsChange = (selectedActions: string[]) => {
+    if (triggerOptions.readonly === true) {
+      return;
+    }
+
+    const { eventName, filter } = trigger.settings;
+    const updatedFilter =
+      typeof eventName === 'string' &&
+      actions[0] === 'deleted' &&
+      isDefined(filter)
+        ? {
+            ...filter,
+            stepFilters: filter.stepFilters.map((stepFilter) => ({
+              ...stepFilter,
+              stepOutputKey: stepFilter.stepOutputKey.replace(
+                /^(\{\{)?trigger\.properties\.before\./,
+                '$1trigger.properties.after.',
+              ),
+            })),
+          }
+        : filter;
+
+    const updatedTrigger = {
+      ...trigger,
+      settings: {
+        ...trigger.settings,
+        // A single deleted event stays a list: as a string it would read properties.before
+        eventName:
+          selectedActions.length === 1 && selectedActions[0] === 'deleted'
+            ? [`${objectName}.deleted`]
+            : buildRecordEventName(objectName, selectedActions),
+        fields: selectedActions.includes('updated')
+          ? trigger.settings.fields
+          : null,
+        filter: updatedFilter,
+      },
+    };
+
+    triggerOptions.onTriggerUpdate({
+      ...updatedTrigger,
+      name:
+        trigger.name === getTriggerDefaultLabel(trigger) ||
+        trigger.name === DatabaseTriggerDefaultLabel.RECORD_EVENT
+          ? getTriggerDefaultLabel(updatedTrigger)
+          : trigger.name,
     });
   };
 
@@ -105,13 +158,18 @@ export const WorkflowEditTriggerDatabaseEventForm = ({
           label={t`Record Type`}
           fullWidth
           disabled={triggerOptions.readonly === true}
-          value={triggerEvent.objectType}
+          value={objectName}
           emptyOption={{ label: t`Select an option`, value: '' }}
           options={objectOptions}
           onChange={handleOptionClick}
           withSearchInput
           dropdownSideOffset={4}
           dropdownWidth={GenericDropdownContentWidth.ExtraLarge}
+        />
+        <RecordEventActionsSelect
+          actions={actions}
+          onChange={handleActionsChange}
+          readonly={triggerOptions.readonly ?? false}
         />
         {isDefined(selectedObjectMetadataItem) && isFieldFilteringSupported && (
           <WorkflowFieldsMultiSelect
@@ -122,10 +180,22 @@ export const WorkflowEditTriggerDatabaseEventForm = ({
             readonly={triggerOptions.readonly ?? false}
             defaultFields={trigger.settings.fields}
             actionType="DATABASE_EVENT"
+            hint={
+              actions.includes('created') &&
+              isNonEmptyArray(trigger.settings.fields)
+                ? t`Every new record also starts a run.`
+                : undefined
+            }
           />
         )}
         {isDefined(selectedObjectMetadataItem) && (
           <WorkflowStepFilterBuilder
+            key={
+              typeof trigger.settings.eventName === 'string' &&
+              actions[0] === 'deleted'
+                ? 'before'
+                : 'after'
+            }
             instanceId={TRIGGER_STEP_ID}
             defaultValue={
               trigger.settings.filter ?? {

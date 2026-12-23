@@ -56,6 +56,7 @@ const webhookTriggerSettingsManifestSchema = z.discriminatedUnion(
   [
     getRequestWebhookSettingsSchema
       .omit({ outputSchema: true, authentication: true })
+      .extend({ isAuthRequired: z.boolean().optional() })
       .strict(),
     postRequestWebhookSettingsSchema
       .omit({
@@ -63,6 +64,7 @@ const webhookTriggerSettingsManifestSchema = z.discriminatedUnion(
         expectedOutputSchema: true,
         authentication: true,
       })
+      .extend({ isAuthRequired: z.boolean().optional() })
       .strict(),
   ],
 );
@@ -112,12 +114,9 @@ const workflowTriggerManifestOptions = [
     settings: z
       .strictObject({
         objectUniversalIdentifier: z.uuid(),
-        action: z.enum([
-          'created',
-          'updated',
-          'deleted',
-          'restored',
-          'upserted',
+        action: z.union([
+          z.enum(['created', 'updated', 'deleted', 'restored', 'upserted']),
+          z.array(z.enum(['created', 'updated', 'deleted', 'restored'])).min(1),
         ]),
         fieldUniversalIdentifiers: z.array(z.uuid()).optional(),
         filter: z
@@ -134,7 +133,11 @@ const workflowTriggerManifestOptions = [
       .superRefine((settings, context) => {
         if (
           isNonEmptyArray(settings.fieldUniversalIdentifiers) &&
-          !DATABASE_EVENT_ACTIONS_WITH_WATCHED_FIELDS.includes(settings.action)
+          ![settings.action]
+            .flat()
+            .some((action) =>
+              DATABASE_EVENT_ACTIONS_WITH_WATCHED_FIELDS.includes(action),
+            )
         ) {
           context.addIssue({
             code: 'custom',

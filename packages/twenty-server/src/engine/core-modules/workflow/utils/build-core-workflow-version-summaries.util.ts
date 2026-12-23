@@ -17,6 +17,7 @@ export const buildCoreWorkflowVersionSummaries = ({
       status: flatWorkflowVersion.status,
       workspaceWorkflowId,
       trigger: null,
+      triggers: null,
       steps: null,
       createdAt: flatWorkflowVersion.createdAt,
       updatedAt: flatWorkflowVersion.updatedAt,

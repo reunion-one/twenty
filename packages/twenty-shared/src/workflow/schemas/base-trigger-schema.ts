@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const baseTriggerSchema = z.object({
+  id: z.uuid().optional(),
   name: z
     .string()
     .optional()

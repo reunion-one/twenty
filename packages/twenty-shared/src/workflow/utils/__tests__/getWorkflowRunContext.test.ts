@@ -14,9 +14,13 @@ describe('getWorkflowRunContext', () => {
       step5: { result: { res: undefined }, status: StepStatus.SUCCESS },
     };
 
-    const context = getWorkflowRunContext(stepInfos);
+    const context = getWorkflowRunContext({
+      flow: { trigger: { type: 'MANUAL' } },
+      stepInfos,
+    });
 
     expect(context).toEqual({
+      triggeredBy: { type: 'MANUAL', name: 'MANUAL' },
       step1: { res: 'value1' },
       step2: {},
       step4: { res: 0 },
@@ -24,14 +28,30 @@ describe('getWorkflowRunContext', () => {
     });
   });
 
-  it('returns an empty object when no step has a defined result', () => {
+  it('returns no step values when no step has a defined result', () => {
     const stepInfos: WorkflowRunStepInfos = {
       step1: { status: StepStatus.NOT_STARTED },
       step2: { status: StepStatus.NOT_STARTED },
     };
 
-    const context = getWorkflowRunContext(stepInfos);
+    const context = getWorkflowRunContext({
+      flow: { trigger: { type: 'MANUAL' } },
+      stepInfos,
+    });
 
-    expect(context).toEqual({});
+    expect(context).toEqual({
+      triggeredBy: { type: 'MANUAL', name: 'MANUAL' },
+    });
+  });
+});
+
+it('@custom exposes the trigger identity', () => {
+  expect(
+    getWorkflowRunContext({
+      flow: { trigger: { type: 'WEBHOOK', name: 'Incoming' } },
+      stepInfos: {},
+    }),
+  ).toEqual({
+    triggeredBy: { type: 'WEBHOOK', name: 'Incoming' },
   });
 });

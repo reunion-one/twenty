@@ -238,7 +238,7 @@ export const WorkflowDiagramCanvasEditable = () => {
       return;
     }
 
-    const triggerToUpdate = flow?.trigger;
+    const triggerToUpdate = flow?.triggers[0];
 
     if (isDefined(triggerToUpdate)) {
       updateTrigger({

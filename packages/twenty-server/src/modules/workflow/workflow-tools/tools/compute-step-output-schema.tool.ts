@@ -62,6 +62,7 @@ export const createComputeStepOutputSchemaTool = (
           workspaceId: context.workspaceId,
           workflowVersionContent: {
             trigger: coreWorkflowVersion.trigger,
+            triggers: coreWorkflowVersion.triggers,
             steps: coreWorkflowVersion.steps,
           },
         });

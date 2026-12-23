@@ -88,6 +88,7 @@ export class WorkflowTriggerDispatchWorkspaceService {
         workspaceId,
         coreWorkflowVersionId,
         payload: jobData.payload,
+        ...(isDefined(jobData.triggerId) && { triggerId: jobData.triggerId }),
         source: buildWorkflowRunSource(coreWorkflow.name),
         error: buildWorkflowTriggerRefusalError(exception),
       });

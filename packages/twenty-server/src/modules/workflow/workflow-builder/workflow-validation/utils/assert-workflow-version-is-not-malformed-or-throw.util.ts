@@ -17,6 +17,7 @@ import { type WorkflowTrigger } from 'src/modules/workflow/workflow-trigger/type
 
 type WorkflowVersionMalformedCheckArgs = {
   trigger: WorkflowTrigger | null | undefined;
+  triggers?: WorkflowTrigger[] | null;
   steps: WorkflowAction[] | null | undefined;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
@@ -25,12 +26,17 @@ type WorkflowVersionMalformedCheckArgs = {
 
 const getMalformedWorkflowVersionIssues = ({
   trigger,
+  triggers,
   steps,
   flatObjectMetadataMaps,
   flatFieldMetadataMaps,
   objectIdByNameSingular,
 }: WorkflowVersionMalformedCheckArgs): WorkflowValidationIssue[] => {
-  const structureResult = validateWorkflowStructure({ trigger, steps });
+  const structureResult = validateWorkflowStructure({
+    trigger,
+    triggers,
+    steps,
+  });
 
   return [
     ...structureResult.errors,

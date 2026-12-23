@@ -36,15 +36,18 @@ export class WorkflowVersionValidationWorkspaceService {
   async assertWorkflowVersionIsActivableOrThrow({
     workspaceId,
     trigger,
+    triggers,
     steps,
   }: {
     workspaceId: string;
+    triggers?: WorkflowTrigger[] | null;
     trigger: WorkflowTrigger | null | undefined;
     steps: WorkflowAction[] | null | undefined;
   }): Promise<void> {
     const issues = await this.collectIssues({
       workspaceId,
       trigger: trigger ?? null,
+      triggers,
       steps: steps ?? [],
     });
 
@@ -63,13 +66,19 @@ export class WorkflowVersionValidationWorkspaceService {
   private async collectIssues({
     workspaceId,
     trigger,
+    triggers,
     steps,
   }: {
     workspaceId: string;
+    triggers?: WorkflowTrigger[] | null;
     trigger: WorkflowTrigger | null;
     steps: WorkflowAction[];
   }): Promise<WorkflowValidationIssue[]> {
-    const structureResult = validateWorkflowStructure({ trigger, steps });
+    const structureResult = validateWorkflowStructure({
+      trigger,
+      triggers,
+      steps,
+    });
 
     const stepTypeIssues = steps.flatMap((step) => {
       if (step.type === WorkflowActionType.AI_AGENT) {

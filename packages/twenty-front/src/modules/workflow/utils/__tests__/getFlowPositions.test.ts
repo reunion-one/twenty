@@ -5,7 +5,7 @@ describe('getFlowPositions', () => {
   it('lists the trigger and every step, unpositioned ones included', () => {
     expect(
       getFlowPositions({
-        trigger: { position: null },
+        triggers: [{ position: null }],
         steps: [{ id: 'first', position: { x: 3, y: 4 } }, { id: 'second' }],
       }),
     ).toEqual([

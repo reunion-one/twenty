@@ -176,6 +176,7 @@ export class WorkflowExecutorWorkspaceService {
       actionOutput =
         awaitedActionOutput ??
         (await this.executeStep({
+          context: getWorkflowRunContext(workflowRun.state),
           step: stepToExecute,
           steps,
           stepInfos,
@@ -573,6 +574,7 @@ export class WorkflowExecutorWorkspaceService {
   }
 
   private async executeStep({
+    context,
     step,
     steps,
     stepInfos,
@@ -584,6 +586,7 @@ export class WorkflowExecutorWorkspaceService {
     step: WorkflowAction;
     steps: WorkflowAction[];
     stepInfos: WorkflowRunStepInfos;
+    context: Record<string, unknown>;
     workflowRunId: string;
     workspaceId: string;
     billingSpenders: WorkflowBillingSpenders;
@@ -626,7 +629,7 @@ export class WorkflowExecutorWorkspaceService {
       return await workflowAction.execute({
         currentStepId: stepId,
         steps,
-        context: getWorkflowRunContext(stepInfos),
+        context,
         runInfo: {
           workflowRunId,
           workspaceId,

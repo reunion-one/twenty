@@ -16,4 +16,7 @@ export class RunCoreWorkflowVersionInput extends OmitType(
   })
   @IsUUID()
   coreWorkflowVersionId: string;
+
+  @Field(() => UUIDScalarType, { nullable: true })
+  triggerId?: string | null;
 }

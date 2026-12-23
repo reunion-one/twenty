@@ -176,12 +176,14 @@ export { getDefaultMcpToolInputFromJsonSchema } from './utils/getDefaultMcpToolI
 export { getFunctionInputFromInputSchema } from './utils/getFunctionInputFromInputSchema';
 export { getWorkflowAiAgentStepConfigIssues } from './utils/getWorkflowAiAgentStepConfigIssues';
 export { getWorkflowRunContext } from './utils/getWorkflowRunContext';
+export { getWorkflowTriggerLimitError } from './utils/getWorkflowTriggerLimitError';
 export { hasWorkflowAiAgentConfig } from './utils/hasWorkflowAiAgentConfig';
 export { isAgentRunnableAsWorkflowStep } from './utils/isAgentRunnableAsWorkflowStep';
 export { isObjectSyncedFromConnectedAccounts } from './utils/isObjectSyncedFromConnectedAccounts';
 export { isStandaloneVariableString } from './utils/isStandaloneVariableString';
 export { isWorkflowAiAgentGenerateStep } from './utils/isWorkflowAiAgentGenerateStep';
 export { parseBooleanFromStringValue } from './utils/parseBooleanFromStringValue';
+export { synchronizeWorkflowTriggers } from './utils/synchronizeWorkflowTriggers';
 export {
   needsEscaping,
   escapePathSegment,

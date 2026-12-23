@@ -31,6 +31,9 @@ export class CoreWorkflowVersionDTO {
   @Field(() => GraphQLJSON, { nullable: true })
   trigger: WorkflowTrigger | null;
 
+  @Field(() => [GraphQLJSON], { nullable: true })
+  triggers: WorkflowTrigger[] | null;
+
   @Field(() => GraphQLJSON, { nullable: true })
   steps: WorkflowAction[] | null;
 

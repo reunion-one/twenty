@@ -1,3 +1,4 @@
+import { inputSchemaToOutputSchema } from '@/logic-function/input-schema-to-output-schema';
 import { isNonEmptyArray, isObject } from '@sniptt/guards';
 
 import { isDefined } from '@/utils';
@@ -60,6 +61,32 @@ export const validateWorkflowVariableReferences = ({
         continue;
       }
 
+      if (referencedStepId === 'triggeredBy') {
+        const outputSchema = inputSchemaToOutputSchema([
+          {
+            type: 'object',
+            properties: {
+              type: { type: 'string' },
+              name: { type: 'string' },
+            },
+          },
+        ]);
+
+        issues.push(
+          ...validateVariablePathAgainstOutputSchema({
+            step,
+            variable,
+            pathSegments,
+            referencedStepId,
+            isTriggerReference: false,
+            trigger: undefined,
+            stepsById,
+            contextOutputSchema: outputSchema,
+          }),
+        );
+        continue;
+      }
+
       const isTriggerReference = referencedStepId === TRIGGER_STEP_ID;
 
       if (!isTriggerReference && !stepIds.has(referencedStepId)) {
@@ -95,17 +122,58 @@ export const validateWorkflowVariableReferences = ({
         continue;
       }
 
-      issues.push(
-        ...validateVariablePathAgainstOutputSchema({
+      const validate = (trigger: ValidatableWorkflow['trigger']) =>
+        validateVariablePathAgainstOutputSchema({
           step,
           variable,
           pathSegments,
           referencedStepId,
           isTriggerReference,
-          trigger: workflow.trigger,
+          trigger,
           stepsById,
-        }),
+        });
+
+      if (!isTriggerReference || !isNonEmptyArray(workflow.triggers)) {
+        issues.push(...validate(workflow.trigger));
+        continue;
+      }
+
+      const triggerIssues = workflow.triggers.map((trigger) => ({
+        trigger,
+        errors: validate(trigger),
+      }));
+      const missing = triggerIssues.filter(({ errors }) => errors.length > 0);
+      const firstError = missing[0]?.errors[0];
+
+      if (missing.length === triggerIssues.length && isDefined(firstError)) {
+        issues.push(firstError);
+        continue;
+      }
+
+      const hasProvider = triggerIssues.some(
+        ({ trigger, errors }) =>
+          errors.length === 0 &&
+          Object.keys(trigger.settings?.outputSchema ?? {}).length > 0,
       );
+      const unavailable = triggerIssues.filter(
+        ({ trigger, errors }) =>
+          errors.length > 0 ||
+          (hasProvider &&
+            pathSegments.length > 1 &&
+            trigger.type === 'CRON' &&
+            Object.keys(trigger.settings?.outputSchema ?? {}).length === 0),
+      );
+
+      if (unavailable.length > 0) {
+        issues.push({
+          ...firstError,
+          code: firstError?.code ?? 'VARIABLE_PATH_NOT_FOUND',
+          severity: 'warning',
+          stepId: step.id,
+          path: variable,
+          message: `Variable "{{${variable}}}" is unavailable from: ${unavailable.map(({ trigger }) => trigger.name ?? trigger.type).join(', ')}.`,
+        });
+      }
     }
   }
 
@@ -120,6 +188,7 @@ const validateVariablePathAgainstOutputSchema = ({
   isTriggerReference,
   trigger,
   stepsById,
+  contextOutputSchema,
 }: {
   step: ValidatableWorkflowStep;
   variable: string;
@@ -127,6 +196,7 @@ const validateVariablePathAgainstOutputSchema = ({
   referencedStepId: string;
   isTriggerReference: boolean;
   trigger: ValidatableWorkflow['trigger'];
+  contextOutputSchema?: unknown;
   stepsById: Map<string, ValidatableWorkflowStep>;
 }): WorkflowValidationIssue[] => {
   const propertyPath = pathSegments.slice(1);
@@ -135,9 +205,11 @@ const validateVariablePathAgainstOutputSchema = ({
     return [];
   }
 
-  const outputSchema = isTriggerReference
-    ? trigger?.settings?.outputSchema
-    : stepsById.get(referencedStepId)?.settings?.outputSchema;
+  const outputSchema =
+    contextOutputSchema ??
+    (isTriggerReference
+      ? trigger?.settings?.outputSchema
+      : stepsById.get(referencedStepId)?.settings?.outputSchema);
 
   const isEmptyOutputSchema =
     isDefined(outputSchema) &&

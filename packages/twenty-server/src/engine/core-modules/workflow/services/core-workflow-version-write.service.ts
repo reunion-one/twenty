@@ -6,6 +6,10 @@ import { isDefined } from 'twenty-shared/utils';
 import isEqual from 'lodash.isequal';
 import { DataSource } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
+import {
+  getWorkflowTriggerLimitError,
+  synchronizeWorkflowTriggers,
+} from 'twenty-shared/workflow';
 
 import {
   WorkflowVersionEntity,
@@ -35,7 +39,7 @@ import { type WorkflowAction } from 'src/modules/workflow/workflow-executor/work
 import { type WorkflowTrigger } from 'src/modules/workflow/workflow-trigger/types/workflow-trigger.type';
 
 export type CoreWorkflowVersionContent = {
-  trigger: WorkflowTrigger | null;
+  triggers: WorkflowTrigger[] | null;
   steps: WorkflowAction[] | null;
 };
 
@@ -130,7 +134,7 @@ export class CoreWorkflowVersionWriteService {
 
     return {
       coreWorkflowVersion,
-      trigger: coreWorkflowVersion.triggers?.[0] ?? null,
+      triggers: coreWorkflowVersion.triggers,
       steps: coreWorkflowVersion.steps,
     };
   }
@@ -139,27 +143,29 @@ export class CoreWorkflowVersionWriteService {
     workspaceId,
     coreWorkflowVersionId,
     expectedVersion,
-    trigger,
+    triggers: callerTriggers,
     steps: callerSteps,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
     expectedVersion: Pick<WorkflowVersionEntity, 'triggers' | 'steps'>;
-    trigger: WorkflowTrigger | null;
+    triggers: WorkflowTrigger[] | null;
     steps: WorkflowAction[] | null;
   }): Promise<CoreWorkflowVersionContent> {
+    const triggers = this.normalizeTriggers(callerTriggers);
     const versionedSteps = ensureWorkflowStepsTipTapSchemaVersion(callerSteps);
 
     await this.assertContentIsNotMalformed({
       workspaceId,
       coreWorkflowVersionId,
-      trigger,
+      triggers,
       steps: versionedSteps,
     });
 
     const steps =
       await this.workflowSchemaWorkspaceService.enrichStepsOutputSchema({
-        trigger,
+        trigger: triggers?.[0] ?? null,
+        triggers,
         steps: versionedSteps,
         workspaceId,
       });
@@ -216,7 +222,7 @@ export class CoreWorkflowVersionWriteService {
               flatEntityToUpdate: [
                 {
                   ...flatWorkflowVersion,
-                  triggers: isDefined(trigger) ? [trigger] : null,
+                  triggers,
                   steps,
                 },
               ],
@@ -246,7 +252,7 @@ export class CoreWorkflowVersionWriteService {
       throw new CoreWorkflowVersionPostCommitError(error);
     }
 
-    return { trigger, steps };
+    return { triggers, steps };
   }
 
   private async withCoreWorkflowVersionEditLock<T>(
@@ -275,27 +281,29 @@ export class CoreWorkflowVersionWriteService {
     workspaceId,
     coreWorkflowUniversalIdentifier,
     workspaceWorkflowId,
-    trigger,
+    triggers: callerTriggers,
     steps: callerSteps,
   }: {
     workspaceId: string;
     coreWorkflowUniversalIdentifier: string;
     workspaceWorkflowId: string | null;
-    trigger: WorkflowTrigger | null;
+    triggers: WorkflowTrigger[] | null;
     steps: WorkflowAction[] | null;
   }): Promise<{ coreWorkflowVersionId: string }> {
+    const triggers = this.normalizeTriggers(callerTriggers);
     const versionedSteps = ensureWorkflowStepsTipTapSchemaVersion(callerSteps);
 
     await this.assertContentIsNotMalformed({
       workspaceId,
       coreWorkflowVersionId: 'new draft',
-      trigger,
+      triggers,
       steps: versionedSteps,
     });
 
     const steps =
       await this.workflowSchemaWorkspaceService.enrichStepsOutputSchema({
-        trigger,
+        trigger: triggers?.[0] ?? null,
+        triggers,
         steps: versionedSteps,
         workspaceId,
       });
@@ -323,7 +331,7 @@ export class CoreWorkflowVersionWriteService {
               universalIdentifier: uuidv4(),
               workflowId: workspaceWorkflowId,
               coreWorkflowUniversalIdentifier,
-              triggers: isDefined(trigger) ? [trigger] : null,
+              triggers,
               steps: steps ?? null,
               status: CoreWorkflowVersionStatus.DRAFT,
               isSystemSideEffect: false,
@@ -346,15 +354,44 @@ export class CoreWorkflowVersionWriteService {
     return { coreWorkflowVersionId };
   }
 
+  private normalizeTriggers(
+    triggers: WorkflowTrigger[] | null,
+  ): WorkflowTrigger[] | null {
+    if (!triggers?.length) {
+      return null;
+    }
+
+    const limitError = getWorkflowTriggerLimitError(triggers);
+    const ids = triggers.flatMap(({ id }) => (isDefined(id) ? [id] : []));
+
+    if (isDefined(limitError) || new Set(ids).size !== ids.length) {
+      throw new WorkflowQueryValidationException(
+        limitError ?? 'Workflow trigger ids must be unique',
+        WorkflowQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
+    if (triggers.length === 1) {
+      return triggers;
+    }
+
+    const normalized = triggers.map((trigger) => ({
+      ...trigger,
+      id: trigger.id ?? uuidv4(),
+    }));
+
+    return synchronizeWorkflowTriggers(normalized, normalized[0]);
+  }
+
   private async assertContentIsNotMalformed({
     workspaceId,
     coreWorkflowVersionId,
-    trigger,
+    triggers,
     steps,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
-    trigger: WorkflowTrigger | null;
+    triggers: WorkflowTrigger[] | null;
     steps: WorkflowAction[] | null;
   }): Promise<void> {
     const {
@@ -365,7 +402,8 @@ export class CoreWorkflowVersionWriteService {
 
     try {
       assertWorkflowVersionIsNotMalformedOrThrow({
-        trigger,
+        trigger: triggers?.[0] ?? null,
+        triggers,
         steps,
         flatObjectMetadataMaps,
         flatFieldMetadataMaps,

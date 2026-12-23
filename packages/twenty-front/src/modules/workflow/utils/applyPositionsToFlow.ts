@@ -1,11 +1,14 @@
 import { isDefined } from 'twenty-shared/utils';
-import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
+import {
+  synchronizeWorkflowTriggers,
+  TRIGGER_STEP_ID,
+} from 'twenty-shared/workflow';
 
 type NodePosition = { x: number; y: number };
 
 export const applyPositionsToFlow = <
   TFlow extends {
-    trigger: { position?: NodePosition | null } | null;
+    triggers: { position?: NodePosition | null }[];
     steps: { id: string; position?: NodePosition | null }[] | null;
   },
 >({
@@ -23,12 +26,17 @@ export const applyPositionsToFlow = <
     positions.map(({ id, position }) => [id, position]),
   );
 
+  const firstTrigger = flow.triggers[0];
+
   return {
     ...flow,
-    trigger:
-      isDefined(flow.trigger) && positionById.has(TRIGGER_STEP_ID)
-        ? { ...flow.trigger, position: positionById.get(TRIGGER_STEP_ID) }
-        : flow.trigger,
+    triggers:
+      isDefined(firstTrigger) && positionById.has(TRIGGER_STEP_ID)
+        ? synchronizeWorkflowTriggers(flow.triggers, {
+            ...firstTrigger,
+            position: positionById.get(TRIGGER_STEP_ID),
+          })
+        : flow.triggers,
     steps:
       flow.steps?.map((step) =>
         positionById.has(step.id)

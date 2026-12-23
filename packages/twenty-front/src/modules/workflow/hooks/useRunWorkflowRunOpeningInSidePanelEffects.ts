@@ -89,7 +89,7 @@ export const useRunWorkflowRunOpeningInSidePanelEffects = () => {
         }),
         {
           workflowVersionId,
-          trigger: workflowRunRecord.state.flow.trigger,
+          triggers: [workflowRunRecord.state.flow.trigger],
           steps: workflowRunRecord.state.flow.steps,
         },
       );

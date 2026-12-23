@@ -1,4 +1,5 @@
 import {
+  getWorkflowManifestTriggers,
   getWorkflowCommandMenuItemUniversalIdentifier,
   type WorkflowManifest,
 } from 'twenty-shared/application';
@@ -19,8 +20,10 @@ export const fromWorkflowManifestToUniversalFlatCommandMenuItem = ({
   coreWorkflowVersionId: string;
   now: string;
 }): UniversalFlatCommandMenuItem | null => {
-  const { trigger } = manifest.version;
-  const settings = trigger.type === 'MANUAL' ? trigger.settings : undefined;
+  const trigger = getWorkflowManifestTriggers(manifest.version).find(
+    ({ type }) => type === 'MANUAL',
+  );
+  const settings = trigger?.type === 'MANUAL' ? trigger.settings : undefined;
   const availability = settings?.availability;
 
   if (!isDefined(settings) || !isDefined(availability)) {

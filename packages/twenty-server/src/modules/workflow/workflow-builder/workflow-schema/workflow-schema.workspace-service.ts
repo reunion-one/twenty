@@ -27,8 +27,7 @@ import {
   WORKFLOW_TRIGGER_RECORDS_LABEL,
   WorkflowActionType,
 } from 'twenty-shared/workflow';
-
-import { type DatabaseEventAction } from 'src/engine/workspace-event-emitter/enums/database-event-action';
+import { parseDatabaseEventTriggerEventName } from 'twenty-shared/application';
 import { checkStringIsDatabaseEventAction } from 'src/engine/workspace-event-emitter/utils/check-string-is-database-event-action';
 import { resolveEffectiveAgent } from 'src/engine/metadata-modules/flat-agent/utils/resolve-effective-agent.util';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
@@ -57,6 +56,7 @@ import {
 
 type WorkflowVersionContent = {
   trigger: WorkflowTrigger | null;
+  triggers?: WorkflowTrigger[] | null;
   steps: WorkflowAction[] | null;
 };
 
@@ -226,10 +226,12 @@ export class WorkflowSchemaWorkspaceService {
 
   async enrichStepsOutputSchema({
     trigger,
+    triggers,
     steps,
     workspaceId,
   }: {
     trigger: WorkflowTrigger | null;
+    triggers?: WorkflowTrigger[] | null;
     steps: WorkflowAction[] | null;
     workspaceId: string;
   }): Promise<WorkflowAction[] | null> {
@@ -242,7 +244,7 @@ export class WorkflowSchemaWorkspaceService {
         this.enrichOutputSchema({
           step,
           workspaceId,
-          workflowVersionContent: { trigger, steps },
+          workflowVersionContent: { trigger, triggers, steps },
         }),
       ),
     );
@@ -373,10 +375,12 @@ export class WorkflowSchemaWorkspaceService {
     eventName,
     workspaceId,
   }: {
-    eventName: string;
+    eventName: string | string[];
     workspaceId: string;
   }): Promise<OutputSchema> {
-    const [nameSingular, action] = eventName.split('.');
+    const { objectName: nameSingular, actions } =
+      parseDatabaseEventTriggerEventName(eventName);
+    const action = Array.isArray(eventName) ? 'created' : (actions[0] ?? '');
 
     if (!checkStringIsDatabaseEventAction(action)) {
       return {};
@@ -388,10 +392,7 @@ export class WorkflowSchemaWorkspaceService {
         workspaceId,
       );
 
-    return generateFakeObjectRecordEvent(
-      objectMetadataInfo,
-      action as DatabaseEventAction,
-    );
+    return generateFakeObjectRecordEvent(objectMetadataInfo, action);
   }
 
   private async computeFindRecordsOutputSchema({
@@ -732,54 +733,54 @@ export class WorkflowSchemaWorkspaceService {
     });
 
     if (stepId === TRIGGER_STEP_ID) {
-      const trigger = workflowVersion.trigger;
+      const propertyPath = extractPropertyPathFromVariable(items);
+      const triggers =
+        workflowVersion.triggers ??
+        (isDefined(workflowVersion.trigger) ? [workflowVersion.trigger] : []);
 
-      if (!isDefined(trigger)) {
-        return DEFAULT_ITERATOR_CURRENT_ITEM;
-      }
+      for (const trigger of triggers) {
+        if (
+          trigger.type === WorkflowTriggerType.MANUAL &&
+          trigger.settings.availability?.type === 'BULK_RECORDS'
+        ) {
+          const objectType = trigger.settings.availability.objectNameSingular;
+          const { flatObjectMetadata } =
+            await this.workflowMetadataReadService.getObjectMetadataInfo(
+              objectType,
+              workspaceId,
+            );
 
-      switch (trigger.type) {
-        case WorkflowTriggerType.MANUAL: {
-          if (trigger.settings.availability?.type === 'BULK_RECORDS') {
-            const objectMetadataInfo =
-              await this.workflowMetadataReadService.getObjectMetadataInfo(
-                trigger.settings.availability.objectNameSingular,
-                workspaceId,
-              );
-
+          if (
+            triggers.length === 1 ||
+            (propertyPath.length === 2 &&
+              propertyPath[0] === WORKFLOW_TRIGGER_PAYLOAD_KEY &&
+              propertyPath[1] === flatObjectMetadata.namePlural)
+          ) {
             return {
-              label:
-                'Current Item (' +
-                objectMetadataInfo.flatObjectMetadata.labelSingular +
-                ')',
+              label: 'Current Item (' + flatObjectMetadata.labelSingular + ')',
               isLeaf: false,
               type: 'object',
               value: await this.computeRecordOutputSchema({
-                objectType: trigger.settings.availability.objectNameSingular,
+                objectType,
                 workspaceId,
               }),
             };
           }
-
-          return DEFAULT_ITERATOR_CURRENT_ITEM;
         }
-        case WorkflowTriggerType.WEBHOOK: {
-          const propertyPath = extractPropertyPathFromVariable(items);
+
+        if (isBaseOutputSchemaV2(trigger.settings.outputSchema)) {
           const schemaNode = navigateOutputSchemaProperty({
-            schema: trigger.settings.outputSchema as BaseOutputSchemaV2,
+            schema: trigger.settings.outputSchema,
             propertyPath,
           });
 
-          if (!isDefined(schemaNode)) {
-            return DEFAULT_ITERATOR_CURRENT_ITEM;
+          if (isDefined(schemaNode)) {
+            return inferArrayItemSchema({ schemaNode });
           }
-
-          return inferArrayItemSchema({ schemaNode });
-        }
-        default: {
-          return DEFAULT_ITERATOR_CURRENT_ITEM;
         }
       }
+
+      return DEFAULT_ITERATOR_CURRENT_ITEM;
     }
 
     const step = workflowVersion.steps?.find((step) => step.id === stepId);

@@ -88,7 +88,7 @@ export const SidePanelWorkflowRunViewStepContent = () => {
 
   const stepDefinition = getStepDefinitionOrThrow({
     stepId: workflowSelectedNode,
-    trigger: flow.trigger,
+    trigger: flow.triggers[0] ?? null,
     steps: flow.steps,
   });
 
@@ -142,7 +142,7 @@ export const SidePanelWorkflowRunViewStepContent = () => {
         {shouldFocusNodeTab ? (
           <WorkflowRunStepNodeDetail
             stepId={workflowSelectedNode}
-            trigger={flow.trigger}
+            trigger={flow.triggers[0] ?? null}
             steps={flow.steps}
             stepExecutionStatus={stepExecutionStatus}
           />
@@ -170,7 +170,7 @@ export const SidePanelWorkflowRunViewStepContent = () => {
               {activeTabId === WorkflowRunTabId.NODE ? (
                 <WorkflowRunStepNodeDetail
                   stepId={workflowSelectedNode}
-                  trigger={flow.trigger}
+                  trigger={flow.triggers[0] ?? null}
                   steps={flow.steps}
                   stepExecutionStatus={stepExecutionStatus}
                 />

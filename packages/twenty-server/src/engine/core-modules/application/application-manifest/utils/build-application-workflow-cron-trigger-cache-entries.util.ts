@@ -1,5 +1,3 @@
-import { isDefined } from 'twenty-shared/utils';
-
 import { type CachedCronTrigger } from 'src/modules/workflow/workflow-trigger/automated-trigger/crons/types/cached-cron-trigger.type';
 import { WorkflowTriggerType } from 'src/modules/workflow/workflow-trigger/types/workflow-trigger.type';
 import { computeCronPatternFromSchedule } from 'src/modules/workflow/workflow-trigger/utils/compute-cron-pattern-from-schedule';
@@ -20,18 +18,18 @@ export const buildApplicationWorkflowCronTriggerCacheEntries = ({
 }): CachedCronTrigger[] =>
   workflows.flatMap((workflow) => {
     const version = workflow.flatUniversalWorkflowVersion;
-    const trigger = version?.triggers?.[0];
-
-    if (!isDefined(version) || trigger?.type !== WorkflowTriggerType.CRON) {
-      return [];
-    }
-
-    return [
-      {
-        workspaceId,
-        workflowId: workflow.id,
-        pattern: computeCronPatternFromSchedule(trigger),
-        coreWorkflowVersionId: version.id,
-      },
-    ];
+    return (
+      version?.triggers?.flatMap((trigger) =>
+        trigger.type === WorkflowTriggerType.CRON
+          ? [
+              {
+                workspaceId,
+                workflowId: workflow.id,
+                pattern: computeCronPatternFromSchedule(trigger),
+                coreWorkflowVersionId: version.id,
+              },
+            ]
+          : [],
+      ) ?? []
+    );
   });

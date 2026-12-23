@@ -20,6 +20,7 @@ export const CoreWorkflowVersionDiagramEffect = ({
   status,
   createdAt,
   trigger,
+  triggers,
   steps,
 }: {
   workflowId: string;
@@ -28,6 +29,7 @@ export const CoreWorkflowVersionDiagramEffect = ({
   status: WorkflowVersionStatus;
   createdAt: string;
   trigger: WorkflowTrigger | null;
+  triggers?: WorkflowTrigger[] | null;
   steps: WorkflowAction[] | null;
 }) => {
   const setFlow = useSetAtomComponentState(flowComponentState);
@@ -45,7 +47,7 @@ export const CoreWorkflowVersionDiagramEffect = ({
   useEffect(() => {
     setFlow({
       workflowVersionId: coreWorkflowVersionId,
-      trigger,
+      triggers: triggers ?? (trigger ? [trigger] : []),
       steps,
     });
     setWorkflowVisualizerWorkflowId(workflowId);
@@ -53,6 +55,7 @@ export const CoreWorkflowVersionDiagramEffect = ({
     setWorkflowDiagram(
       generateWorkflowDiagram({
         trigger: trigger ?? undefined,
+        triggers: triggers ?? undefined,
         steps: steps ?? [],
         workflowContext: 'workflow-version',
       }),
@@ -66,6 +69,7 @@ export const CoreWorkflowVersionDiagramEffect = ({
       createdAt,
       updatedAt: createdAt,
       trigger,
+      triggers,
       steps,
     });
   }, [
@@ -79,6 +83,7 @@ export const CoreWorkflowVersionDiagramEffect = ({
     setWorkflowVisualizerWorkflowVersionId,
     steps,
     trigger,
+    triggers,
     workflowId,
     coreWorkflowVersionId,
   ]);

@@ -234,8 +234,9 @@ describe('application workflow command menu item side effects', () => {
   const withAvailability = (icon: string) => {
     const definition = structuredClone(manifest);
     definition.version.trigger = {
-      ...manifest.version.trigger,
+      ...manifest.version.trigger!,
       type: 'MANUAL',
+      nextStepIds: manifest.version.trigger?.nextStepIds ?? [],
       settings: { availability: { type: 'GLOBAL' }, icon, isPinned: true },
     };
     return definition;
@@ -303,8 +304,9 @@ describe('workspace custom application workflow version side effects', () => {
   const manualDefinition = structuredClone(manifest);
 
   manualDefinition.version.trigger = {
-    ...manifest.version.trigger,
+    ...manifest.version.trigger!,
     type: 'MANUAL',
+    nextStepIds: manifest.version.trigger?.nextStepIds ?? [],
     settings: { availability: { type: 'GLOBAL' }, isPinned: true },
   };
 
@@ -479,7 +481,7 @@ describe('managed workflow version validation', () => {
     const definition = convert();
     expect(validate(definition.version).errors).toEqual([]);
     const invalid = structuredClone(manifest);
-    invalid.version.trigger.nextStepIds = [APPLICATION_ID];
+    invalid.version.trigger!.nextStepIds = [APPLICATION_ID];
     invalid.version.steps[0].nextStepIds = [STEP_ID];
     const { version } = convert(invalid);
     expect(validate(version).errors.length).toBeGreaterThan(1);

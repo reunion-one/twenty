@@ -3,6 +3,7 @@ import { WorkflowEditTriggerDatabaseEventForm } from '@/workflow/workflow-trigge
 import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { ComponentDecorator } from 'twenty-ui/testing';
+import { ViewFilterOperand } from 'twenty-shared/types';
 import { MemoryRouterDecorator } from '~/testing/decorators/MemoryRouterDecorator';
 import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
 import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
@@ -81,5 +82,92 @@ export const ReadOnly: Story = {
     expect(
       screen.queryByRole('dialog', { name: 'Record Type' }),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const StoreSelectedEvents: Story = {
+  name: '@custom stores selected actions as a list',
+  play: async ({ canvasElement }) => {
+    onTriggerUpdate.mockClear();
+    const canvas = within(canvasElement);
+
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Events' }),
+    );
+    await userEvent.click(await screen.findByText('Updated'));
+
+    expect(onTriggerUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        settings: expect.objectContaining({
+          eventName: ['person.updated', 'person.created'],
+        }),
+      }),
+    );
+  },
+};
+
+export const ShowUpsertedEvents: Story = {
+  name: '@custom shows a legacy upsert as Created and Updated',
+  args: {
+    trigger: {
+      ...DEFAULT_TRIGGER,
+      settings: { ...DEFAULT_TRIGGER.settings, eventName: 'person.upserted' },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const events = await within(canvasElement).findByRole('button', {
+      name: 'Events',
+    });
+
+    expect(within(events).getByText('Created')).toBeVisible();
+    expect(within(events).getByText('Updated')).toBeVisible();
+  },
+};
+
+export const MigrateDeletedFilter: Story = {
+  name: '@custom rewrites the filter from before to after when selecting a second event',
+  args: {
+    trigger: {
+      ...DEFAULT_TRIGGER,
+      settings: {
+        ...DEFAULT_TRIGGER.settings,
+        eventName: 'person.deleted',
+        filter: {
+          stepFilterGroups: [],
+          stepFilters: [
+            {
+              id: 'filter',
+              type: 'TEXT',
+              operand: ViewFilterOperand.IS_NOT_EMPTY,
+              stepOutputKey: '{{trigger.properties.before.name}}',
+              value: '',
+              stepFilterGroupId: 'group',
+            },
+          ],
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    onTriggerUpdate.mockClear();
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', { name: 'Events' }),
+    );
+    await userEvent.click(await screen.findByText('Updated'));
+
+    expect(onTriggerUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        settings: expect.objectContaining({
+          eventName: ['person.updated', 'person.deleted'],
+          filter: expect.objectContaining({
+            stepFilters: [
+              expect.objectContaining({
+                stepOutputKey: '{{trigger.properties.after.name}}',
+              }),
+            ],
+          }),
+        }),
+      }),
+    );
   },
 };

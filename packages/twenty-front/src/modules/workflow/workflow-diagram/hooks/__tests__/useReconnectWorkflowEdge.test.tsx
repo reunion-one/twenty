@@ -56,7 +56,7 @@ jest.mock('@/workflow/workflow-steps/hooks/useUpdateStep', () => ({
 }));
 jest.mock('@/workflow/workflow-trigger/hooks/useUpdateTrigger', () => ({
   useUpdateTrigger: () => ({
-    updateTriggerNow: mockUpdateTrigger,
+    updateTriggersNow: mockUpdateTrigger,
   }),
 }));
 
@@ -80,11 +80,13 @@ describe('useReconnectWorkflowEdge', () => {
     jotaiStore = createStore();
     jotaiStore.set(flowAtom(), {
       workflowVersionId: 'workflow-version-id',
-      trigger: {
-        type: 'MANUAL',
-        settings: { outputSchema: {} },
-        nextStepIds: ['old'],
-      },
+      triggers: [
+        {
+          type: 'MANUAL',
+          settings: { outputSchema: {} },
+          nextStepIds: ['old'],
+        },
+      ],
       steps: [
         createAction('source', ['old']),
         createAction('old'),
@@ -110,7 +112,7 @@ describe('useReconnectWorkflowEdge', () => {
     });
     mockUpdateTrigger.mockImplementation(async (updatedTrigger) => {
       jotaiStore.set(flowAtom(), (flow) =>
-        !flow ? flow : { ...flow, trigger: updatedTrigger },
+        !flow ? flow : { ...flow, triggers: updatedTrigger },
       );
     });
   });
@@ -157,9 +159,9 @@ describe('useReconnectWorkflowEdge', () => {
       ),
     ).resolves.toBe(true);
     expect(mockUpdateTrigger).toHaveBeenCalledTimes(1);
-    expect(mockUpdateTrigger).toHaveBeenCalledWith(
+    expect(mockUpdateTrigger).toHaveBeenCalledWith([
       expect.objectContaining({ nextStepIds: ['new'] }),
-    );
+    ]);
     expect(mockUpdateStep).not.toHaveBeenCalled();
   });
 
@@ -175,7 +177,9 @@ describe('useReconnectWorkflowEdge', () => {
         { ...connection, source: 'trigger' },
       ),
     ).resolves.toBe(false);
-    expect(jotaiStore.get(flowAtom())?.trigger?.nextStepIds).toEqual(['old']);
+    expect(jotaiStore.get(flowAtom())?.triggers[0]?.nextStepIds).toEqual([
+      'old',
+    ]);
   });
 
   it('ignores reconnections that would create a cycle', async () => {

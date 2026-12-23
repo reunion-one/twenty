@@ -1,7 +1,8 @@
-import { type AgentTrigger } from 'twenty-shared/application';
+import {
+  parseDatabaseEventTriggerEventName,
+  type AgentTrigger,
+} from 'twenty-shared/application';
 import { StandardObjectNameSingular } from 'twenty-shared/types';
-
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
 
 export const getCoreAgentDefaultTriggerObjectNameSingular = ({
   triggers,
@@ -13,7 +14,10 @@ export const getCoreAgentDefaultTriggerObjectNameSingular = ({
   const existingObjectNameSingular = triggers
     .flatMap((trigger) =>
       trigger.type === 'DATABASE_EVENT'
-        ? [splitWorkflowTriggerEventName(trigger.settings.eventName).objectType]
+        ? [
+            parseDatabaseEventTriggerEventName(trigger.settings.eventName)
+              .objectName,
+          ]
         : [],
     )
     .find((objectNameSingular) =>

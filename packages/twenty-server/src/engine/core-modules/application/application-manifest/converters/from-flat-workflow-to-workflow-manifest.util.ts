@@ -1,5 +1,6 @@
 import { isNonEmptyString } from '@sniptt/guards';
 import {
+  type WorkflowTriggerManifest,
   type WorkflowManifest,
   type WorkflowStepManifest,
 } from 'twenty-shared/application';
@@ -62,21 +63,30 @@ export const fromFlatWorkflowToWorkflowManifest = ({
     return { reason: 'workflow without a name' };
   }
 
-  if (triggers?.length !== 1 || !isDefined(trigger)) {
-    return { reason: 'workflow without exactly one trigger' };
+  if (!triggers?.length || !isDefined(trigger)) {
+    return { reason: 'workflow without a trigger' };
   }
 
   if (!isNonEmptyArray(steps)) {
     return { reason: 'workflow without steps' };
   }
 
-  const triggerConversion = fromWorkflowTriggerToWorkflowTriggerManifest({
-    trigger,
-    references,
-  });
+  const triggerManifests: WorkflowTriggerManifest[] = [];
 
-  if ('reason' in triggerConversion) {
-    return triggerConversion;
+  for (const definition of triggers) {
+    const conversion = fromWorkflowTriggerToWorkflowTriggerManifest({
+      trigger: definition,
+      references,
+    });
+
+    if ('reason' in conversion) {
+      return conversion;
+    }
+
+    triggerManifests.push({
+      ...conversion.manifest,
+      ...(isDefined(definition.id) && { universalIdentifier: definition.id }),
+    });
   }
 
   const stepManifests: WorkflowStepManifest[] = [];
@@ -97,7 +107,12 @@ export const fromFlatWorkflowToWorkflowManifest = ({
   const manifest: WorkflowManifest = {
     universalIdentifier: flatWorkflow.universalIdentifier,
     name: flatWorkflow.name,
-    version: { trigger: triggerConversion.manifest, steps: stepManifests },
+    version: {
+      ...(triggers.length === 1 && !isDefined(trigger.id)
+        ? { trigger: triggerManifests[0] }
+        : { triggers: triggerManifests }),
+      steps: stepManifests,
+    },
   };
 
   try {

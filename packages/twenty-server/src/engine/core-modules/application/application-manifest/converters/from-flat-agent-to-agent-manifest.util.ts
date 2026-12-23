@@ -7,21 +7,50 @@ import {
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { type UniversalFlatAgent } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-agent.type';
+import {
+  ApplicationException,
+  ApplicationExceptionCode,
+} from 'src/engine/core-modules/application/application.exception';
+import { type DatabaseEventTriggerManifestLookup } from 'src/engine/core-modules/application/application-manifest/types/database-event-trigger-manifest-lookup.type';
+import { exportRecordEventActionList } from 'src/engine/core-modules/application/application-manifest/utils/export-record-event-action-list.util';
 
-const fromAgentTriggerToAgentTriggerManifest = ({
-  id,
-  isActive,
-  instructions,
-  ...trigger
-}: AgentTrigger): AgentTriggerManifest => {
+const fromAgentTriggerToAgentTriggerManifest = (
+  { id, isActive, instructions, ...trigger }: AgentTrigger,
+  lookup: DatabaseEventTriggerManifestLookup | undefined,
+): AgentTriggerManifest => {
   const options = {
     universalIdentifier: id,
     ...(isActive ? {} : { isActive }),
     ...(isDefined(instructions) ? { instructions } : {}),
   };
 
-  if (trigger.type !== 'APP_EVENT') {
+  if (trigger.type === 'CRON') {
     return { ...options, ...trigger };
+  }
+
+  if (trigger.type === 'DATABASE_EVENT') {
+    const { settings } = trigger;
+
+    if (typeof settings.eventName === 'string') {
+      return {
+        ...options,
+        type: 'DATABASE_EVENT',
+        settings: { ...settings, eventName: settings.eventName },
+      };
+    }
+
+    const manifestSettings = isDefined(lookup)
+      ? exportRecordEventActionList({ settings, lookup })
+      : undefined;
+
+    if (!isDefined(manifestSettings)) {
+      throw new ApplicationException(
+        'Cannot export a record event action list with unresolved metadata',
+        ApplicationExceptionCode.INVALID_INPUT,
+      );
+    }
+
+    return { ...options, type: 'EVENT', settings: manifestSettings };
   }
 
   return {
@@ -37,6 +66,7 @@ const fromAgentTriggerToAgentTriggerManifest = ({
 export const fromFlatAgentToAgentManifest = ({
   flatAgent,
   roleUniversalIdentifier,
+  lookup,
 }: {
   flatAgent: Pick<
     UniversalFlatAgent,
@@ -55,6 +85,7 @@ export const fromFlatAgentToAgentManifest = ({
     | 'triggers'
   >;
   roleUniversalIdentifier?: string;
+  lookup?: DatabaseEventTriggerManifestLookup;
 }): AgentManifest => ({
   universalIdentifier: flatAgent.universalIdentifier,
   name: flatAgent.name,
@@ -83,8 +114,8 @@ export const fromFlatAgentToAgentManifest = ({
   ...(isDefined(roleUniversalIdentifier) ? { roleUniversalIdentifier } : {}),
   ...(isNonEmptyArray(flatAgent.triggers)
     ? {
-        triggers: flatAgent.triggers.map(
-          fromAgentTriggerToAgentTriggerManifest,
+        triggers: flatAgent.triggers.map((trigger) =>
+          fromAgentTriggerToAgentTriggerManifest(trigger, lookup),
         ),
       }
     : {}),

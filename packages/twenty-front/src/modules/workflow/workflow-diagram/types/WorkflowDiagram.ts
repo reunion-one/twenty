@@ -51,6 +51,7 @@ export type WorkflowDiagramStepNodeData =
       targetHandleIds?: string[];
       triggerType: WorkflowTriggerType;
       name: string;
+      triggerNames?: string;
       icon?: string;
       runStatus?: WorkflowRunStepStatus;
       hasNextStepIds: boolean;

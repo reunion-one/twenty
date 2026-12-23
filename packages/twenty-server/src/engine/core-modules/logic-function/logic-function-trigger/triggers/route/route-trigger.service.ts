@@ -13,6 +13,7 @@ import { AuthException } from 'src/engine/core-modules/auth/auth.exception';
 import { isUsageRefusedError } from 'src/engine/core-modules/billing/utils/is-usage-refused-error.util';
 import { AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
 import { type RawAuthContext } from 'src/engine/core-modules/auth/types/raw-auth-context.type';
+import { assertTokenIsAllowedForWorkspaceRoute } from 'src/engine/core-modules/auth/utils/assert-token-is-allowed-for-workspace-route.util';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import {
   getHostnameFromUrlOrUndefined,
@@ -307,20 +308,10 @@ export class RouteTriggerService {
         );
       }
 
-      if (routeAuthenticationContext.workspace.id !== workspace.id) {
-        throw new RouteTriggerException(
-          'You are not authorized',
-          RouteTriggerExceptionCode.FORBIDDEN_EXCEPTION,
-        );
-      }
-
-      // Routes authenticate the caller themselves, behind no AccessPolicyGuard
-      if (isDefined(routeAuthenticationContext.agentId)) {
-        throw new RouteTriggerException(
-          'This token is only accepted by MCP',
-          RouteTriggerExceptionCode.FORBIDDEN_EXCEPTION,
-        );
-      }
+      assertTokenIsAllowedForWorkspaceRoute(
+        routeAuthenticationContext,
+        workspace.id,
+      );
 
       userWorkspaceId = routeAuthenticationContext.userWorkspaceId ?? null;
       userId = routeAuthenticationContext.user?.id ?? null;

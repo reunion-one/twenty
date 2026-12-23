@@ -47,7 +47,7 @@ describe('getDisplayedWorkflowDiagram', () => {
       getDisplayedWorkflowDiagram({
         diagram,
         flow: {
-          trigger: { position: TRIGGER_POSITION },
+          triggers: [{ position: TRIGGER_POSITION }],
           steps: [
             { id: 'if-branch', position: IF_BRANCH_POSITION },
             { id: 'else-branch', position: PLACEHOLDER_POSITION },
@@ -61,7 +61,7 @@ describe('getDisplayedWorkflowDiagram', () => {
     const { nodes } = getDisplayedWorkflowDiagram({
       diagram,
       flow: {
-        trigger: { position: undefined },
+        triggers: [{ position: undefined }],
         steps: [{ id: 'if-branch' }, { id: 'else-branch' }],
       },
     });
@@ -79,7 +79,7 @@ describe('getDisplayedWorkflowDiagram', () => {
     const { nodes } = getDisplayedWorkflowDiagram({
       diagram,
       flow: {
-        trigger: { position: TRIGGER_POSITION },
+        triggers: [{ position: TRIGGER_POSITION }],
         steps: [
           { id: 'if-branch', position: IF_BRANCH_POSITION },
           { id: 'else-branch' },
@@ -109,7 +109,7 @@ describe('getDisplayedWorkflowDiagram', () => {
         ],
       },
       flow: {
-        trigger: { position: TRIGGER_POSITION },
+        triggers: [{ position: TRIGGER_POSITION }],
         steps: [{ id: 'first' }, { id: 'second' }],
       },
     });
@@ -132,7 +132,7 @@ describe('getDisplayedWorkflowDiagram', () => {
         edges: [],
       },
       flow: {
-        trigger: { position: TRIGGER_POSITION },
+        triggers: [{ position: TRIGGER_POSITION }],
         steps: [{ id: 'detached' }],
       },
     });
@@ -158,7 +158,7 @@ describe('getDisplayedWorkflowDiagram', () => {
         ],
       },
       flow: {
-        trigger: { position: TRIGGER_POSITION },
+        triggers: [{ position: TRIGGER_POSITION }],
         steps: [
           { id: 'loop-body', position: loopBodyPosition },
           { id: 'new-branch' },
@@ -189,7 +189,7 @@ describe('getDisplayedWorkflowDiagram', () => {
       getDisplayedWorkflowDiagram({
         diagram: draggedDiagram,
         flow: {
-          trigger: { position: undefined },
+          triggers: [{ position: undefined }],
           steps: [{ id: 'if-branch' }, { id: 'else-branch' }],
         },
       }).nodes[2].position,
@@ -199,7 +199,7 @@ describe('getDisplayedWorkflowDiagram', () => {
       getDisplayedWorkflowDiagram({
         diagram: draggedDiagram,
         flow: {
-          trigger: { position: TRIGGER_POSITION },
+          triggers: [{ position: TRIGGER_POSITION }],
           steps: [
             { id: 'if-branch', position: IF_BRANCH_POSITION },
             { id: 'else-branch' },

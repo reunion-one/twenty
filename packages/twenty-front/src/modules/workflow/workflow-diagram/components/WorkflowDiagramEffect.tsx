@@ -89,7 +89,7 @@ export const WorkflowDiagramEffect = () => {
   const computeAndMergeNewWorkflowDiagram = useCallback(
     (
       flowToRender: {
-        trigger: WorkflowTrigger | null;
+        triggers: WorkflowTrigger[];
         steps: WorkflowAction[] | null;
       },
       preservePositions: boolean,
@@ -97,7 +97,8 @@ export const WorkflowDiagramEffect = () => {
       const previousWorkflowDiagram = store.get(workflowDiagram);
 
       const nextWorkflowDiagram = generateWorkflowDiagram({
-        trigger: flowToRender.trigger ?? undefined,
+        trigger: flowToRender.triggers[0],
+        triggers: flowToRender.triggers,
         steps: flowToRender.steps ?? [],
         workflowContext: 'workflow',
       });
@@ -218,7 +219,8 @@ export const WorkflowDiagramEffect = () => {
       buildFlowWithLocalEdits({
         serverFlow: {
           workflowVersionId: currentVersion.id,
-          trigger: content.trigger,
+          triggers:
+            content.triggers ?? (content.trigger ? [content.trigger] : []),
           steps: content.steps,
         },
         localFlow,
@@ -270,7 +272,8 @@ export const WorkflowDiagramEffect = () => {
 
     populateStepsOutputSchema({
       ...currentVersion,
-      trigger: flow.trigger,
+      trigger: flow.triggers[0] ?? null,
+      triggers: flow.triggers,
       steps: flow.steps,
     });
   }, [currentVersion, flow, populateStepsOutputSchema]);

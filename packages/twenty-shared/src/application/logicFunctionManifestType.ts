@@ -18,7 +18,12 @@ export type LogicFunctionManifest = SyncableEntityOptions & {
     | EventTriggerManifestSettings
     | WorkspaceEventTriggerManifestSettings;
   /** @deprecated Use `eventTriggerSettings` instead. */
-  databaseEventTriggerSettings?: DatabaseEventTriggerSettings;
+  databaseEventTriggerSettings?: Omit<
+    DatabaseEventTriggerSettings,
+    'eventName'
+  > & {
+    eventName: string;
+  };
   httpRouteTriggerSettings?: HttpRouteTriggerSettings;
   serverRouteTriggerSettings?: ServerRouteTriggerSettings;
   toolTriggerSettings?: ToolTriggerSettings;
@@ -36,7 +41,7 @@ export type CronTriggerSettings = {
 };
 
 export type DatabaseEventTriggerSettings = {
-  eventName: string;
+  eventName: string | string[];
   updatedFields?: string[];
   batchMode?: boolean;
   // Text is what clients write and read; the server evaluates the tree when there is one

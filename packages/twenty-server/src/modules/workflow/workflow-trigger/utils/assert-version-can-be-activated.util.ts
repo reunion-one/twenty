@@ -6,7 +6,10 @@ import {
   WorkflowVersionStatus,
   type WorkflowVersionEntity,
 } from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
-import { WorkflowActionType } from 'twenty-shared/workflow';
+import {
+  WorkflowActionType,
+  workflowDatabaseEventTriggerSchema,
+} from 'twenty-shared/workflow';
 import { type WorkflowAction } from 'src/modules/workflow/workflow-executor/workflow-actions/types/workflow-action.type';
 import {
   WorkflowTriggerException,
@@ -22,7 +25,7 @@ import { assertFormStepIsValid } from 'src/modules/workflow/workflow-trigger/uti
 type ActivatableWorkflowVersion = Pick<
   WorkflowVersionEntity,
   'id' | 'status' | 'steps'
-> & { trigger: WorkflowTrigger | null };
+> & { trigger: WorkflowTrigger | null; triggers?: WorkflowTrigger[] | null };
 
 export function assertVersionCanBeActivated({
   workflowVersion,
@@ -81,10 +84,9 @@ function assertVersionIsValid(workflowVersion: ActivatableWorkflowVersion) {
     );
   }
 
-  assertTriggerSettingsAreValid(
-    workflowVersion.trigger.type,
-    workflowVersion.trigger.settings,
-  );
+  for (const trigger of workflowVersion.triggers ?? [workflowVersion.trigger]) {
+    assertTriggerSettingsAreValid(trigger.type, trigger.settings);
+  }
 
   workflowVersion.steps.forEach((step) => {
     assertStepIsValid(step);
@@ -281,8 +283,9 @@ function assertCronTriggerSettingsAreValid(settings: any) {
   }
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any
-function assertDatabaseEventTriggerSettingsAreValid(settings: any) {
+function assertDatabaseEventTriggerSettingsAreValid(
+  settings: { eventName?: unknown } | undefined,
+) {
   if (!settings?.eventName) {
     throw new WorkflowTriggerException(
       'No event name provided in database event trigger',
@@ -290,6 +293,17 @@ function assertDatabaseEventTriggerSettingsAreValid(settings: any) {
       {
         userFriendlyMessage: msg`No event name provided in database event trigger`,
       },
+    );
+  }
+
+  if (
+    Array.isArray(settings.eventName) &&
+    !workflowDatabaseEventTriggerSchema.shape.settings.safeParse(settings)
+      .success
+  ) {
+    throw new WorkflowTriggerException(
+      'Invalid record event trigger settings',
+      WorkflowTriggerExceptionCode.INVALID_WORKFLOW_TRIGGER,
     );
   }
 }

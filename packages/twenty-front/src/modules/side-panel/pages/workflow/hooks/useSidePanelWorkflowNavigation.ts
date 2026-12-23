@@ -7,6 +7,8 @@ import { sidePanelWorkflowVersionIdComponentState } from '@/side-panel/pages/wor
 import { type WorkflowRunStepStatus } from '@/workflow/types/Workflow';
 import { useSetInitialWorkflowRunSidePanelTab } from '@/workflow/workflow-diagram/hooks/useSetInitialWorkflowRunSidePanelTab';
 import { workflowSelectedNodeComponentState } from '@/workflow/workflow-diagram/states/workflowSelectedNodeComponentState';
+import { sidePanelWorkflowAddTriggerComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowAddTriggerComponentState';
+import { sidePanelWorkflowTriggerIdComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowTriggerIdComponentState';
 import { t } from '@lingui/core/macro';
 import { useCallback } from 'react';
 import { SidePanelPages } from 'twenty-shared/types';
@@ -27,8 +29,21 @@ export const useSidePanelWorkflowNavigation = () => {
     useSetInitialWorkflowRunSidePanelTab();
 
   const openWorkflowTriggerTypeInSidePanel = useCallback(
-    (workflowId: string) => {
+    (workflowId: string, options?: { triggerId?: string; add?: boolean }) => {
       const pageId = v4();
+
+      store.set(
+        sidePanelWorkflowTriggerIdComponentState.atomFamily({
+          instanceId: pageId,
+        }),
+        options?.triggerId,
+      );
+      store.set(
+        sidePanelWorkflowAddTriggerComponentState.atomFamily({
+          instanceId: pageId,
+        }),
+        options?.add ?? false,
+      );
 
       store.set(
         sidePanelWorkflowIdComponentState.atomFamily({
@@ -74,15 +89,24 @@ export const useSidePanelWorkflowNavigation = () => {
       title,
       icon,
       stepId,
+      triggerId,
       initialStepTab,
     }: {
       workflowId: string;
       title: string;
       icon: IconComponent;
       stepId?: string;
+      triggerId?: string;
       initialStepTab?: { tabListComponentId: string; tabId: string };
     }) => {
       const pageId = v4();
+
+      store.set(
+        sidePanelWorkflowTriggerIdComponentState.atomFamily({
+          instanceId: pageId,
+        }),
+        triggerId,
+      );
 
       if (isDefined(initialStepTab)) {
         store.set(
@@ -189,14 +213,23 @@ export const useSidePanelWorkflowNavigation = () => {
       title,
       icon,
       stepId,
+      triggerId,
     }: {
       workflowId: string;
       workflowVersionId: string;
       title: string;
       icon: IconComponent;
       stepId?: string;
+      triggerId?: string;
     }) => {
       const pageId = v4();
+
+      store.set(
+        sidePanelWorkflowTriggerIdComponentState.atomFamily({
+          instanceId: pageId,
+        }),
+        triggerId,
+      );
 
       store.set(
         sidePanelWorkflowIdComponentState.atomFamily({

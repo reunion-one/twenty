@@ -3,6 +3,7 @@ import { APPLICATION_WORKFLOW_TRIGGER_TYPES } from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
 import {
   buildWorkflowGraph,
+  getWorkflowTriggerLimitError,
   validateWorkflowGraph,
   validateWorkflowExecutionPaths,
   validateWorkflowVariableReferences,
@@ -21,24 +22,36 @@ export const validateApplicationWorkflowVersion = ({
     return [];
   }
 
-  const trigger = version.triggers?.[0];
+  const triggers = version.triggers ?? [];
+  const [trigger] = triggers;
   const steps = version.steps ?? [];
   const messages: string[] = [];
 
+  const limitError = getWorkflowTriggerLimitError(triggers);
+  if (isDefined(limitError)) {
+    messages.push(limitError);
+  }
+
   if (
     !isDefined(trigger) ||
-    version.triggers?.length !== 1 ||
-    !APPLICATION_WORKFLOW_TRIGGER_TYPES.includes(trigger.type)
+    triggers.some(
+      ({ type }) => !APPLICATION_WORKFLOW_TRIGGER_TYPES.includes(type),
+    )
   ) {
     messages.push(
-      `Application workflows require one trigger of type ${APPLICATION_WORKFLOW_TRIGGER_TYPES.join(', ')}`,
+      `Application workflows require at least one trigger of type ${APPLICATION_WORKFLOW_TRIGGER_TYPES.join(', ')}`,
     );
   } else {
     const identities = [
       version.universalIdentifier,
-      'universalIdentifier' in trigger
-        ? trigger.universalIdentifier
-        : undefined,
+      ...triggers.map(
+        (trigger) =>
+          trigger.id ??
+          ('universalIdentifier' in trigger
+            ? trigger.universalIdentifier
+            : undefined),
+      ),
+
       ...steps.map((step) => step.id),
     ].filter(isDefined);
     if (new Set(identities).size !== identities.length) {
@@ -46,7 +59,18 @@ export const validateApplicationWorkflowVersion = ({
         'Version, trigger and steps must have distinct universal identifiers',
       );
     }
-    const content = { trigger, steps };
+    if (
+      triggers.length > 1 &&
+      triggers.some(
+        ({ id, nextStepIds }) =>
+          !isDefined(id) ||
+          JSON.stringify(nextStepIds) !== JSON.stringify(trigger.nextStepIds),
+      )
+    ) {
+      messages.push('Workflow trigger lists need ids and shared nextStepIds');
+    }
+
+    const content = { trigger, triggers, steps };
     const graph = buildWorkflowGraph(content);
     messages.push(
       ...[

@@ -140,7 +140,7 @@ describe('useUpdateWorkflowVersionStep', () => {
     const instance = { instanceId: 'workflow-visualizer-test' };
     jotaiStore.set(flowComponentState.atomFamily(instance), {
       workflowVersionId: 'core-draft-id',
-      trigger: null,
+      triggers: [],
       steps: [],
     });
     jotaiStore.set(workflowDiagramComponentState.atomFamily(instance), {

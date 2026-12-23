@@ -533,9 +533,9 @@ describe('workflow manifest cron trigger', () => {
     version: {
       ...workflow.version,
       trigger: {
-        universalIdentifier: workflow.version.trigger.universalIdentifier,
+        universalIdentifier: workflow.version.trigger!.universalIdentifier,
         type: 'CRON',
-        nextStepIds: workflow.version.trigger.nextStepIds,
+        nextStepIds: workflow.version.trigger!.nextStepIds,
         settings,
       },
     },
@@ -588,9 +588,9 @@ describe('workflow manifest webhook trigger', () => {
     version: {
       ...workflow.version,
       trigger: {
-        universalIdentifier: workflow.version.trigger.universalIdentifier,
+        universalIdentifier: workflow.version.trigger!.universalIdentifier,
         type: 'WEBHOOK',
-        nextStepIds: workflow.version.trigger.nextStepIds,
+        nextStepIds: workflow.version.trigger!.nextStepIds,
         settings,
       },
     },
@@ -640,9 +640,9 @@ describe('workflow manifest database event trigger', () => {
     version: {
       ...workflow.version,
       trigger: {
-        universalIdentifier: workflow.version.trigger.universalIdentifier,
+        universalIdentifier: workflow.version.trigger!.universalIdentifier,
         type: 'DATABASE_EVENT',
-        nextStepIds: workflow.version.trigger.nextStepIds,
+        nextStepIds: workflow.version.trigger!.nextStepIds,
         settings,
       },
     },
@@ -780,7 +780,7 @@ describe('workflow manifest database event trigger', () => {
 
 describe('workflow manifest state stored by the workflow builder', () => {
   const { universalIdentifier: _universalIdentifier, ...triggerWithoutId } =
-    workflow.version.trigger;
+    workflow.version.trigger!;
 
   const withTrigger = (trigger: Record<string, unknown>) => ({
     ...workflow,
@@ -839,4 +839,34 @@ describe('workflow manifest isSystem', () => {
         .success,
     ).toBe(false);
   });
+});
+
+it('@custom refuses two manual triggers', () => {
+  const { trigger, ...version } = workflow.version;
+  expect(
+    workflowManifestSchema.safeParse({
+      ...workflow,
+      version: {
+        ...version,
+        triggers: [
+          {
+            ...trigger,
+            type: 'MANUAL',
+            universalIdentifier: '11111111-1111-4111-8111-111111111111',
+          },
+          {
+            ...trigger,
+            type: 'MANUAL',
+            universalIdentifier: '22222222-2222-4222-8222-222222222222',
+          },
+        ],
+      },
+    }).error?.issues,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        message: 'A workflow can have only one MANUAL trigger',
+      }),
+    ]),
+  );
 });

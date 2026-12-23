@@ -49,7 +49,9 @@ export type AgentTriggerManifest =
   // Replaced by EVENT; still accepted
   | (AgentTriggerManifestBase & {
       type: 'DATABASE_EVENT';
-      settings: DatabaseEventTriggerSettings;
+      settings: Omit<DatabaseEventTriggerSettings, 'eventName'> & {
+        eventName: string;
+      };
     })
   | (AgentTriggerManifestBase & {
       type: 'CRON';

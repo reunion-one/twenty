@@ -18,6 +18,7 @@ import { In } from 'typeorm';
 import { msg } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
 import { v4 as uuidv4 } from 'uuid';
+import { synchronizeWorkflowTriggers } from 'twenty-shared/workflow';
 
 import { type CoreWorkflowDTO } from 'src/engine/core-modules/workflow/dtos/core-workflow.dto';
 import { type DeletedCoreWorkflowDTO } from 'src/engine/core-modules/workflow/dtos/deleted-core-workflow.dto';
@@ -193,7 +194,11 @@ export class CoreWorkflowMutationWorkspaceService {
       return await this.writeDuplicatedContentAndReturn({
         workspaceId,
         duplicatedCoreWorkflowId: duplicatedWorkflow.id,
-        trigger: remappedTrigger,
+        // Trigger ids are universal identifiers in an exported app, so a copy needs its own
+        triggers: synchronizeWorkflowTriggers(
+          sourceVersion.triggers ?? [],
+          remappedTrigger,
+        ).map(({ id: _id, ...trigger }) => trigger),
         steps: remappedSteps,
       });
     } catch (error) {
@@ -213,18 +218,18 @@ export class CoreWorkflowMutationWorkspaceService {
   private async writeDuplicatedContentAndReturn({
     workspaceId,
     duplicatedCoreWorkflowId,
-    trigger,
+    triggers,
     steps,
   }: {
     workspaceId: string;
     duplicatedCoreWorkflowId: string;
-    trigger: NonNullable<WorkflowVersionEntity['triggers']>[number];
+    triggers: WorkflowTrigger[];
     steps: WorkflowAction[];
   }): Promise<CoreWorkflowDTO> {
     await this.writeInitialDraftContent({
       workspaceId,
       coreWorkflowId: duplicatedCoreWorkflowId,
-      trigger,
+      triggers,
       steps,
     });
 
@@ -276,7 +281,8 @@ export class CoreWorkflowMutationWorkspaceService {
       const coreWorkflowVersionId = await this.writeInitialDraftContent({
         workspaceId,
         coreWorkflowId: coreWorkflow.id,
-        ...content,
+        steps: content.steps,
+        triggers: content.trigger ? [content.trigger] : null,
       });
 
       return { coreWorkflow, coreWorkflowVersionId };
@@ -292,12 +298,12 @@ export class CoreWorkflowMutationWorkspaceService {
   private async writeInitialDraftContent({
     workspaceId,
     coreWorkflowId,
-    trigger,
+    triggers,
     steps,
   }: {
     workspaceId: string;
     coreWorkflowId: string;
-    trigger: WorkflowTrigger | null;
+    triggers: WorkflowTrigger[] | null;
     steps: WorkflowAction[] | null;
   }): Promise<string> {
     const initialDraft = await this.coreWorkflowVersionRepository.findOne(
@@ -324,7 +330,7 @@ export class CoreWorkflowMutationWorkspaceService {
       workspaceId,
       coreWorkflowVersionId: initialDraft.id,
       expectedVersion: initialDraft,
-      trigger,
+      triggers,
       steps,
     });
 
@@ -337,7 +343,7 @@ export class CoreWorkflowMutationWorkspaceService {
     steps,
   }: {
     workspaceId: string;
-    trigger: NonNullable<WorkflowVersionEntity['triggers']>[number];
+    trigger: WorkflowTrigger;
     steps: WorkflowAction[];
   }) {
     const sourceToClonedPairs: {
@@ -583,7 +589,7 @@ export class CoreWorkflowMutationWorkspaceService {
           workspaceId,
           coreWorkflowUniversalIdentifier: coreWorkflow.universalIdentifier,
           workspaceWorkflowId: null,
-          trigger: null,
+          triggers: null,
           steps: null,
         },
       );

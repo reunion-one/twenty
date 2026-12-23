@@ -27,6 +27,7 @@ import { useContext } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useIcons } from 'twenty-ui/icon/provider';
+import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/typography';
 
 export const WorkflowDiagramStepNodeReadonly = ({
   id,
@@ -107,7 +108,9 @@ export const WorkflowDiagramStepNodeReadonly = ({
         <WorkflowNodeRightPart>
           <WorkflowNodeLabelWithCounterPart>
             <WorkflowNodeLabel selected={selected}>
-              {nodeLabel}
+              {data.nodeType === 'trigger' && data.triggerNames
+                ? data.name
+                : nodeLabel}
             </WorkflowNodeLabel>
           </WorkflowNodeLabelWithCounterPart>
 
@@ -115,7 +118,11 @@ export const WorkflowDiagramStepNodeReadonly = ({
             highlight={nodeTitleHighlighted}
             selected={selected}
           >
-            {data.name}
+            {data.nodeType === 'trigger' && data.triggerNames ? (
+              <OverflowingTextWithTooltip text={data.triggerNames} />
+            ) : (
+              data.name
+            )}
           </WorkflowNodeTitle>
         </WorkflowNodeRightPart>
       </WorkflowNodeContainer>

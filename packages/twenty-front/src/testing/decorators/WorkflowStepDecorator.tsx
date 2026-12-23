@@ -69,7 +69,9 @@ const WorkflowStepDecoratorContent = ({
         }),
         {
           workflowVersionId: workflowVersion.id,
-          trigger: workflowVersion.trigger,
+          triggers:
+            workflowVersion.triggers ??
+            (workflowVersion.trigger ? [workflowVersion.trigger] : []),
           steps: workflowVersion.steps,
         },
       );

@@ -1,3 +1,4 @@
+import { inputSchemaToOutputSchema } from 'twenty-shared/logic-function';
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
@@ -5,7 +6,7 @@ import { type WorkflowVersion } from '@/workflow/types/Workflow';
 import { getStepOutputSchemaFamilyStateKey } from '@/workflow/utils/getStepOutputSchemaFamilyStateKey';
 import { getWorkflowStepDisplayName } from '@/workflow/utils/getWorkflowStepDisplayName';
 import { getActionIcon } from '@/workflow/workflow-steps/workflow-actions/utils/getActionIcon';
-import { getTriggerDefaultLabel } from '@/workflow/workflow-trigger/utils/getTriggerDefaultLabel';
+import { getTriggerDisplayName } from '@/workflow/workflow-trigger/utils/getTriggerDisplayName';
 import { getTriggerIcon } from '@/workflow/workflow-trigger/utils/getTriggerIcon';
 import { shouldRecomputeOutputSchemaFamilyState } from '@/workflow/workflow-variables/states/shouldRecomputeOutputSchemaFamilyState';
 import { stepsOutputSchemaFamilyState } from '@/workflow/workflow-variables/states/stepsOutputSchemaFamilyState';
@@ -18,13 +19,14 @@ import {
   computeStepOutputSchema,
   shouldComputeOutputSchemaOnFrontend,
 } from '@/workflow/workflow-variables/utils/generate/computeStepOutputSchema';
+import { getTriggerOutputSchemaId } from '@/workflow/workflow-variables/utils/getTriggerOutputSchemaId';
 import { resolvePersistedStepOutputSchema } from '@/workflow/workflow-variables/utils/resolvePersistedStepOutputSchema';
 import { translatePersistedOutputSchemaLabels } from '@/workflow/workflow-variables/utils/translatePersistedOutputSchemaLabels';
 import { useLingui } from '@lingui/react/macro';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
 import { isDefined } from 'twenty-shared/utils';
-import { isBaseOutputSchemaV2, TRIGGER_STEP_ID } from 'twenty-shared/workflow';
+import { isBaseOutputSchemaV2 } from 'twenty-shared/workflow';
 import { useToast } from 'twenty-ui/components/feedback';
 import { ComputeStepOutputSchemaDocument } from '~/generated/graphql';
 
@@ -32,12 +34,34 @@ export const useStepsOutputSchema = () => {
   const store = useStore();
   const client = useApolloCoreClient();
   const { enqueueToast } = useToast();
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
+
+  const locale = i18n.locale;
 
   const populateStepsOutputSchema = useCallback(
     (workflowVersion: WorkflowVersion) => {
       const objectMetadataItems = store.get(objectMetadataItemsSelector.atom);
-      const locale = i18n.locale;
+
+      store.set(
+        stepsOutputSchemaFamilyState.atomFamily(
+          getStepOutputSchemaFamilyStateKey(workflowVersion.id, 'triggeredBy'),
+        ),
+        {
+          id: 'triggeredBy',
+          name: t`Triggered by`,
+          type: 'WEBHOOK',
+          icon: 'IconVariable',
+          outputSchema: inputSchemaToOutputSchema([
+            {
+              type: 'object',
+              properties: {
+                type: { type: 'string', label: t`Type` },
+                name: { type: 'string', label: t`Name` },
+              },
+            },
+          ]),
+        },
+      );
 
       const isComputedInLocale = (stepKey: string) =>
         store.get(stepsOutputSchemaLocaleFamilyState.atomFamily(stepKey)) ===
@@ -128,12 +152,15 @@ export const useStepsOutputSchema = () => {
         }
       });
 
-      const trigger = workflowVersion.trigger;
+      const triggers =
+        workflowVersion.triggers ??
+        (workflowVersion.trigger ? [workflowVersion.trigger] : []);
 
-      if (isDefined(trigger)) {
+      for (const trigger of triggers) {
+        const outputId = getTriggerOutputSchemaId(trigger);
         const triggerKey = getStepOutputSchemaFamilyStateKey(
           workflowVersion.id,
-          TRIGGER_STEP_ID,
+          outputId,
         );
 
         const shouldRecompute = store.get(
@@ -144,8 +171,12 @@ export const useStepsOutputSchema = () => {
           trigger.type,
         );
 
-        if (!shouldRecompute && isComputedInLocale(triggerKey)) {
-          return;
+        if (
+          !isDefined(trigger.id) &&
+          !shouldRecompute &&
+          isComputedInLocale(triggerKey)
+        ) {
+          continue;
         }
 
         const triggerIconKey = getTriggerIcon(trigger);
@@ -161,13 +192,8 @@ export const useStepsOutputSchema = () => {
             });
 
         const triggerOutputSchema: StepOutputSchemaV2 = {
-          id: TRIGGER_STEP_ID,
-          name: getWorkflowStepDisplayName({
-            name: isDefined(trigger.name)
-              ? trigger.name
-              : getTriggerDefaultLabel(trigger),
-            type: trigger.type,
-          }),
+          id: outputId,
+          name: getTriggerDisplayName(trigger),
           type: trigger.type,
           icon: triggerIconKey,
           outputSchema: (outputSchema ?? {}) as OutputSchemaV2,
@@ -187,7 +213,7 @@ export const useStepsOutputSchema = () => {
         );
       }
     },
-    [store, client, enqueueToast, i18n.locale],
+    [store, client, enqueueToast, locale, t],
   );
 
   const markStepForRecomputation = useCallback(

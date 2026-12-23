@@ -20,18 +20,25 @@ export const VariableChip = ({
   const { t } = useLingui();
   const theme = useTheme();
 
-  const { variableLabel, variablePathLabel } = useSearchVariable({
-    stepId: extractRawVariableNamePart({
+  const { variableLabel, variablePathLabel, missingTriggerNames } =
+    useSearchVariable({
+      stepId: extractRawVariableNamePart({
+        rawVariableName,
+        part: 'stepId',
+      }),
       rawVariableName,
-      part: 'stepId',
-    }),
-    rawVariableName,
-    isFullRecord,
-  });
+      isFullRecord,
+    });
 
   const isVariableNotFound = !isDefined(variableLabel);
   const label = isVariableNotFound ? t`Not Found` : variableLabel;
-  const title = isVariableNotFound ? t`Variable not found` : variablePathLabel;
+  const hasWarning = (missingTriggerNames?.length ?? 0) > 0;
+  const missing = missingTriggerNames?.join(', ') ?? '';
+  const title = isVariableNotFound
+    ? t`Variable not found`
+    : hasWarning
+      ? t`Unavailable from: ${missing}`
+      : variablePathLabel;
 
   return (
     <BaseChip
@@ -41,11 +48,11 @@ export const VariableChip = ({
       removeAriaLabel={t`Remove variable`}
       danger={isVariableNotFound}
       leftIcon={
-        isVariableNotFound ? (
+        isVariableNotFound || hasWarning ? (
           <IconAlertTriangle
             size={theme.icon.size.sm}
             stroke={theme.icon.stroke.sm}
-            color={theme.color.red}
+            color={isVariableNotFound ? theme.color.red : theme.color.orange}
           />
         ) : undefined
       }

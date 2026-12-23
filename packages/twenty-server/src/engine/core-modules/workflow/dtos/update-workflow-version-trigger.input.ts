@@ -15,7 +15,10 @@ export class UpdateWorkflowVersionTriggerInput {
 
   @Field(() => graphqlTypeJson, {
     description: 'Trigger to update in JSON format',
-    nullable: false,
+    nullable: true,
   })
-  trigger: WorkflowTrigger;
+  trigger?: WorkflowTrigger | null;
+
+  @Field(() => [graphqlTypeJson], { nullable: true })
+  triggers?: WorkflowTrigger[] | null;
 }

@@ -23,7 +23,16 @@ import { WorkflowDatabaseEventTriggerListener } from 'src/modules/workflow/workf
 import { WorkflowTriggerDispatchWorkspaceService } from 'src/modules/workflow/workflow-trigger/workspace-services/workflow-trigger-dispatch.workspace-service';
 
 describe('@custom restored workflow trigger', () => {
-  it('enqueues only the matching restored trigger with the restored record and its relations', async () => {
+  it.each([
+    {
+      name: 'enqueues only the matching restored trigger with the restored record and its relations',
+      action: 'restored',
+    },
+    {
+      name: '@custom enqueues a delete for a list trigger filtered on after, with related records',
+      action: 'deleted',
+    },
+  ])('$name', async ({ action: firedAction }) => {
     const person = getFlatObjectMetadataMock({
       id: 'person-object',
       universalIdentifier: 'person-object',
@@ -71,7 +80,10 @@ describe('@custom restored workflow trigger', () => {
       applicationId: application.id,
       type: AutomatedTriggerType.DATABASE_EVENT,
       settings: {
-        eventName: `person.${action}`,
+        eventName:
+          firedAction === 'deleted' && action === 'deleted'
+            ? ['person.created', 'person.deleted']
+            : `person.${action}`,
         fields: ['name'],
         filter: {
           stepFilterGroups: [
@@ -166,10 +178,14 @@ describe('@custom restored workflow trigger', () => {
       companyId: 'company-1',
       deletedAt: '2026-12-01T00:00:00Z',
     };
-    const after = { ...before, name: 'Restored', deletedAt: null };
+    const after = {
+      ...before,
+      name: 'Restored',
+      deletedAt: firedAction === 'deleted' ? before.deletedAt : null,
+    };
 
-    await listener.handleObjectRecordRestoreEvent({
-      name: 'person.restored',
+    const eventBatch = {
+      name: `person.${firedAction}`,
       workspaceId: 'workspace',
       objectMetadata: person,
       events: [
@@ -189,14 +205,20 @@ describe('@custom restored workflow trigger', () => {
           },
         },
       ],
-    });
+    };
+
+    if (firedAction === 'deleted') {
+      await listener.handleObjectRecordDeleteEvent(eventBatch);
+    } else {
+      await listener.handleObjectRecordRestoreEvent(eventBatch);
+    }
 
     expect(enqueueTriggerOrFailRun).toHaveBeenCalledTimes(1);
     expect(enqueueTriggerOrFailRun).toHaveBeenCalledWith(
       expect.objectContaining({
         jobData: expect.objectContaining({
-          workflowId: 'workflow-restored',
-          coreWorkflowVersionId: 'version-restored',
+          workflowId: `workflow-${firedAction}`,
+          coreWorkflowVersionId: `version-${firedAction}`,
           payload: expect.objectContaining({
             recordId: 'record-1',
             properties: expect.objectContaining({
@@ -205,7 +227,7 @@ describe('@custom restored workflow trigger', () => {
               }),
               after: expect.objectContaining({
                 name: 'Restored',
-                deletedAt: null,
+                deletedAt: after.deletedAt,
                 company: { id: 'company-1', name: 'Acme' },
               }),
             }),

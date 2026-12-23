@@ -28,7 +28,7 @@ const buildStep = ({
 
 const localFlow = {
   workflowVersionId: 'active-version',
-  trigger: null,
+  triggers: [],
   steps: [
     buildStep({ id: 'a', name: 'local a' }),
     buildStep({ id: 'b', name: 'local b' }),
@@ -37,7 +37,7 @@ const localFlow = {
 
 const serverFlow = {
   workflowVersionId: 'draft-version',
-  trigger: null,
+  triggers: [],
   steps: [
     buildStep({ id: 'a', name: 'server a' }),
     buildStep({ id: 'b', name: 'server b' }),
@@ -50,7 +50,7 @@ describe('buildFlowWithLocalEdits', () => {
       buildFlowWithLocalEdits({ serverFlow, localFlow, localFlowKeys: ['a'] }),
     ).toEqual({
       workflowVersionId: 'draft-version',
-      trigger: null,
+      triggers: [],
       steps: [
         buildStep({ id: 'a', name: 'local a' }),
         buildStep({ id: 'b', name: 'server b' }),
@@ -74,9 +74,9 @@ describe('buildFlowWithLocalEdits', () => {
     expect(
       buildFlowWithLocalEdits({
         serverFlow,
-        localFlow: { ...localFlow, trigger: localTrigger },
+        localFlow: { ...localFlow, triggers: [localTrigger] },
         localFlowKeys: [TRIGGER_STEP_ID],
-      }).trigger,
+      }).triggers[0],
     ).toBe(localTrigger);
   });
 });

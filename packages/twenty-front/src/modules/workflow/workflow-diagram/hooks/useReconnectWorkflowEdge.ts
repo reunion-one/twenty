@@ -11,7 +11,10 @@ import { useUpdateTrigger } from '@/workflow/workflow-trigger/hooks/useUpdateTri
 import { type Connection } from '@xyflow/react';
 import { useStore } from 'jotai';
 import { isDefined } from 'twenty-shared/utils';
-import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
+import {
+  synchronizeWorkflowTriggers,
+  TRIGGER_STEP_ID,
+} from 'twenty-shared/workflow';
 import { isDeeplyEqual } from '~/utils/isDeeplyEqual';
 
 export const useReconnectWorkflowEdge = () => {
@@ -19,7 +22,7 @@ export const useReconnectWorkflowEdge = () => {
   const flowCallbackState =
     useAtomComponentStateCallbackState(flowComponentState);
   const { updateStepNow } = useUpdateStep();
-  const { updateTriggerNow } = useUpdateTrigger();
+  const { updateTriggersNow } = useUpdateTrigger();
 
   const reconnectEdge = async (
     oldEdge: WorkflowDiagramEdge,
@@ -49,7 +52,7 @@ export const useReconnectWorkflowEdge = () => {
     }
 
     if (oldEdge.source === TRIGGER_STEP_ID) {
-      const trigger = flow.trigger;
+      const trigger = flow.triggers[0];
       const nextStepIds = getReconnectedStepIds({
         nextStepIds: trigger?.nextStepIds,
         oldTargetId: oldEdge.target,
@@ -59,10 +62,12 @@ export const useReconnectWorkflowEdge = () => {
       if (isDefined(trigger) && isDefined(nextStepIds)) {
         const updatedTrigger = { ...trigger, nextStepIds };
 
-        await updateTriggerNow(updatedTrigger);
+        await updateTriggersNow(
+          synchronizeWorkflowTriggers(flow.triggers, updatedTrigger),
+        );
 
         return isDeeplyEqual(
-          store.get(flowCallbackState)?.trigger?.nextStepIds,
+          store.get(flowCallbackState)?.triggers[0]?.nextStepIds,
           nextStepIds,
         );
       }

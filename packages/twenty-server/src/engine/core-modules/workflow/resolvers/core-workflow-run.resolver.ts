@@ -8,6 +8,7 @@ import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/wo
 import { PreventNestToAutoLogGraphqlErrorsFilter } from 'src/engine/core-modules/graphql/filters/prevent-nest-to-auto-log-graphql-errors.filter';
 import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { RunCoreWorkflowVersionInput } from 'src/engine/core-modules/workflow/dtos/run-core-workflow-version.input';
+import { RunWorkflowInput } from 'src/engine/core-modules/workflow/dtos/run-workflow.input';
 import { RunWorkflowVersionDTO } from 'src/engine/core-modules/workflow/dtos/run-workflow-version.dto';
 import { WorkflowQueryValidationGraphqlApiExceptionFilter } from 'src/engine/core-modules/workflow/filters/workflow-query-validation-graphql-api-exception.filter';
 import { WorkflowRunGraphqlApiExceptionFilter } from 'src/engine/core-modules/workflow/filters/workflow-run-graphql-api-exception.filter';
@@ -58,6 +59,7 @@ export class CoreWorkflowRunResolver {
     {
       coreWorkflowVersionId,
       workflowRunId,
+      triggerId,
       payload,
     }: RunCoreWorkflowVersionInput,
   ): Promise<RunWorkflowVersionDTO> {
@@ -65,7 +67,18 @@ export class CoreWorkflowRunResolver {
       authContext: getWorkspaceAuthContext(),
       coreWorkflowVersionId,
       workflowRunId: workflowRunId ?? undefined,
+      triggerId: triggerId ?? undefined,
       payload,
+    });
+  }
+
+  @Mutation(() => RunWorkflowVersionDTO)
+  async runWorkflow(
+    @Args('input') input: RunWorkflowInput,
+  ): Promise<RunWorkflowVersionDTO> {
+    return this.coreWorkflowVersionRunService.runByUniversalIdentifier({
+      authContext: getWorkspaceAuthContext(),
+      ...input,
     });
   }
 }

@@ -3,6 +3,7 @@ import { parse } from 'path';
 import { isNonEmptyString } from '@sniptt/guards';
 import {
   isAppEventTriggerManifestSettings,
+  type DatabaseEventTriggerSettings,
   type LogicFunctionManifest,
 } from 'twenty-shared/application';
 import { LOGIC_FUNCTION_MAX_RETRY_LIMIT } from 'twenty-shared/logic-function';
@@ -25,7 +26,10 @@ const resolveExecutionMode = ({
   applicationSourceType,
   existingFlatLogicFunctionMaps,
 }: {
-  logicFunctionManifest: LogicFunctionManifest;
+  logicFunctionManifest: Pick<
+    LogicFunctionManifest,
+    'universalIdentifier' | 'builtHandlerChecksum'
+  >;
   applicationSourceType: ApplicationRegistrationSourceType;
   existingFlatLogicFunctionMaps: AllFlatEntityMaps['flatLogicFunctionMaps'];
 }): LogicFunctionExecutionMode => {
@@ -59,7 +63,7 @@ const resolveExecutionMode = ({
 const toStoredEventTriggerSettings = (
   eventTriggerSettings:
     | LogicFunctionManifest['eventTriggerSettings']
-    | LogicFunctionManifest['databaseEventTriggerSettings'],
+    | DatabaseEventTriggerSettings,
 ): Pick<
   UniversalFlatLogicFunction,
   'databaseEventTriggerSettings' | 'appEventTriggerSettings'
@@ -95,7 +99,12 @@ export const fromLogicFunctionManifestToUniversalFlatLogicFunction = ({
   connectionFlowLogicFunctionUniversalIdentifiers,
   now,
 }: {
-  logicFunctionManifest: LogicFunctionManifest;
+  logicFunctionManifest: Omit<
+    LogicFunctionManifest,
+    'databaseEventTriggerSettings'
+  > & {
+    databaseEventTriggerSettings?: DatabaseEventTriggerSettings;
+  };
   applicationUniversalIdentifier: string;
   applicationSourceType: ApplicationRegistrationSourceType;
   existingFlatLogicFunctionMaps: AllFlatEntityMaps['flatLogicFunctionMaps'];

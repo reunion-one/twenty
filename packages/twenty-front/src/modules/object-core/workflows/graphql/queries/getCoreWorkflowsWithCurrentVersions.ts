@@ -25,6 +25,7 @@ export const GET_CORE_WORKFLOWS_WITH_CURRENT_VERSIONS = gql`
         label
         status
         trigger
+        triggers
         steps
         createdAt
         updatedAt

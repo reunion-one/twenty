@@ -48,7 +48,7 @@ describe('getDisplayedWorkflowDiagramWithDroppedNode', () => {
     const { nodes } = getDisplayedWorkflowDiagramWithDroppedNode({
       diagram,
       flow: {
-        trigger: { position: TRIGGER_POSITION },
+        triggers: [{ position: TRIGGER_POSITION }],
         steps: [{ id: 'new-branch' }, { id: 'new-branch-child' }],
       },
       droppedNode: { id: 'new-branch', position: DROP_POSITION },
@@ -67,7 +67,7 @@ describe('getDisplayedWorkflowDiagramWithDroppedNode', () => {
     const { nodes } = getDisplayedWorkflowDiagramWithDroppedNode({
       diagram,
       flow: {
-        trigger: { position: undefined },
+        triggers: [{ position: undefined }],
         steps: [{ id: 'new-branch' }, { id: 'new-branch-child' }],
       },
       droppedNode: { id: 'new-branch', position: DROP_POSITION },

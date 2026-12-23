@@ -5,7 +5,7 @@ describe('applyPositionsToFlow', () => {
   it('writes the given positions on the trigger and the matching steps only', () => {
     const result = applyPositionsToFlow({
       flow: {
-        trigger: {},
+        triggers: [{}],
         steps: [{ id: 'first' }, { id: 'second' }],
       },
       positions: [
@@ -15,7 +15,7 @@ describe('applyPositionsToFlow', () => {
     });
 
     expect(result).toEqual({
-      trigger: { position: { x: 1, y: 2 } },
+      triggers: [{ position: { x: 1, y: 2 } }],
       steps: [{ id: 'first' }, { id: 'second', position: { x: 3, y: 4 } }],
     });
   });
@@ -24,7 +24,7 @@ describe('applyPositionsToFlow', () => {
     expect(
       applyPositionsToFlow({
         flow: {
-          trigger: { position: { x: 1, y: 2 } },
+          triggers: [{ position: { x: 1, y: 2 } }],
           steps: [{ id: 'first', position: { x: 3, y: 4 } }],
         },
         positions: [
@@ -33,7 +33,7 @@ describe('applyPositionsToFlow', () => {
         ],
       }),
     ).toEqual({
-      trigger: { position: undefined },
+      triggers: [{ position: undefined }],
       steps: [{ id: 'first', position: undefined }],
     });
   });

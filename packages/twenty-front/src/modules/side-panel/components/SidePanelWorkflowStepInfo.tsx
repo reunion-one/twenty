@@ -2,12 +2,14 @@ import { AppChip } from '@/applications/components/AppChip';
 import { useLogicFunctionThirdPartyApplicationInformation } from '@/logic-functions/hooks/useLogicFunctionThirdPartyApplicationInformation';
 import { useUpdateSidePanelPageInfo } from '@/side-panel/hooks/useUpdateSidePanelPageInfo';
 import { useSidePanelWorkflowIdOrThrow } from '@/side-panel/pages/workflow/hooks/useSidePanelWorkflowIdOrThrow';
+import { sidePanelWorkflowRunIdComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowRunIdComponentState';
 import { sidePanelWorkflowStepIdComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowStepIdComponentState';
 import { sidePanelPageInfoSelector } from '@/side-panel/states/sidePanelPageInfoSelector';
 import { TitleInput } from '@/ui/input/components/TitleInput';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { flowComponentState } from '@/workflow/states/flowComponentState';
+import { useWorkflowRun } from '@/workflow/hooks/useWorkflowRun';
 import { useWorkflowWithCurrentVersion } from '@/workflow/hooks/useWorkflowWithCurrentVersion';
 import { getStepDefinitionOrThrow } from '@/workflow/utils/getStepDefinitionOrThrow';
 import { getWorkflowStepDisplayName } from '@/workflow/utils/getWorkflowStepDisplayName';
@@ -26,8 +28,12 @@ import { isDefined } from 'twenty-shared/utils';
 import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
 import { useIcons } from 'twenty-ui/icon/provider';
 import { HeaderIdentifier } from '@/ui/layout/page/components/HeaderIdentifier';
+import { sidePanelWorkflowTestTriggersComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowTestTriggersComponentState';
+import { sidePanelWorkflowTriggerIdComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowTriggerIdComponentState';
+import { getTriggerDisplayName } from '@/workflow/workflow-trigger/utils/getTriggerDisplayName';
 import { useTheme } from 'twenty-ui/theme';
 import { useLingui } from '@lingui/react/macro';
+import { IconBolt } from 'twenty-ui/icon';
 
 export const SidePanelWorkflowStepInfo = ({
   sidePanelPageInstanceId,
@@ -38,7 +44,15 @@ export const SidePanelWorkflowStepInfo = ({
   const theme = useTheme();
   const { getIcon } = useIcons();
 
-  const sidePanelPage = useAtomStateValue(sidePanelPageInfoSelector).page;
+  const {
+    page: sidePanelPage,
+    title: pageTitle,
+    Icon: PageIcon,
+  } = useAtomStateValue(sidePanelPageInfoSelector);
+  const sidePanelWorkflowTestTriggers = useAtomComponentStateValue(
+    sidePanelWorkflowTestTriggersComponentState,
+    sidePanelPageInstanceId,
+  );
 
   const workflowId = useSidePanelWorkflowIdOrThrow();
 
@@ -66,13 +80,33 @@ export const SidePanelWorkflowStepInfo = ({
   const flow = useAtomComponentStateValue(flowComponentState, instanceId);
   const { content } = useWorkflowVersionContent(workflowVersionId);
 
-  const trigger = flow?.trigger ?? content?.trigger ?? null;
-  const steps = flow?.steps ?? content?.steps ?? null;
+  const sidePanelWorkflowTriggerId = useAtomComponentStateValue(
+    sidePanelWorkflowTriggerIdComponentState,
+    sidePanelPageInstanceId,
+  );
+  const sidePanelWorkflowRunId = useAtomComponentStateValue(
+    sidePanelWorkflowRunIdComponentState,
+    sidePanelPageInstanceId,
+  );
+  const runFlow = useWorkflowRun({
+    workflowRunId: sidePanelWorkflowRunId ?? '',
+  })?.state?.flow;
+
+  const triggers = isDefined(runFlow)
+    ? [runFlow.trigger]
+    : (flow?.triggers ?? content?.triggers ?? []);
+  const trigger =
+    (isDefined(sidePanelWorkflowTriggerId)
+      ? triggers.find(({ id }) => id === sidePanelWorkflowTriggerId)
+      : triggers.length > 1
+        ? undefined
+        : (triggers[0] ?? content?.trigger)) ?? null;
+  const steps = runFlow?.steps ?? flow?.steps ?? content?.steps ?? null;
 
   const isTriggerStep = sidePanelWorkflowStepId === TRIGGER_STEP_ID;
 
   const stepDefinition =
-    isDefined(sidePanelWorkflowStepId) && isDefined(trigger)
+    isDefined(sidePanelWorkflowStepId) && (!isTriggerStep || isDefined(trigger))
       ? isTriggerStep || isDefined(steps)
         ? getStepDefinitionOrThrow({
             stepId: sidePanelWorkflowStepId,
@@ -104,15 +138,19 @@ export const SidePanelWorkflowStepInfo = ({
       : '';
 
   const displayedStepName =
-    isReadonly &&
-    isDefined(stepDefinition) &&
-    isDefined(stepDefinition.definition) &&
-    isDefined(stepDefinition.definition.name)
-      ? getWorkflowStepDisplayName({
-          name: stepDefinition.definition.name,
-          type: stepDefinition.definition.type,
-        })
-      : stepName;
+    isTrigger &&
+    isDefined(trigger) &&
+    (isReadonly || isDefined(sidePanelWorkflowTriggerId))
+      ? getTriggerDisplayName(trigger)
+      : isReadonly &&
+          isDefined(stepDefinition) &&
+          isDefined(stepDefinition.definition) &&
+          isDefined(stepDefinition.definition.name)
+        ? getWorkflowStepDisplayName({
+            name: stepDefinition.definition.name,
+            type: stepDefinition.definition.type,
+          })
+        : stepName;
 
   const [editedTitle, setEditedTitle] = useState<string | null>(null);
 
@@ -125,6 +163,25 @@ export const SidePanelWorkflowStepInfo = ({
   const handleTitleChange = (newTitle: string) => {
     setEditedTitle(newTitle);
   };
+
+  const isTriggerList =
+    isTriggerStep &&
+    triggers.length > 1 &&
+    !isDefined(sidePanelWorkflowTriggerId);
+
+  if (isTriggerList || isDefined(sidePanelWorkflowTestTriggers)) {
+    const HeaderIcon = isTriggerList ? IconBolt : (PageIcon ?? IconBolt);
+
+    return (
+      <HeaderIdentifier
+        icon={
+          <HeaderIcon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
+        }
+        iconColor={getTriggerIconColor('MANUAL')}
+        title={isTriggerList ? t`Triggers` : pageTitle}
+      />
+    );
+  }
 
   if (
     !isDefined(workflowId) ||
@@ -155,7 +212,11 @@ export const SidePanelWorkflowStepInfo = ({
   const Icon = getIcon(headerIcon ?? 'IconDefault');
 
   const saveTitle = () => {
-    if (!isDefined(workflowVersionId) || !isDefined(workflowId)) {
+    if (
+      !isDefined(workflowVersionId) ||
+      !isDefined(workflowId) ||
+      (isTrigger && editedTitle === null)
+    ) {
       return;
     }
 

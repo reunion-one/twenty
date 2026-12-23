@@ -11,6 +11,8 @@ import { getPreviousSteps } from '@/workflow/workflow-steps/utils/getWorkflowPre
 import { type StepOutputSchemaV2 } from '@/workflow/workflow-variables/types/StepOutputSchemaV2';
 import { filterOutputSchema } from '@/workflow/workflow-variables/utils/filterOutputSchema';
 import { shouldSuggestTestingStep } from '@/workflow/workflow-variables/utils/shouldSuggestTestingStep';
+import { useSidePanelWorkflowTriggerId } from '@/side-panel/pages/workflow/hooks/useSidePanelWorkflowTriggerId';
+import { getTriggerOutputSchemaId } from '@/workflow/workflow-variables/utils/getTriggerOutputSchemaId';
 import { isDefined, isEmptyObject } from 'twenty-shared/utils';
 
 export const useAvailableVariablesInWorkflowStep = ({
@@ -26,6 +28,15 @@ export const useAvailableVariablesInWorkflowStep = ({
     workflowSelectedNodeComponentState,
   );
   const flow = useFlowOrThrow();
+  const sidePanelWorkflowTriggerId = useSidePanelWorkflowTriggerId();
+  const triggerIds = flow.triggers
+    .filter(
+      (trigger) =>
+        workflowSelectedNode !== TRIGGER_STEP_ID ||
+        !isDefined(sidePanelWorkflowTriggerId) ||
+        trigger.id === sidePanelWorkflowTriggerId,
+    )
+    .map(getTriggerOutputSchemaId);
   const steps = flow.steps ?? [];
   const currentStep = steps.find((step) => step.id === workflowSelectedNode);
 
@@ -36,7 +47,10 @@ export const useAvailableVariablesInWorkflowStep = ({
   const availableStepsOutputSchema: StepOutputSchemaV2[] =
     useAtomFamilySelectorValue(stepsOutputSchemaFamilySelector, {
       workflowVersionId: flow.workflowVersionId,
-      stepIds: [TRIGGER_STEP_ID, ...previousStepIds],
+      stepIds:
+        workflowSelectedNode === TRIGGER_STEP_ID
+          ? triggerIds
+          : [...triggerIds, 'triggeredBy', ...previousStepIds],
     });
 
   const availableVariablesInWorkflowStep = availableStepsOutputSchema

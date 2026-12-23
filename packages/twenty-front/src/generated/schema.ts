@@ -217,6 +217,7 @@ export type CoreWorkflowVersionDto = {
   status: CoreWorkflowVersionStatus;
   steps?: Maybe<Scalars['JSON']['output']>;
   trigger?: Maybe<Scalars['JSON']['output']>;
+  triggers?: Maybe<Array<Scalars['JSON']['output']>>;
   updatedAt: Scalars['String']['output'];
   workspaceWorkflowId?: Maybe<Scalars['UUID']['output']>;
 };
@@ -476,6 +477,7 @@ export type Mutation = {
   generateSignedDpa: GenerateSignedDpaResult;
   retryWorkflowRun: WorkflowRun;
   runCoreWorkflowVersion: RunWorkflowVersion;
+  runWorkflow: RunWorkflowVersion;
   stopWorkflowRun: WorkflowRun;
   submitFormStep: Scalars['Boolean']['output'];
   testHttpRequest: TestHttpRequest;
@@ -576,6 +578,11 @@ export type MutationRetryWorkflowRunArgs = {
 
 export type MutationRunCoreWorkflowVersionArgs = {
   input: RunCoreWorkflowVersionInput;
+};
+
+
+export type MutationRunWorkflowArgs = {
+  input: RunWorkflowInput;
 };
 
 
@@ -828,8 +835,14 @@ export type RunCoreWorkflowVersionInput = {
   coreWorkflowVersionId: Scalars['UUID']['input'];
   /** Execution result in JSON format */
   payload?: InputMaybe<Scalars['JSON']['input']>;
+  triggerId?: InputMaybe<Scalars['UUID']['input']>;
   /** Workflow run ID */
   workflowRunId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+export type RunWorkflowInput = {
+  payload?: InputMaybe<Scalars['JSON']['input']>;
+  workflowUniversalIdentifier: Scalars['UUID']['input'];
 };
 
 export type RunWorkflowVersion = {
@@ -1068,7 +1081,8 @@ export type UpdateCoreWorkflowVersionTriggerInput = {
   /** Core workflow version ID */
   coreWorkflowVersionId: Scalars['UUID']['input'];
   /** Trigger to update in JSON format */
-  trigger: Scalars['JSON']['input'];
+  trigger?: InputMaybe<Scalars['JSON']['input']>;
+  triggers?: InputMaybe<Array<Scalars['JSON']['input']>>;
 };
 
 export type UpdateWorkflowRunStepInput = {
@@ -1158,4 +1172,5 @@ export type WorkflowVersionStepChanges = {
 export type WorkflowVersionTrigger = {
   __typename?: 'WorkflowVersionTrigger';
   trigger?: Maybe<Scalars['JSON']['output']>;
+  triggers?: Maybe<Array<Scalars['JSON']['output']>>;
 };

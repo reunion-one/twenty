@@ -8,7 +8,10 @@ import { buildDatabaseEventTriggerManifestLookup } from 'src/engine/core-modules
 import { buildExportedCoverageEntry } from 'src/engine/core-modules/application/application-manifest/utils/build-exported-coverage-entry.util';
 import { getUnreproducedPropertiesReason } from 'src/engine/core-modules/application/application-manifest/utils/get-unreproduced-properties-reason.util';
 import { getUnresolvableReferenceReason } from 'src/engine/core-modules/application/application-manifest/utils/get-unresolvable-reference-reason.util';
-import { resolveAgentTriggerManifestsOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/resolve-agent-trigger-manifests-or-throw.util';
+import {
+  resolveAgentTriggerManifestsOrThrow,
+  type ResolvedAgentTriggerManifest,
+} from 'src/engine/core-modules/application/application-manifest/utils/resolve-agent-trigger-manifests-or-throw.util';
 import { sortFlatEntitiesByUniversalIdentifier } from 'src/engine/core-modules/application/application-manifest/utils/sort-flat-entities-by-universal-identifier.util';
 import { ApplicationException } from 'src/engine/core-modules/application/application.exception';
 import { ApplicationExportCoverageStatus } from 'src/engine/core-modules/application/enums/application-export-coverage-status.enum';
@@ -61,7 +64,13 @@ export const reconstructAgentsManifest = ({
   // The sync compiles each printed condition back into a tree, so the reproduction does too
   const resolveAgentManifestTriggers = (
     agentManifest: AgentManifest,
-  ): { manifest: AgentManifest } | { reason: string } => {
+  ):
+    | {
+        manifest: Omit<AgentManifest, 'triggers'> & {
+          triggers?: ResolvedAgentTriggerManifest[];
+        };
+      }
+    | { reason: string } => {
     try {
       return {
         manifest: {
@@ -111,17 +120,28 @@ export const reconstructAgentsManifest = ({
       return { reason: unresolvableRoleReason };
     }
 
-    const manifest = fromFlatAgentToAgentManifest({
-      flatAgent: {
-        ...flatAgent,
-        triggers: printAgentTriggers({
-          triggers: flatAgent.triggers,
-          flatObjectMetadataMaps: allFlatEntityMaps.flatObjectMetadataMaps,
-          flatFieldMetadataMaps: allFlatEntityMaps.flatFieldMetadataMaps,
-        }),
-      },
-      roleUniversalIdentifier: flatRoleTarget?.roleUniversalIdentifier,
-    });
+    let manifest: AgentManifest;
+
+    try {
+      manifest = fromFlatAgentToAgentManifest({
+        flatAgent: {
+          ...flatAgent,
+          triggers: printAgentTriggers({
+            triggers: flatAgent.triggers,
+            flatObjectMetadataMaps: allFlatEntityMaps.flatObjectMetadataMaps,
+            flatFieldMetadataMaps: allFlatEntityMaps.flatFieldMetadataMaps,
+          }),
+        },
+        roleUniversalIdentifier: flatRoleTarget?.roleUniversalIdentifier,
+        lookup: databaseEventTriggerManifestLookup,
+      });
+    } catch (error) {
+      if (error instanceof ApplicationException) {
+        return { reason: error.message };
+      }
+
+      throw error;
+    }
     const resolution = resolveAgentManifestTriggers(manifest);
 
     if ('reason' in resolution) {

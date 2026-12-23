@@ -6,7 +6,7 @@ describe('hasUnpositionedWorkflowNode', () => {
   it('returns false when the trigger and every step have a position', () => {
     expect(
       hasUnpositionedWorkflowNode({
-        trigger: { position: POSITION },
+        triggers: [{ position: POSITION }],
         steps: [{ position: POSITION }],
       }),
     ).toBe(false);
@@ -15,7 +15,7 @@ describe('hasUnpositionedWorkflowNode', () => {
   it('returns true when a step has no position', () => {
     expect(
       hasUnpositionedWorkflowNode({
-        trigger: { position: POSITION },
+        triggers: [{ position: POSITION }],
         steps: [{ position: POSITION }, {}],
       }),
     ).toBe(true);
@@ -24,7 +24,7 @@ describe('hasUnpositionedWorkflowNode', () => {
   it('returns true when the trigger has no position', () => {
     expect(
       hasUnpositionedWorkflowNode({
-        trigger: { position: null },
+        triggers: [{ position: null }],
         steps: [{ position: POSITION }],
       }),
     ).toBe(true);
@@ -33,7 +33,7 @@ describe('hasUnpositionedWorkflowNode', () => {
   it('ignores a missing trigger', () => {
     expect(
       hasUnpositionedWorkflowNode({
-        trigger: null,
+        triggers: [],
         steps: [{ position: POSITION }],
       }),
     ).toBe(false);

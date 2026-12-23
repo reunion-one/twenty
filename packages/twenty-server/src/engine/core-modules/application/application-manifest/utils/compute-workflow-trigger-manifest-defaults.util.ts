@@ -16,7 +16,11 @@ export const computeWorkflowTriggerManifestDefaults = (
     case 'DATABASE_EVENT':
       return {
         name: WORKFLOW_TRIGGER_DEFAULT_NAMES.DATABASE_EVENT[
-          trigger.settings.action
+          Array.isArray(trigger.settings.action)
+            ? trigger.settings.action.length === 1
+              ? (trigger.settings.action[0] ?? 'recordEvent')
+              : 'recordEvent'
+            : trigger.settings.action
         ],
         outputSchema: {},
       };

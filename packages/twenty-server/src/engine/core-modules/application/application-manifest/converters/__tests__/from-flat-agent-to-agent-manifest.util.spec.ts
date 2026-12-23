@@ -5,6 +5,8 @@ import { fromFlatAgentToAgentManifest } from 'src/engine/core-modules/applicatio
 import { fromAgentManifestToUniversalFlatAgent } from 'src/engine/core-modules/application/utils/from-agent-manifest-to-universal-flat-agent.util';
 import { type UniversalFlatAgent } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-agent.type';
 import { compareTwoFlatEntity } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/compare-two-universal-flat-entity.util';
+import { resolveAgentTriggerManifestsOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/resolve-agent-trigger-manifests-or-throw.util';
+import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 
 const APP_UID = '11111111-1111-4111-8111-111111111111';
 const AGENT_UID = '22222222-2222-4222-8222-222222222222';
@@ -146,4 +148,47 @@ describe('fromFlatAgentToAgentManifest', () => {
       }).responseFormat,
     ).toEqual({ type: 'text' });
   });
+});
+
+it('@custom round-trips an agent record event action list', () => {
+  const objectUniversalIdentifier = '88888888-8888-4888-8888-888888888888';
+  const lookup = {
+    objectMaps: [
+      {
+        byUniversalIdentifier: {
+          [objectUniversalIdentifier]: getFlatObjectMetadataMock({
+            universalIdentifier: objectUniversalIdentifier,
+            nameSingular: 'company',
+          }),
+        },
+      },
+    ],
+    fieldMaps: [],
+  };
+  const flatAgent = forward(MINIMAL_AGENT_MANIFEST);
+  const eventName = ['company.created', 'company.updated'];
+
+  flatAgent.triggers = [
+    {
+      id: DATABASE_EVENT_TRIGGER_UID,
+      type: 'DATABASE_EVENT',
+      isActive: true,
+      instructions: null,
+      settings: { eventName },
+    },
+  ];
+
+  const manifest = fromFlatAgentToAgentManifest({ flatAgent, lookup });
+
+  expect(manifest.triggers?.[0]?.settings).toEqual({
+    on: 'recordEvent',
+    objectUniversalIdentifier,
+    action: ['created', 'updated'],
+  });
+  expect(
+    resolveAgentTriggerManifestsOrThrow({
+      agentManifest: manifest,
+      lookup,
+    })?.[0]?.settings,
+  ).toEqual({ eventName });
 });

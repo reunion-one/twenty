@@ -8,7 +8,7 @@ import { WorkflowVisualizerComponentInstanceContext } from '@/workflow/workflow-
 export const flowComponentState = createAtomComponentState<
   | {
       workflowVersionId: string;
-      trigger: WorkflowTrigger | null;
+      triggers: WorkflowTrigger[];
       steps: WorkflowAction[] | null;
     }
   | undefined

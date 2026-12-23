@@ -12,6 +12,7 @@ export const CREATE_DRAFT_FROM_CORE_WORKFLOW_VERSION = gql`
       label
       status
       trigger
+      triggers
       steps
       createdAt
       updatedAt

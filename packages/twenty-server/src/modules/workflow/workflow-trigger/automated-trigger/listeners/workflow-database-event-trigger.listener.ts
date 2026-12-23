@@ -45,6 +45,7 @@ import {
 import { WorkflowTriggerDispatchWorkspaceService } from 'src/modules/workflow/workflow-trigger/workspace-services/workflow-trigger-dispatch.workspace-service';
 
 type DatabaseEventTriggerListener = {
+  triggerId?: string;
   workflowId: string;
   coreWorkflowVersionId: string;
   applicationId: string;
@@ -225,7 +226,10 @@ export class WorkflowDatabaseEventTriggerListener {
     );
 
     await this.enrichRecordsWithRelations({
-      records: payload.events.map((event) => event.properties.before),
+      records: payload.events.flatMap((event) => [
+        event.properties.before,
+        event.properties.after,
+      ]),
       workspaceId,
       flatObjectMetadata,
       flatObjectMetadataMaps,
@@ -428,6 +432,9 @@ export class WorkflowDatabaseEventTriggerListener {
                 workflowId: eventListener.workflowId,
                 coreWorkflowVersionId: eventListener.coreWorkflowVersionId,
                 payload: eventPayload,
+                ...(isDefined(eventListener.triggerId) && {
+                  triggerId: eventListener.triggerId,
+                }),
               },
               jobOptions: {
                 retryLimit: 3,
@@ -459,20 +466,25 @@ export class WorkflowDatabaseEventTriggerListener {
 
     const eventListeners = Object.values(
       workflowAutomatedTriggerMaps.byWorkflowId,
-    ).flatMap<DatabaseEventTriggerListener>((trigger) => {
-      if (
-        !isCachedDatabaseEventTrigger(trigger) ||
-        !isDatabaseEventTriggerListeningToEvent({
-          triggerEventName: trigger.settings.eventName,
-          eventName: databaseEventName,
-        }) ||
-        isApplicationInstallPending(flatApplicationMaps, trigger.applicationId)
-      ) {
-        return [];
-      }
+    )
+      .flat()
+      .flatMap<DatabaseEventTriggerListener>((trigger) => {
+        if (
+          !isCachedDatabaseEventTrigger(trigger) ||
+          !isDatabaseEventTriggerListeningToEvent({
+            triggerEventName: trigger.settings.eventName,
+            eventName: databaseEventName,
+          }) ||
+          isApplicationInstallPending(
+            flatApplicationMaps,
+            trigger.applicationId,
+          )
+        ) {
+          return [];
+        }
 
-      return [trigger];
-    });
+        return [trigger];
+      });
 
     return { eventListeners, flatApplicationMaps };
   }

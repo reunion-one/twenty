@@ -1,6 +1,7 @@
 import { isDefined } from 'twenty-shared/utils';
 import { HTTPMethod } from 'twenty-shared/types';
 import {
+  parseDatabaseEventTriggerEventName,
   type DatabaseEventTriggerSettings,
   type HttpRouteTriggerSettings,
 } from 'twenty-shared/application';
@@ -64,9 +65,14 @@ export const buildHttpPayload = (
 export const buildDatabaseEventPayload = (
   settings: DatabaseEventTriggerSettings,
 ): object => {
-  const [object, action] = settings.eventName.split('.');
+  const {
+    objectName: object,
+    actions: [action],
+  } = parseDatabaseEventTriggerEventName(settings.eventName);
   return {
-    name: settings.eventName,
+    name: Array.isArray(settings.eventName)
+      ? settings.eventName[0]
+      : settings.eventName,
     objectMetadata: { nameSingular: object },
     properties: {
       after: {},

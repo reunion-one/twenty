@@ -104,6 +104,7 @@ export class CoreWorkflowLifecycleWorkspaceService {
       {
         workspaceId,
         trigger: coreWorkflowVersion.triggers?.[0] ?? null,
+        triggers: coreWorkflowVersion.triggers,
         steps: coreWorkflowVersion.steps,
       },
     );
@@ -129,6 +130,7 @@ export class CoreWorkflowLifecycleWorkspaceService {
       {
         workspaceId,
         trigger,
+        triggers: coreWorkflowVersion.triggers,
         steps,
       },
     );
@@ -138,6 +140,7 @@ export class CoreWorkflowLifecycleWorkspaceService {
         id: coreWorkflowVersion.id,
         status: coreWorkflowVersion.status,
         trigger,
+        triggers: coreWorkflowVersion.triggers,
         steps,
       },
       isLastPublishedVersion:
@@ -514,7 +517,11 @@ export class CoreWorkflowLifecycleWorkspaceService {
   private async writeCronTriggerCacheEntry(
     resolved: ResolvedCoreVersion,
   ): Promise<void> {
-    const { trigger, coreWorkflow, coreWorkflowVersion } = resolved;
+    const { coreWorkflow, coreWorkflowVersion } = resolved;
+
+    const trigger = coreWorkflowVersion.triggers?.find(
+      ({ type }) => type === WorkflowTriggerType.CRON,
+    );
 
     if (!isDefined(trigger) || trigger.type !== WorkflowTriggerType.CRON) {
       return;
@@ -540,7 +547,11 @@ export class CoreWorkflowLifecycleWorkspaceService {
   private async deleteCronTriggerCacheEntry(
     resolved: ResolvedCoreVersion,
   ): Promise<void> {
-    if (resolved.trigger?.type !== WorkflowTriggerType.CRON) {
+    const hasCronTrigger = resolved.coreWorkflowVersion.triggers?.some(
+      ({ type }) => type === WorkflowTriggerType.CRON,
+    );
+
+    if (!hasCronTrigger) {
       return;
     }
 
@@ -557,7 +568,9 @@ export class CoreWorkflowLifecycleWorkspaceService {
     workspaceId: string;
     resolved: ResolvedCoreVersion;
   }): Promise<void> {
-    const { trigger } = resolved;
+    const trigger = resolved.coreWorkflowVersion.triggers?.find(
+      ({ type }) => type === WorkflowTriggerType.MANUAL,
+    );
 
     if (!isDefined(trigger) || trigger.type !== WorkflowTriggerType.MANUAL) {
       return;
@@ -621,7 +634,9 @@ export class CoreWorkflowLifecycleWorkspaceService {
     workspaceId: string;
     resolved: ResolvedCoreVersion;
   }): Promise<void> {
-    const { trigger } = resolved;
+    const trigger = resolved.coreWorkflowVersion.triggers?.find(
+      ({ type }) => type === WorkflowTriggerType.MANUAL,
+    );
 
     if (!isDefined(trigger) || trigger.type !== WorkflowTriggerType.MANUAL) {
       return;

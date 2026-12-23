@@ -6,7 +6,7 @@ export type DatabaseEventTriggerFilterSettings = {
 };
 
 export type BaseDatabaseEventTriggerSettings = {
-  eventName: string;
+  eventName: string | string[];
   filter?: DatabaseEventTriggerFilterSettings;
 };
 

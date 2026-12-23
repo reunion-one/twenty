@@ -41,6 +41,7 @@ export const CoreWorkflowVersionCard = ({
         label={coreWorkflowVersion.label}
         status={coreWorkflowVersion.status}
         createdAt={coreWorkflowVersion.createdAt}
+        triggers={coreWorkflowVersion.triggers}
         trigger={coreWorkflowVersion.trigger ?? null}
         steps={coreWorkflowVersion.steps ?? null}
       />

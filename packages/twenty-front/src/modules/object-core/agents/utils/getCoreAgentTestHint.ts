@@ -3,8 +3,10 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { getCoreAgentTriggerTypeLabelAndIcon } from '@/object-core/agents/utils/getCoreAgentTriggerTypeLabelAndIcon';
 import { parseCoreAgentTriggers } from '@/object-core/agents/utils/parseCoreAgentTriggers';
-import { type AgentTrigger } from 'twenty-shared/application';
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
+import {
+  parseDatabaseEventTriggerEventName,
+  type AgentTrigger,
+} from 'twenty-shared/application';
 
 export type CoreAgentTestHint = {
   placeholder: string;
@@ -45,7 +47,7 @@ export const getCoreAgentTestHint = ({
   }
 
   const { label } = getCoreAgentTriggerTypeLabelAndIcon(trigger);
-  const { objectType } = splitWorkflowTriggerEventName(
+  const { objectName: objectType } = parseDatabaseEventTriggerEventName(
     trigger.settings.eventName,
   );
   const objectLabel =

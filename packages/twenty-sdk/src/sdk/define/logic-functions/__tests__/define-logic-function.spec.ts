@@ -555,3 +555,35 @@ describe('defineLogicFunction', () => {
     });
   });
 });
+
+it('@custom accepts an action list for one object', () => {
+  const result = defineLogicFunction({
+    universalIdentifier: 'e56d363b-0bdc-4d8a-a393-6f0d1c75bdcf',
+    name: 'On contact change',
+    handler: mockHandler,
+    eventTriggerSettings: {
+      on: 'recordEvent',
+      objectUniversalIdentifier: 'c9f84c8d-b26d-40d1-95dd-4f834ae5a2c6',
+      action: ['created', 'updated'],
+    },
+  });
+
+  expect(result.success).toBe(true);
+});
+
+it('@custom refuses upserted in an action list', () => {
+  const result = Reflect.apply(defineLogicFunction, undefined, [
+    {
+      universalIdentifier: 'e56d363b-0bdc-4d8a-a393-6f0d1c75bdcf',
+      name: 'On contact change',
+      handler: mockHandler,
+      eventTriggerSettings: {
+        on: 'recordEvent',
+        objectUniversalIdentifier: 'c9f84c8d-b26d-40d1-95dd-4f834ae5a2c6',
+        action: ['created', 'upserted'],
+      },
+    },
+  ]);
+
+  expect(result.success).toBe(false);
+});

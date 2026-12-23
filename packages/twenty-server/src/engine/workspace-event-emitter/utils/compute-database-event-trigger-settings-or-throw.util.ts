@@ -1,6 +1,11 @@
 import { isNonEmptyString } from '@sniptt/guards';
-import { type DatabaseEventTriggerSettings } from 'twenty-shared/application';
+import {
+  databaseEventTriggerEventNameSchema,
+  parseDatabaseEventTriggerEventName,
+  type DatabaseEventTriggerSettings,
+} from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
+import isEqual from 'lodash.isequal';
 
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
@@ -32,6 +37,23 @@ export const computeDatabaseEventTriggerSettingsOrThrow = ({
     ...settingsWithoutCondition
   } = settings;
 
+  if (
+    Array.isArray(settings.eventName) &&
+    (!databaseEventTriggerEventNameSchema(
+      /^[a-z][a-zA-Z0-9_]*\.(created|updated|deleted|destroyed|restored)$/,
+    ).safeParse(settings.eventName).success ||
+      (settings.updatedFields?.length &&
+        !parseDatabaseEventTriggerEventName(
+          settings.eventName,
+        ).actions.includes('updated')))
+  ) {
+    return throwInvalidCondition({
+      condition: condition ?? '',
+      reason:
+        'an event list needs one object, specific actions, and an updated event when watching fields',
+    });
+  }
+
   if (!isNonEmptyString(condition)) {
     return settingsWithoutCondition;
   }
@@ -45,7 +67,7 @@ export const computeDatabaseEventTriggerSettingsOrThrow = ({
     });
 
     return (
-      printedStoredSettings.eventName === settings.eventName &&
+      isEqual(printedStoredSettings.eventName, settings.eventName) &&
       printedStoredSettings.condition === condition
     );
   });

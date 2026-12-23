@@ -71,10 +71,12 @@ export const useRunWorkflowVersion = () => {
     workflowId,
     workflowVersionId,
     payload,
+    triggerId,
   }: {
     workflowId: string;
     workflowVersionId: string;
     payload?: Record<string, unknown>;
+    triggerId?: string;
   }) => {
     const workflowRunId = v4();
 
@@ -152,6 +154,7 @@ export const useRunWorkflowVersion = () => {
             coreWorkflowVersionId: workflowVersionId,
             workflowRunId,
             payload,
+            ...(isDefined(triggerId) && { triggerId }),
           },
         },
       });

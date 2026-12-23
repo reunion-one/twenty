@@ -10,6 +10,7 @@ import { type InputSchemaPropertyType } from 'twenty-shared/workflow';
 import { useAvailableVariablesInWorkflowStep } from '@/workflow/workflow-variables/hooks/useAvailableVariablesInWorkflowStep';
 import { type StepOutputSchemaV2 } from '@/workflow/workflow-variables/types/StepOutputSchemaV2';
 import { type WorkflowVariableStepSelection } from '@/workflow/workflow-variables/types/WorkflowVariableSelection';
+import { normalizeTriggerVariableName } from '@/workflow/workflow-variables/utils/normalizeTriggerVariableName';
 import { styled } from '@linaria/react';
 import { useState } from 'react';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
@@ -140,7 +141,7 @@ export const WorkflowVariablesDropdown = ({
             steps={availableVariablesInWorkflowStep}
             onSelect={handleStepSelect}
             onVariableSelect={({ rawVariableName }) =>
-              onVariableSelect(rawVariableName)
+              onVariableSelect(normalizeTriggerVariableName(rawVariableName))
             }
             shouldDisplayRecordObjects={shouldDisplayRecordObjects}
             objectNameSingularsToSelect={objectNameSingularsToSelect}
@@ -149,7 +150,9 @@ export const WorkflowVariablesDropdown = ({
           <WorkflowVariablesDropdownStepItems
             step={selectedStep}
             initialPath={selectedPath}
-            onSelect={onVariableSelect}
+            onSelect={(value) =>
+              onVariableSelect(normalizeTriggerVariableName(value))
+            }
             onBack={handleBack}
             shouldDisplayRecordObjects={shouldDisplayRecordObjects}
             objectNameSingularsToSelect={objectNameSingularsToSelect}

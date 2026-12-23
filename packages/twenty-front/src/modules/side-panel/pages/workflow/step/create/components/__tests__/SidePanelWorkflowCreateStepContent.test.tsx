@@ -117,7 +117,7 @@ describe('SidePanelWorkflowCreateStepContent', () => {
       }),
       {
         workflowVersionId: 'workflow-version-id',
-        trigger: null,
+        triggers: [],
         steps: [mockParentStep],
       },
     );

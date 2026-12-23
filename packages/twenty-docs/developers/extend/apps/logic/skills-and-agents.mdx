@@ -96,7 +96,7 @@ export default defineAgent({
       settings: {
         on: 'recordEvent',
         objectUniversalIdentifier: OPPORTUNITY.universalIdentifier,
-        action: 'updated',
+        action: ['created', 'updated'],
         watchedFieldUniversalIdentifiers: [OPPORTUNITY.fields.stage.universalIdentifier],
         condition: "stage == 'CUSTOMER' and previous.stage != 'CUSTOMER'",
       },
@@ -111,7 +111,9 @@ export default defineAgent({
 });
 ```
 
-An `EVENT` trigger takes the same settings as a [logic function's `eventTriggerSettings`](/developers/extend/apps/logic/logic-functions#database-event-trigger-payload), except that it needs one object and one action. With `on: 'appEvent'` and an `eventUniversalIdentifier`, it runs on one of your app's [events](/developers/extend/apps/logic/events#triggering-an-agent) instead, with no object or action, and its run receives the event occurrence rather than a record. The earlier `DATABASE_EVENT` trigger with an `eventName` is still accepted. `instructions` (optional) are added to the agent's prompt for the runs the trigger starts.
+For a record event, `action` accepts one action or a non-empty list such as `['created', 'updated']`. All actions belong to the same object. Lists exclude `upserted` and wildcards.
+
+An `EVENT` trigger takes the same settings as a [logic function's `eventTriggerSettings`](/developers/extend/apps/logic/logic-functions#database-event-trigger-payload), with one object and one or more actions. With `on: 'appEvent'` and an `eventUniversalIdentifier`, it runs on one of your app's [events](/developers/extend/apps/logic/events#triggering-an-agent) instead, with no object or action, and its run receives the event occurrence rather than a record. The earlier `DATABASE_EVENT` trigger with an `eventName` is still accepted. `instructions` (optional) are added to the agent's prompt for the runs the trigger starts.
 
 By default an agent returns free-form text. To get structured output, set `responseFormat` to `{ type: 'json' }` and provide a `schema`:
 

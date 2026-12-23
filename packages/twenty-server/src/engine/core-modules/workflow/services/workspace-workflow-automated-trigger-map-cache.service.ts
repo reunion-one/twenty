@@ -43,7 +43,7 @@ export class WorkspaceWorkflowAutomatedTriggerMapCacheService extends WorkspaceC
         workflowVersion,
       });
 
-      if (isDefined(automatedTrigger)) {
+      if (automatedTrigger.length > 0) {
         if (isDefined(byWorkflowId[workflowVersion.coreWorkflowId])) {
           throw new Error(
             `Multiple active core versions for workflow ${workflowVersion.coreWorkflowId} in workspace ${workspaceId}`,

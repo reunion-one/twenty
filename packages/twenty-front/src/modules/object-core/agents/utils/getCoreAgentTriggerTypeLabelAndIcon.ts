@@ -1,11 +1,13 @@
 import { i18n } from '@lingui/core';
 import { t } from '@lingui/core/macro';
-import { type AgentTrigger } from 'twenty-shared/application';
+import {
+  parseDatabaseEventTriggerEventName,
+  type AgentTrigger,
+} from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
 
 import { CORE_AGENT_ADDITIONAL_RECORD_TRIGGER_EVENTS } from '@/object-core/agents/constants/CoreAgentAdditionalRecordTriggerEvents';
 import { getWorkflowStepDisplayName } from '@/workflow/utils/getWorkflowStepDisplayName';
-import { splitWorkflowTriggerEventName } from '@/workflow/utils/splitWorkflowTriggerEventName';
 import { DATABASE_TRIGGER_TYPES } from '@/workflow/workflow-trigger/constants/DatabaseTriggerTypes';
 import { APP_EVENT_TRIGGER } from '@/workflow/workflow-trigger/constants/triggers/AppEventTrigger';
 import { CRON_TRIGGER } from '@/workflow/workflow-trigger/constants/triggers/CronTrigger';
@@ -33,7 +35,10 @@ export const getCoreAgentTriggerTypeLabelAndIcon = (
     };
   }
 
-  const { event } = splitWorkflowTriggerEventName(trigger.settings.eventName);
+  const { actions } = parseDatabaseEventTriggerEventName(
+    trigger.settings.eventName,
+  );
+  const event = actions.length === 1 ? actions[0] : undefined;
   const databaseTriggerType = DATABASE_TRIGGER_TYPES.find(
     (triggerType) => triggerType.event === event,
   );
@@ -60,5 +65,5 @@ export const getCoreAgentTriggerTypeLabelAndIcon = (
     };
   }
 
-  return { label: t`Record changes`, icon: 'IconAddressBook' };
+  return { label: t`Record event`, icon: 'IconAddressBook' };
 };

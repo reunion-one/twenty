@@ -5,12 +5,22 @@ import { useHeadlessCommandContextApi } from '@/command-menu-item/engine-command
 import { useRunWorkflowVersion } from '@/workflow/hooks/useRunWorkflowVersion';
 import { useWorkflowVersionContent } from '@/workflow/workflow-version/hooks/useWorkflowVersionContent';
 import { useWorkflowWithCurrentVersion } from '@/workflow/hooks/useWorkflowWithCurrentVersion';
-import { useAppEventsForWorkflowTrigger } from '@/workflow/workflow-trigger/hooks/useAppEventsForWorkflowTrigger';
 import { getTestPayloadFromTrigger } from '@/workflow/workflow-trigger/utils/getTestPayloadFromTrigger';
+import { useNavigateSidePanel } from '@/side-panel/hooks/useNavigateSidePanel';
+import { sidePanelWorkflowIdComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowIdComponentState';
+import { sidePanelWorkflowTestTriggersComponentState } from '@/side-panel/pages/workflow/states/sidePanelWorkflowTestTriggersComponentState';
+import { isTriggerTestable } from '@/workflow/workflow-trigger/utils/isTriggerTestable';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
+import { v4 } from 'uuid';
+import { SidePanelPages } from 'twenty-shared/types';
+import { useStore } from 'jotai';
+import { t } from '@lingui/core/macro';
+import { IconBolt } from 'twenty-ui/icon';
 
 export const TestWorkflowSingleRecordCommand = () => {
+  const store = useStore();
+  const { navigateSidePanel } = useNavigateSidePanel();
   const { selectedRecords } = useHeadlessCommandContextApi();
 
   const recordId = selectedRecords[0]?.id;
@@ -24,8 +34,6 @@ export const TestWorkflowSingleRecordCommand = () => {
   const { content } = useWorkflowVersionContent(
     workflowWithCurrentVersion?.currentVersion.id,
   );
-  const { appEvents, isLoading: isLoadingAppEvents } =
-    useAppEventsForWorkflowTrigger();
 
   if (!isDefined(recordId)) {
     throw new Error(doNotTranslate('Record ID is required to test workflow'));
@@ -42,31 +50,54 @@ export const TestWorkflowSingleRecordCommand = () => {
       return;
     }
 
-    const trigger = isDefined(savedDraftFlow)
-      ? savedDraftFlow.trigger
-      : content?.trigger;
+    const triggers = savedDraftFlow?.triggers ?? content?.triggers ?? [];
+    const testableTriggers = triggers.filter(isTriggerTestable);
+    const [trigger] = testableTriggers;
+    const workflowVersionId =
+      savedDraftFlow?.workflowVersionId ??
+      workflowWithCurrentVersion.currentVersion.id;
+
+    if (testableTriggers.length > 1) {
+      const pageId = v4();
+      store.set(
+        sidePanelWorkflowIdComponentState.atomFamily({ instanceId: pageId }),
+        workflowWithCurrentVersion.id,
+      );
+      store.set(
+        sidePanelWorkflowTestTriggersComponentState.atomFamily({
+          instanceId: pageId,
+        }),
+        {
+          triggers,
+          workflowVersionId,
+          workflowId: workflowWithCurrentVersion.id,
+        },
+      );
+      navigateSidePanel({
+        page: SidePanelPages.WorkflowStepEdit,
+        pageId,
+        pageTitle: t`Choose a trigger`,
+        pageIcon: IconBolt,
+      });
+      return;
+    }
 
     if (!isDefined(trigger)) {
       return;
     }
 
     return runWorkflowVersion({
-      workflowVersionId:
-        savedDraftFlow?.workflowVersionId ??
-        workflowWithCurrentVersion.currentVersion.id,
+      workflowVersionId,
+      triggerId: trigger.id,
       workflowId: workflowWithCurrentVersion.id,
-      payload: getTestPayloadFromTrigger({ trigger, appEvents }),
+      payload: getTestPayloadFromTrigger({ trigger, appEvents: [] }),
     });
   };
 
   return (
     <HeadlessEngineCommandWrapperEffect
       execute={handleExecute}
-      ready={
-        isDefined(workflowWithCurrentVersion) &&
-        isDefined(content) &&
-        !isLoadingAppEvents
-      }
+      ready={isDefined(workflowWithCurrentVersion) && isDefined(content)}
     />
   );
 };

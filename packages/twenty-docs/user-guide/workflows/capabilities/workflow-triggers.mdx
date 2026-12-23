@@ -23,40 +23,25 @@ This opens up powerful automations like notifying team members when calendar eve
 Workflows can trigger on and search these records, but Create, Update, Delete, and Create or Update Record steps cannot write to Workspace Members, Messages, or Calendar Events.
 </Tip>
 
-## Record is Created
-Starts the workflow when a new record is created in a selected object (People, Companies, Opportunities, or any custom object).
+## Several triggers
 
-**Configuration**: Select the object type to monitor for new records.
+Select the trigger block and choose **Add trigger**. A workflow can have one trigger of each type, for example a webhook, a schedule and a record event.
+
+Each trigger supplies its own values. The editor warns when a value is available from only some triggers.
+
+Use `{{triggeredBy.type}}` or `{{triggeredBy.name}}` to identify the trigger that started the run. The original trigger data remains available under `{{trigger...}}`.
+
+## Record event
+
+Starts the workflow when a record in the selected object is created, updated, deleted, or restored. Choose the **Record Type**, then select one or more **Events**.
+
+If you select **Updated**, you can watch specific fields. This limits updates to changes in those fields. A selected **Created** event still starts a run for every new record.
 
 <Note>
-- This trigger is great for records created by CSV, mailbox and calendar synchronization, or API.
-- **It is not recommended for records created manually**: with this trigger, workflows start as soon as the record is created. Since Twenty UI offers auto-save on the fly (there is no edit mode and then a validation to save records), the workflow will be triggered before the user inputs all the fields.
-To trigger this workflow on records created manually, it is recommended to use the trigger `Record is created or updated` instead.
+A record created by hand is saved as soon as it is created, before its fields are filled in. If the workflow needs those fields, select **Created** and **Updated**. Records created by CSV, mailbox and calendar synchronization, or API have their fields from the start.
 </Note>
 
-## Record is Updated
-Starts the workflow when changes are made to an existing record.
-
-**Configuration**:
-- Select the object type
-- Optionally specify which fields to monitor for changes
-
-## Record is Created or Updated
-Starts the workflow when a record is either created or updated in a selected object.
-
-**Why This Matters**: This trigger is particularly helpful because records created via different methods behave differently:
-- **API/CSV imports**: Records are created with all fields populated immediately
-- **Manual creation**: Records are created first, then fields are added in subsequent updates
-
-**Configuration**:
-- Select the object type to monitor
-- Optionally specify which fields to monitor for changes
-- The workflow will trigger both on initial creation and any subsequent updates
-
-## Record is Deleted
-Starts the workflow when a record is removed from an object.
-
-**Configuration**: Select the object type to monitor for deletions.
+Use the optional filter to decide which records start a run. New record-event triggers expose the record under `trigger.properties.after`, including for deletions. Existing single-delete triggers read `trigger.properties.before` until you edit their Events selection.
 
 ## Manual Trigger
 Starts the workflow when triggered by a user action. This trigger can be accessed through the `Cmd+K` menu or via a custom button that will be displayed in the top navbar after selecting record(s).
@@ -115,7 +100,7 @@ Starts the workflow when a GET or POST request is received from an external serv
 - The workflow provides a unique webhook URL (**Live URL**) in the format `{server URL}/webhooks/workflows/{workspace ID}/{workflow ID}`. Copy it and add it to your external system as the endpoint to call.
 - Choose the **HTTP method**: GET or POST.
 - For POST requests, define the expected body structure so Twenty knows what data to expect. Add here the fields you will receive that will be needed below in your workflow.
-- Configure authentication (coming soon).
+- Turn on **Require authentication** to refuse requests without a valid token. Callers then send `Authorization: Bearer <token>`, with an API key or a signed-in user's access token for the workspace.
 
 <Note>
 The URL only starts runs once the workflow is activated. Before that, use **Test** to run the workflow. For POST, Test uses the expected body as sample data.
@@ -137,10 +122,10 @@ Starts the workflow when an installed app reports one of its events, such as a m
 
 | Use Case | Recommended Trigger |
 |----------|---------------------|
-| New leads need processing | Record is Created |
-| Data changes need sync | Record is Updated |
-| Import/manual data handling | Record is Created or Updated |
-| Cleanup after deletion | Record is Deleted |
+| New leads need processing | Record event → Created |
+| Data changes need sync | Record event → Updated |
+| Import/manual data handling | Record event → Created and Updated |
+| Cleanup after deletion | Record event → Deleted |
 | User-initiated action | Launch Manually |
 | Recurring reports | On a Schedule |
 | External integration | Webhook or On a Schedule|

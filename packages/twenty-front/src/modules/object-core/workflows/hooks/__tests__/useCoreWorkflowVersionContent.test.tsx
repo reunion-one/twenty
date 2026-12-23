@@ -30,6 +30,7 @@ const buildCoreWorkflowVersion = ({
   label: `Version ${id}`,
   status: CoreWorkflowVersionStatus.DRAFT,
   trigger: null,
+  triggers: null,
   steps: [],
   createdAt: '2026-11-20T00:00:00.000Z',
   updatedAt: '2026-11-20T00:00:00.000Z',

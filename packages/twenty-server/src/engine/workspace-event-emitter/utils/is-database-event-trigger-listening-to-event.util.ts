@@ -4,7 +4,11 @@ export const isDatabaseEventTriggerListeningToEvent = ({
   triggerEventName,
   eventName,
 }: {
-  triggerEventName: string;
+  triggerEventName: string | string[];
   eventName: string;
 }): boolean =>
-  computeTriggerEventNamesMatchingEvent(eventName).includes(triggerEventName);
+  Array.isArray(triggerEventName)
+    ? triggerEventName.includes(eventName)
+    : computeTriggerEventNamesMatchingEvent(eventName).includes(
+        triggerEventName,
+      );

@@ -1,4 +1,7 @@
-import { type WorkflowTriggerManifest } from 'twenty-shared/application';
+import {
+  parseDatabaseEventTriggerEventName,
+  type WorkflowTriggerManifest,
+} from 'twenty-shared/application';
 import isEqual from 'lodash.isequal';
 import {
   isDefined,
@@ -92,9 +95,17 @@ const fromDatabaseEventTriggerSettings = ({
     Partial<UpdateEventTriggerSettings>;
   resolvers: WorkflowManifestInverseReferenceResolvers;
 }) => {
-  const [objectName, action, ...extraSegments] = settings.eventName.split('.');
+  const { objectName, actions } = parseDatabaseEventTriggerEventName(
+    settings.eventName,
+  );
+  const action = Array.isArray(settings.eventName) ? actions : actions[0];
 
-  if (extraSegments.length > 0 || !isDefined(action)) {
+  if (
+    !isDefined(action) ||
+    ![settings.eventName]
+      .flat()
+      .every((name, index) => name === `${objectName}.${actions[index]}`)
+  ) {
     resolvers.markUnsupported('record event trigger on an unknown event');
   }
 
@@ -126,21 +137,15 @@ const fromDatabaseEventTriggerSettings = ({
   };
 };
 
-const fromWebhookTriggerSettings = ({
-  settings,
-  resolvers,
-}: {
-  settings: WorkflowWebhookTrigger['settings'];
-  resolvers: WorkflowManifestInverseReferenceResolvers;
-}) => {
-  if (isDefined(settings.authentication)) {
-    resolvers.markUnsupported('webhook trigger with authentication');
-  }
-
-  return settings.httpMethod === 'GET'
-    ? { httpMethod: settings.httpMethod }
-    : { httpMethod: settings.httpMethod, expectedBody: settings.expectedBody };
-};
+const fromWebhookTriggerSettings = (
+  settings: WorkflowWebhookTrigger['settings'],
+) => ({
+  httpMethod: settings.httpMethod,
+  ...(settings.httpMethod === 'POST'
+    ? { expectedBody: settings.expectedBody }
+    : {}),
+  ...(settings.authentication === 'API_KEY' ? { isAuthRequired: true } : {}),
+});
 
 const fromTriggerSettings = ({
   trigger,
@@ -165,10 +170,7 @@ const fromTriggerSettings = ({
         resolvers,
       });
     case WorkflowTriggerType.WEBHOOK:
-      return fromWebhookTriggerSettings({
-        settings: trigger.settings,
-        resolvers,
-      });
+      return fromWebhookTriggerSettings(trigger.settings);
     default:
       return resolvers.markUnsupported(
         `${triggerType} triggers are not supported in application workflows`,

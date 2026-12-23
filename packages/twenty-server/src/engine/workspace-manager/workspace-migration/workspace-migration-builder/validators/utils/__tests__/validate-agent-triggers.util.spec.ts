@@ -224,3 +224,24 @@ describe('validateAgentTriggers', () => {
     expect(errors).toHaveLength(1);
   });
 });
+
+it.each([
+  { eventName: ['company.created', 'person.updated'] },
+  { eventName: ['company.upserted'] },
+  { eventName: [] },
+])(
+  '@custom rejects an invalid agent event list: $eventName',
+  ({ eventName }) => {
+    expect(
+      validateAgentTriggers({
+        triggers: [
+          {
+            ...DATABASE_EVENT_TRIGGER,
+            type: 'DATABASE_EVENT',
+            settings: { eventName },
+          },
+        ],
+      }),
+    ).toHaveLength(1);
+  },
+);

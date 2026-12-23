@@ -23,13 +23,15 @@ describe('computeAutomatedTriggerFromWorkflowVersion', () => {
 
     expect(
       computeAutomatedTriggerFromWorkflowVersion({ workflowVersion }),
-    ).toEqual({
-      workflowId: 'core-workflow-1',
-      applicationId: 'application-1',
-      coreWorkflowVersionId: 'core-version-1',
-      type: AutomatedTriggerType.DATABASE_EVENT,
-      settings: { eventName: 'company.created', outputSchema: {} },
-    });
+    ).toEqual([
+      {
+        workflowId: 'core-workflow-1',
+        applicationId: 'application-1',
+        coreWorkflowVersionId: 'core-version-1',
+        type: AutomatedTriggerType.DATABASE_EVENT,
+        settings: { eventName: 'company.created', outputSchema: {} },
+      },
+    ]);
   });
 
   it('should register an app event trigger by its event', () => {
@@ -44,18 +46,20 @@ describe('computeAutomatedTriggerFromWorkflowVersion', () => {
 
     expect(
       computeAutomatedTriggerFromWorkflowVersion({ workflowVersion }),
-    ).toEqual({
-      workflowId: 'core-workflow-1',
-      applicationId: 'application-1',
-      coreWorkflowVersionId: 'core-version-1',
-      type: AutomatedTriggerType.APP_EVENT,
-      settings: {
-        eventUniversalIdentifier: '3c1d2a4b-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+    ).toEqual([
+      {
+        workflowId: 'core-workflow-1',
+        applicationId: 'application-1',
+        coreWorkflowVersionId: 'core-version-1',
+        type: AutomatedTriggerType.APP_EVENT,
+        settings: {
+          eventUniversalIdentifier: '3c1d2a4b-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+        },
       },
-    });
+    ]);
   });
 
-  it('should return null for manual triggers', () => {
+  it('should return no entries for manual triggers', () => {
     const workflowVersion = buildWorkflowVersion({
       type: WorkflowTriggerType.MANUAL,
       name: 'Manual trigger',
@@ -64,6 +68,6 @@ describe('computeAutomatedTriggerFromWorkflowVersion', () => {
 
     expect(
       computeAutomatedTriggerFromWorkflowVersion({ workflowVersion }),
-    ).toBeNull();
+    ).toEqual([]);
   });
 });

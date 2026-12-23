@@ -8,6 +8,7 @@ import {
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
 import { isDefined } from 'twenty-shared/utils';
 import { type CommandMenuItemAvailabilityType } from '~/generated-metadata/graphql';
+import { type WorkflowTrigger } from '@/workflow/types/Workflow';
 
 type EnrichParams = {
   headlessEngineCommandContextApi: HeadlessEngineCommandContextApi;
@@ -45,7 +46,12 @@ export const useEnrichHeadlessCommandContextApiWithWorkflowVersionTriggerInforma
             workflowVersionId: version.id,
             coreWorkflowId: version.coreWorkflowId,
             coreWorkflowVersionId: version.id,
-            trigger: version.trigger ?? null,
+            trigger:
+              version.triggers?.find(
+                (trigger: WorkflowTrigger) => trigger.type === 'MANUAL',
+              ) ??
+              version.trigger ??
+              null,
             availabilityType,
             availabilityObjectMetadataId,
           };

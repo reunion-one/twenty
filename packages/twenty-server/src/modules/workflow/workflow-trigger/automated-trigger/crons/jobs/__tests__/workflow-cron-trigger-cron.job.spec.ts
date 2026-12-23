@@ -185,6 +185,36 @@ describe('WorkflowCronTriggerCronJob', () => {
     jest.useRealTimers();
   });
 
+  it('@custom dispatches a schedule listed after another trigger', async () => {
+    mockCoreWorkflowTriggerService.findCoreVersionById.mockResolvedValue({
+      id: 'core-version-1',
+      coreWorkflowId: 'workflow-1',
+      status: 'ACTIVE',
+      triggers: [
+        { id: 'webhook', type: 'WEBHOOK', settings: {} },
+        {
+          id: 'schedule',
+          type: 'CRON',
+          settings: { type: 'CUSTOM', pattern: '* * * * *' },
+        },
+      ],
+    });
+    mockCacheStorageService.hashGetValues.mockResolvedValue([
+      JSON.stringify({
+        workspaceId: WORKSPACE_1,
+        workflowId: 'workflow-1',
+        coreWorkflowVersionId: 'core-version-1',
+        pattern: '* * * * *',
+      }),
+    ]);
+
+    await job.handle();
+
+    expect(
+      mockMessageQueueService.add.mock.calls.map(([, data]) => data.triggerId),
+    ).toEqual(['schedule']);
+  });
+
   describe('handle - cache hit', () => {
     it('should process cached triggers without querying the database', async () => {
       mockCacheStorageService.hashGetValues.mockResolvedValue([

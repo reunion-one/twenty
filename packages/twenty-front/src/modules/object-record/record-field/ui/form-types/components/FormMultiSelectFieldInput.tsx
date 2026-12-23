@@ -32,6 +32,8 @@ type FormMultiSelectFieldInputProps = {
   onChange: (value: FieldMultiSelectValue | string) => void;
   VariablePicker?: VariablePickerComponent;
   readonly?: boolean;
+  requireSelection?: boolean;
+  allOptionValue?: string;
   placeholder?: string;
   testId?: string;
   hint?: string;
@@ -85,6 +87,8 @@ export const FormMultiSelectFieldInput = ({
   onChange,
   VariablePicker,
   readonly,
+  requireSelection = false,
+  allOptionValue,
   placeholder,
   testId,
   hint,
@@ -116,7 +120,24 @@ export const FormMultiSelectFieldInput = ({
         },
   );
 
-  const onOptionSelected = (value: FieldMultiSelectValue) => {
+  const onOptionSelected = (newValue: FieldMultiSelectValue) => {
+    if (requireSelection && !isNonEmptyArray(newValue)) {
+      return;
+    }
+
+    const includesAllOption =
+      isDefined(allOptionValue) && newValue?.includes(allOptionValue) === true;
+
+    if (isAllSelected && !includesAllOption) {
+      return;
+    }
+
+    const value = !includesAllOption
+      ? newValue
+      : isAllSelected
+        ? newValue.filter((name) => name !== allOptionValue)
+        : [allOptionValue];
+
     if (draftValue.type !== 'static') {
       throw new Error(
         doNotTranslate('Can only be called when editing a static value'),
@@ -163,6 +184,17 @@ export const FormMultiSelectFieldInput = ({
         )
       : undefined;
 
+  const isAllSelected =
+    isDefined(allOptionValue) &&
+    isArray(selectedNames) &&
+    (selectedNames.includes(allOptionValue) ||
+      options.every(
+        ({ value }) =>
+          value === allOptionValue || selectedNames.includes(value),
+      ));
+
+  const displayedNames = isAllSelected ? [allOptionValue] : selectedNames;
+
   const placeholderText = placeholder ?? label;
   const hasRightElement = isDefined(VariablePicker) && !readonly;
 
@@ -186,8 +218,8 @@ export const FormMultiSelectFieldInput = ({
               <StyledDisplayModeReadonlyContainer>
                 {isNonEmptyArray(selectedOptions) ? (
                   <StyledMultiSelectDisplay
-                    values={selectedNames}
-                    options={selectedOptions}
+                    values={displayedNames}
+                    options={options}
                   />
                 ) : (
                   <StyledPlaceholderContainer>
@@ -221,8 +253,8 @@ export const FormMultiSelectFieldInput = ({
                 >
                   {isNonEmptyArray(selectedOptions) ? (
                     <StyledMultiSelectDisplay
-                      values={selectedNames}
-                      options={selectedOptions}
+                      values={displayedNames}
+                      options={options}
                     />
                   ) : (
                     <StyledPlaceholderContainer>
@@ -248,7 +280,11 @@ export const FormMultiSelectFieldInput = ({
                     options={options}
                     onOptionSelected={onOptionSelected}
                     onEnter={() => closeDropdown(instanceId)}
-                    values={selectedNames}
+                    values={
+                      isAllSelected
+                        ? options.map(({ value }) => value)
+                        : selectedNames
+                    }
                   />
                 </DropdownContent>
               </DropdownRoot>

@@ -4,6 +4,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/all-flat-entity-maps.type';
 import { type FlatLogicFunction } from 'src/engine/metadata-modules/logic-function/types/flat-logic-function.type';
 import { printDatabaseEventTriggerSettings } from 'src/engine/workspace-event-emitter/utils/print-database-event-trigger-settings.util';
+import { exportRecordEventActionList } from 'src/engine/core-modules/application/application-manifest/utils/export-record-event-action-list.util';
 
 export const fromFlatLogicFunctionToLogicFunctionManifest = ({
   logicFunction,
@@ -18,6 +19,32 @@ export const fromFlatLogicFunctionToLogicFunctionManifest = ({
   if (!isDefined(logicFunction.checksum)) {
     return undefined;
   }
+  const storedSettings = logicFunction.databaseEventTriggerSettings;
+  const printedSettings = isDefined(storedSettings)
+    ? printDatabaseEventTriggerSettings({
+        settings: storedSettings,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      })
+    : undefined;
+  const recordEventSettings =
+    isDefined(printedSettings) && Array.isArray(printedSettings.eventName)
+      ? exportRecordEventActionList({
+          settings: printedSettings,
+          lookup: {
+            objectMaps: [flatObjectMetadataMaps],
+            fieldMaps: [flatFieldMetadataMaps],
+          },
+        })
+      : undefined;
+
+  if (
+    Array.isArray(printedSettings?.eventName) &&
+    !isDefined(recordEventSettings)
+  ) {
+    return undefined;
+  }
+
   return {
     universalIdentifier: logicFunction.universalIdentifier,
     name: logicFunction.name,
@@ -46,15 +73,17 @@ export const fromFlatLogicFunctionToLogicFunctionManifest = ({
             eventName: 'email.observed',
           },
         }
-      : isDefined(logicFunction.databaseEventTriggerSettings)
-        ? {
-            databaseEventTriggerSettings: printDatabaseEventTriggerSettings({
-              settings: logicFunction.databaseEventTriggerSettings,
-              flatObjectMetadataMaps,
-              flatFieldMetadataMaps,
-            }),
-          }
-        : {}),
+      : isDefined(recordEventSettings)
+        ? { eventTriggerSettings: recordEventSettings }
+        : isDefined(printedSettings) &&
+            typeof printedSettings.eventName === 'string'
+          ? {
+              databaseEventTriggerSettings: {
+                ...printedSettings,
+                eventName: printedSettings.eventName,
+              },
+            }
+          : {}),
     ...(isDefined(logicFunction.appEventTriggerSettings)
       ? {
           eventTriggerSettings: {

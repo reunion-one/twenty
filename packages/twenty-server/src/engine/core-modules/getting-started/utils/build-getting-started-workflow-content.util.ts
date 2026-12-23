@@ -1,4 +1,7 @@
-import { workflowManifestSchema } from 'twenty-shared/application';
+import {
+  getWorkflowManifestTriggers,
+  workflowManifestSchema,
+} from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
 
 import { fromWorkflowStepManifestToActionOrThrow } from 'src/engine/core-modules/application/application-manifest/converters/from-workflow-step-manifest-to-action-or-throw.util';
@@ -60,7 +63,7 @@ export const buildGettingStartedWorkflowContent = ({
     name,
     trigger: {
       ...fromWorkflowTriggerManifestToTriggerOrThrow({
-        trigger: version.trigger,
+        trigger: getWorkflowManifestTriggers(version)[0],
         references,
       }),
       name: i18nLabel(triggerTitle),

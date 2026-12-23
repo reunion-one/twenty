@@ -7,6 +7,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { type CommandMenuContextType } from '@/command-menu-item/contexts/CommandMenuContext';
 import { useCoreWorkflowsWithCurrentVersions } from '@/command-menu-item/hooks/useCoreWorkflowsWithCurrentVersions';
+import { isTriggerTestable } from '@/workflow/workflow-trigger/utils/isTriggerTestable';
 
 import { CommandMenuContextProviderContent } from './CommandMenuContextProviderContent';
 
@@ -56,13 +57,20 @@ export const CommandMenuContextProviderWithWorkflowEnrichment = ({
         return record;
       }
 
+      const { currentVersion } = workflowWithCurrentVersion;
+      const triggers =
+        currentVersion.triggers ??
+        (currentVersion.trigger ? [currentVersion.trigger] : []);
+
       return {
         ...record,
         currentVersion: {
-          ...workflowWithCurrentVersion.currentVersion,
-          hasManualLayout: isWorkflowLayoutManual(
-            workflowWithCurrentVersion.currentVersion,
-          ),
+          ...currentVersion,
+          trigger: triggers.find(isTriggerTestable) ?? triggers[0] ?? null,
+          hasManualLayout: isWorkflowLayoutManual({
+            ...workflowWithCurrentVersion.currentVersion,
+            triggers: workflowWithCurrentVersion.currentVersion.triggers ?? [],
+          }),
         },
         versions: workflowWithCurrentVersion.versions,
         statuses: workflowWithCurrentVersion.statuses,

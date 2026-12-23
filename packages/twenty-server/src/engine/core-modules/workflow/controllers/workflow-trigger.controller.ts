@@ -14,6 +14,8 @@ import { ApiPath, FieldActorSource } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { Repository } from 'typeorm';
 
+import { AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
+import { assertTokenIsAllowedForWorkspaceRoute } from 'src/engine/core-modules/auth/utils/assert-token-is-allowed-for-workspace-route.util';
 import { WorkflowTriggerRestApiExceptionFilter } from 'src/engine/core-modules/workflow/filters/workflow-trigger-rest-api-exception.filter';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
@@ -23,7 +25,6 @@ import {
   TwentyOrmException,
   TwentyOrmExceptionCode,
 } from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
-import { WorkflowVersionStatus } from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
 import { CoreWorkflowTriggerService } from 'src/engine/core-modules/workflow/services/core-workflow-trigger.service';
 import { CoreWorkflowRunnerService } from 'src/modules/workflow/workflow-runner/services/core-workflow-runner.service';
 import {
@@ -41,6 +42,7 @@ export class WorkflowTriggerController {
   constructor(
     private readonly coreWorkflowTriggerService: CoreWorkflowTriggerService,
     private readonly coreWorkflowRunnerService: CoreWorkflowRunnerService,
+    private readonly accessTokenService: AccessTokenService,
     @InjectRepository(WorkspaceEntity)
     protected readonly workspaceRepository: Repository<WorkspaceEntity>,
   ) {}
@@ -55,6 +57,7 @@ export class WorkflowTriggerController {
     return await this.runWorkflow({
       workflowId,
       payload: request.body || {},
+      request,
       workspaceId,
     });
   }
@@ -64,17 +67,20 @@ export class WorkflowTriggerController {
   async runWorkflowByGetRequest(
     @Param('workspaceId') workspaceId: string,
     @Param('workflowId') workflowId: string,
+    @Req() request: Request,
   ) {
-    return await this.runWorkflow({ workflowId, workspaceId });
+    return await this.runWorkflow({ workflowId, workspaceId, request });
   }
 
   private async runWorkflow({
     workflowId,
     payload,
+    request,
     workspaceId,
   }: {
     workflowId: string;
     payload?: object;
+    request: Request;
     workspaceId: string;
   }) {
     const workspaceExists = await this.workspaceRepository.existsBy({
@@ -101,45 +107,32 @@ export class WorkflowTriggerController {
         );
       }
 
-      if (!isDefined(workflow.lastPublishedCoreWorkflowVersionId)) {
-        throw new WorkflowTriggerException(
-          `[Webhook trigger] Workflow ${workflowId} has not been activated in workspace ${workspaceId}`,
-          WorkflowTriggerExceptionCode.INVALID_WORKFLOW_STATUS,
-        );
-      }
-
       const workflowVersion =
-        await this.coreWorkflowTriggerService.findCoreVersionById(
+        await this.coreWorkflowTriggerService.findActiveVersionOrThrow(
           workspaceId,
-          workflow.lastPublishedCoreWorkflowVersionId,
+          workflow,
         );
+      const trigger = workflowVersion.triggers?.find(
+        ({ type }) => type === WorkflowTriggerType.WEBHOOK,
+      );
 
-      if (
-        !isDefined(workflowVersion) ||
-        workflowVersion.coreWorkflowId !== workflow.id
-      ) {
-        throw new WorkflowTriggerException(
-          `[Webhook trigger] No workflow version activated for workflow ${workflowId} in workspace ${workspaceId}`,
-          WorkflowTriggerExceptionCode.INVALID_WORKFLOW_VERSION,
-        );
-      }
-
-      if (workflowVersion.triggers?.[0]?.type !== WorkflowTriggerType.WEBHOOK) {
+      if (trigger?.type !== WorkflowTriggerType.WEBHOOK) {
         throw new WorkflowTriggerException(
           `[Webhook trigger] Workflow ${workflowId} does not have a Webhook trigger in workspace ${workspaceId}`,
           WorkflowTriggerExceptionCode.INVALID_WORKFLOW_TRIGGER,
         );
       }
 
-      if (workflowVersion.status !== WorkflowVersionStatus.ACTIVE) {
-        throw new WorkflowTriggerException(
-          `[Webhook trigger] Workflow version ${workflowVersion.id} is not active in workspace ${workspaceId}`,
-          WorkflowTriggerExceptionCode.INVALID_WORKFLOW_STATUS,
-        );
+      if (trigger.settings.authentication === 'API_KEY') {
+        const authContext =
+          await this.accessTokenService.validateTokenByRequest(request);
+
+        assertTokenIsAllowedForWorkspaceRoute(authContext, workspaceId);
       }
 
       const { workflowRunId } = await this.coreWorkflowRunnerService.run({
         coreWorkflowVersionId: workflowVersion.id,
+        ...(isDefined(trigger.id) && { triggerId: trigger.id }),
         payload: payload || {},
         source: {
           source: FieldActorSource.WEBHOOK,

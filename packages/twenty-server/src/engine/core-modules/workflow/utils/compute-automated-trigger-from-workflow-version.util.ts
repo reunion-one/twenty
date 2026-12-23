@@ -12,44 +12,56 @@ export const computeAutomatedTriggerFromWorkflowVersion = ({
     WorkflowVersionEntity,
     'id' | 'coreWorkflowId' | 'applicationId' | 'triggers'
   >;
-}): CachedWorkflowAutomatedTrigger | null => {
-  const trigger = workflowVersion.triggers?.[0] ?? null;
+}): CachedWorkflowAutomatedTrigger[] => {
+  const workflowId = workflowVersion.coreWorkflowId;
 
-  if (trigger === null || workflowVersion.coreWorkflowId === null) {
-    return null;
+  if (workflowId === null) {
+    return [];
   }
 
-  switch (trigger.type) {
-    case WorkflowTriggerType.DATABASE_EVENT:
-      return {
-        workflowId: workflowVersion.coreWorkflowId,
-        applicationId: workflowVersion.applicationId,
-        coreWorkflowVersionId: workflowVersion.id,
-        type: AutomatedTriggerType.DATABASE_EVENT,
-        settings: trigger.settings as DatabaseEventTriggerSettings,
-      };
-    case WorkflowTriggerType.CRON:
-      return {
-        workflowId: workflowVersion.coreWorkflowId,
-        applicationId: workflowVersion.applicationId,
-        coreWorkflowVersionId: workflowVersion.id,
-        type: AutomatedTriggerType.CRON,
-        settings: { pattern: computeCronPatternFromSchedule(trigger) },
-      };
-    case WorkflowTriggerType.APP_EVENT:
-      return {
-        workflowId: workflowVersion.coreWorkflowId,
-        applicationId: workflowVersion.applicationId,
-        coreWorkflowVersionId: workflowVersion.id,
-        type: AutomatedTriggerType.APP_EVENT,
-        settings: {
-          eventUniversalIdentifier: trigger.settings.eventUniversalIdentifier,
-        },
-      };
-    case WorkflowTriggerType.MANUAL:
-    case WorkflowTriggerType.WEBHOOK:
-      return null;
-    default:
-      return null;
-  }
+  return (
+    workflowVersion.triggers ?? []
+  ).flatMap<CachedWorkflowAutomatedTrigger>((trigger) => {
+    const base = {
+      workflowId,
+      applicationId: workflowVersion.applicationId,
+      coreWorkflowVersionId: workflowVersion.id,
+      ...(trigger.id !== undefined && { triggerId: trigger.id }),
+    };
+
+    switch (trigger.type) {
+      case WorkflowTriggerType.DATABASE_EVENT:
+        return [
+          {
+            ...base,
+            type: AutomatedTriggerType.DATABASE_EVENT,
+            settings: trigger.settings as DatabaseEventTriggerSettings,
+          },
+        ];
+      case WorkflowTriggerType.CRON:
+        return [
+          {
+            ...base,
+            type: AutomatedTriggerType.CRON,
+            settings: { pattern: computeCronPatternFromSchedule(trigger) },
+          },
+        ];
+      case WorkflowTriggerType.APP_EVENT:
+        return [
+          {
+            ...base,
+            type: AutomatedTriggerType.APP_EVENT,
+            settings: {
+              eventUniversalIdentifier:
+                trigger.settings.eventUniversalIdentifier,
+            },
+          },
+        ];
+      case WorkflowTriggerType.MANUAL:
+      case WorkflowTriggerType.WEBHOOK:
+        return [];
+      default:
+        return [];
+    }
+  });
 };

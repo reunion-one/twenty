@@ -46,7 +46,7 @@ export const WorkflowIteratorSubStepSwitcher = ({
 
   const stepDefinition = getStepDefinitionOrThrow({
     stepId,
-    trigger: flow.trigger,
+    trigger: flow.triggers[0] ?? null,
     steps: flow.steps,
   });
 

@@ -1,3 +1,7 @@
+import {
+  getWorkflowRunContext,
+  parseVariablePath,
+} from 'twenty-shared/workflow';
 import { workflowRunIteratorSubStepIterationIndexComponentState } from '@/side-panel/pages/workflow/step/view-run/states/workflowRunIteratorSubStepIterationIndexComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useWorkflowRun } from '@/workflow/hooks/useWorkflowRun';
@@ -60,17 +64,33 @@ export const WorkflowRunStepInputDetail = ({ stepId }: { stepId: string }) => {
   });
   const allVariablesUsedInStep = Array.from(variablesUsedInStep);
 
-  const stepContext = getWorkflowRunStepContext({
-    stepInfos: workflowRun.state.stepInfos,
-    flow: workflowRun.state.flow,
-    stepId,
-    currentLoopIterationIndex: getIsDescendantOfIterator({
+  const runContext = getWorkflowRunContext(workflowRun.state);
+  const inputEntries = [
+    {
+      id: 'triggeredBy',
+      name: t`Triggered by`,
+      context: runContext.triggeredBy,
+    },
+  ].filter(({ id }) =>
+    allVariablesUsedInStep.some(
+      (variable) => parseVariablePath(variable)[0] === id,
+    ),
+  );
+
+  const stepContext = [
+    ...inputEntries,
+    ...getWorkflowRunStepContext({
+      stepInfos: workflowRun.state.stepInfos,
+      flow: workflowRun.state.flow,
       stepId,
-      steps: workflowRun.state.flow.steps,
-    })
-      ? workflowRunIteratorSubStepIterationIndex
-      : undefined,
-  });
+      currentLoopIterationIndex: getIsDescendantOfIterator({
+        stepId,
+        steps: workflowRun.state.flow.steps,
+      })
+        ? workflowRunIteratorSubStepIterationIndex
+        : undefined,
+    }),
+  ];
 
   if (stepContext.length === 0) {
     throw new Error(

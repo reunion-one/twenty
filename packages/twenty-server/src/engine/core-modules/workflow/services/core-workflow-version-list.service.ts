@@ -170,6 +170,7 @@ export class CoreWorkflowVersionListService {
       status: flatWorkflowVersion.status,
       workspaceWorkflowId: flatWorkflow?.workspaceWorkflowId ?? null,
       trigger: flatWorkflowVersion.triggers?.[0] ?? null,
+      triggers: flatWorkflowVersion.triggers ?? null,
       steps: flatWorkflowVersion.steps ?? null,
       createdAt: flatWorkflowVersion.createdAt,
       updatedAt: flatWorkflowVersion.updatedAt,

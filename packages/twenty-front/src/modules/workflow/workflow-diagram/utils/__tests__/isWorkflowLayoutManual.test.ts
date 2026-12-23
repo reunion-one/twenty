@@ -6,7 +6,7 @@ describe('isWorkflowLayoutManual', () => {
   it('returns false when no node has a position', () => {
     expect(
       isWorkflowLayoutManual({
-        trigger: { position: undefined },
+        triggers: [{ position: undefined }],
         steps: [{ id: 'first' }, { id: 'second', position: null }],
       }),
     ).toBe(false);
@@ -15,7 +15,7 @@ describe('isWorkflowLayoutManual', () => {
   it('returns true as soon as one step has a position', () => {
     expect(
       isWorkflowLayoutManual({
-        trigger: { position: undefined },
+        triggers: [{ position: undefined }],
         steps: [{ id: 'first', position: POSITION }, { id: 'second' }],
       }),
     ).toBe(true);
@@ -24,7 +24,7 @@ describe('isWorkflowLayoutManual', () => {
   it('returns true when only the trigger has a position', () => {
     expect(
       isWorkflowLayoutManual({
-        trigger: { position: POSITION },
+        triggers: [{ position: POSITION }],
         steps: [{ id: 'first' }],
       }),
     ).toBe(true);

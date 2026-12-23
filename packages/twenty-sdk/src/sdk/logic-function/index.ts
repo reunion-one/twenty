@@ -121,6 +121,12 @@ export type {
   EmitEventResult,
 } from 'twenty-shared/application';
 
+export {
+  runWorkflow,
+  type RunWorkflowInput,
+  type RunWorkflowResult,
+} from '@/sdk/workflow/run-workflow';
+
 export { sendInboxMessage } from '@/sdk/inbox/send-inbox-message';
 export { inboxMention } from '@/sdk/inbox/mentions/inbox-mention';
 export { inboxReferenceRecord } from '@/sdk/inbox/mentions/inbox-reference-record';

@@ -173,6 +173,11 @@ export const WORKFLOW_STEP_DEFAULT_NAMES: Array<{
   },
   {
     type: 'DATABASE_EVENT',
+    name: DatabaseTriggerDefaultLabel.RECORD_EVENT,
+    label: msg`Record event`,
+  },
+  {
+    type: 'DATABASE_EVENT',
     name: DatabaseTriggerDefaultLabel.RECORD_IS_CREATED,
     label: msg`Record is created`,
   },

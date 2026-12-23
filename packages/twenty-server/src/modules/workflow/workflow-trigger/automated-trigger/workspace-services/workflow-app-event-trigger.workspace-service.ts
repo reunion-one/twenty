@@ -36,15 +36,23 @@ export class WorkflowAppEventTriggerWorkspaceService {
         'flatApplicationMaps',
       ]);
 
-    for (const trigger of Object.values(
+    for (const triggers of Object.values(
       workflowAutomatedTriggerMaps.byWorkflowId,
     )) {
-      if (
-        !isCachedAppEventTrigger(trigger) ||
-        trigger.settings.eventUniversalIdentifier !==
-          eventUniversalIdentifier ||
-        isApplicationInstallPending(flatApplicationMaps, trigger.applicationId)
-      ) {
+      const trigger = [triggers]
+        .flat()
+        .filter(isCachedAppEventTrigger)
+        .find(
+          (candidate) =>
+            candidate.settings.eventUniversalIdentifier ===
+              eventUniversalIdentifier &&
+            !isApplicationInstallPending(
+              flatApplicationMaps,
+              candidate.applicationId,
+            ),
+        );
+
+      if (trigger === undefined) {
         continue;
       }
 
@@ -61,6 +69,9 @@ export class WorkflowAppEventTriggerWorkspaceService {
               workflowId: trigger.workflowId,
               coreWorkflowVersionId: trigger.coreWorkflowVersionId,
               payload: occurrence,
+              ...(trigger.triggerId !== undefined && {
+                triggerId: trigger.triggerId,
+              }),
             },
             jobOptions: {
               id: runId,

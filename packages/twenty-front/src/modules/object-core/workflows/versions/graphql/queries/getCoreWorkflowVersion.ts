@@ -10,6 +10,7 @@ export const GET_CORE_WORKFLOW_VERSION = gql`
       status
       coreWorkflowId
       trigger
+      triggers
       steps
       createdAt
       updatedAt

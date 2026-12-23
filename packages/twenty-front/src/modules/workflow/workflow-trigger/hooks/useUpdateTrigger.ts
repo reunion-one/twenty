@@ -7,7 +7,10 @@ import { type WorkflowTrigger } from '@/workflow/types/Workflow';
 import { useUpdateWorkflowVersionTrigger } from '@/workflow/workflow-trigger/hooks/useUpdateWorkflowVersionTrigger';
 import { useCallback } from 'react';
 import { isDefined } from 'twenty-shared/utils';
-import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
+import {
+  synchronizeWorkflowTriggers,
+  TRIGGER_STEP_ID,
+} from 'twenty-shared/workflow';
 
 export const useUpdateTrigger = (instanceId?: string) => {
   const setFlow = useSetAtomComponentState(flowComponentState, instanceId);
@@ -23,17 +26,33 @@ export const useUpdateTrigger = (instanceId?: string) => {
   const { savePendingWorkflowFlow, saveWorkflowFlowEdits } =
     useSavePendingWorkflowFlow(instanceId);
 
-  const writeTriggerToFlow = useCallback(
-    (trigger: WorkflowTrigger) => {
+  const writeTriggersToFlow = useCallback(
+    (triggers: WorkflowTrigger[]) => {
       setFlow((currentFlow) =>
-        isDefined(currentFlow) ? { ...currentFlow, trigger } : currentFlow,
+        isDefined(currentFlow) ? { ...currentFlow, triggers } : currentFlow,
       );
     },
     [setFlow],
   );
 
   const updateTrigger = (updatedTrigger: WorkflowTrigger) => {
-    writeTriggerToFlow(updatedTrigger);
+    setFlow((currentFlow) => {
+      if (!isDefined(currentFlow)) {
+        return currentFlow;
+      }
+
+      const triggers =
+        currentFlow.triggers.length === 0
+          ? [updatedTrigger]
+          : currentFlow.triggers.map((trigger) =>
+              trigger.id === updatedTrigger.id ? updatedTrigger : trigger,
+            );
+
+      return {
+        ...currentFlow,
+        triggers: synchronizeWorkflowTriggers(triggers, triggers[0]),
+      };
+    });
 
     setWorkflowPendingFlowKeys((pendingFlowKeys) => [
       ...pendingFlowKeys.filter((flowKey) => flowKey !== TRIGGER_STEP_ID),
@@ -43,25 +62,28 @@ export const useUpdateTrigger = (instanceId?: string) => {
     return saveWorkflowFlowEdits();
   };
 
-  const updateTriggerNow = async (updatedTrigger: WorkflowTrigger) => {
-    await savePendingWorkflowFlow();
+  const updateTriggersNow = async (triggers: WorkflowTrigger[]) => {
+    const { isSaved } = await savePendingWorkflowFlow();
 
-    const workflowVersionId = await getUpdatableWorkflowVersion();
-
-    const isSaved = await updateWorkflowVersionTrigger({
-      workflowVersionId,
-      trigger: updatedTrigger,
-    });
-
-    if (isSaved) {
-      writeTriggerToFlow(updatedTrigger);
+    if (!isSaved) {
+      return undefined;
     }
 
-    return isSaved;
+    const workflowVersionId = await getUpdatableWorkflowVersion();
+    const savedTriggers = await updateWorkflowVersionTrigger({
+      workflowVersionId,
+      triggers,
+    });
+
+    if (isDefined(savedTriggers)) {
+      writeTriggersToFlow(savedTriggers);
+    }
+
+    return savedTriggers;
   };
 
   return {
     updateTrigger,
-    updateTriggerNow,
+    updateTriggersNow,
   };
 };

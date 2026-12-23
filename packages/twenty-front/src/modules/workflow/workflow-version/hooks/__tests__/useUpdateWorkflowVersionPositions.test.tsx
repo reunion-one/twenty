@@ -43,7 +43,7 @@ describe('useUpdateWorkflowVersionPositions', () => {
 
     store.set(flowComponentState.atomFamily({ instanceId: INSTANCE_ID }), {
       workflowVersionId: 'version',
-      trigger: null,
+      triggers: [],
       steps: [],
     });
     store.set(saveInProgressAtom, {

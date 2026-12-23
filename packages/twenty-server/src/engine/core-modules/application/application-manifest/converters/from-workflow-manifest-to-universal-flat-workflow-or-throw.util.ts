@@ -5,6 +5,7 @@ import { fromWorkflowStepManifestToActionOrThrow } from 'src/engine/core-modules
 import { fromWorkflowTriggerManifestToTriggerOrThrow } from 'src/engine/core-modules/application/application-manifest/converters/from-workflow-trigger-manifest-to-trigger-or-throw.util';
 import { type WorkflowManifestReferences } from 'src/engine/core-modules/application/application-manifest/types/workflow-manifest-references.type';
 import { isSameWorkflowVersionDefinition } from 'src/engine/core-modules/application/application-manifest/utils/is-same-workflow-version-definition.util';
+import { synchronizeWorkflowTriggers } from 'twenty-shared/workflow';
 import { msg } from '@lingui/core/macro';
 import { isDefined, sortKeysDeeply } from 'twenty-shared/utils';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'src/engine/core-modules/application/application.exception';
 import {
   getWorkflowVersionUniversalIdentifier,
+  getWorkflowManifestTriggers,
   type WorkflowManifest,
   workflowManifestSchema,
 } from 'twenty-shared/application';
@@ -34,7 +36,7 @@ const fromFlatWorkflowVersionToUniversalFlatWorkflowVersion = ({
   universalFlatWorkflowVersion;
 
 const buildPublishedFlatUniversalWorkflowVersion = ({
-  trigger,
+  triggers,
   ...version
 }: Pick<
   UniversalFlatWorkflowVersion,
@@ -42,17 +44,18 @@ const buildPublishedFlatUniversalWorkflowVersion = ({
   | 'applicationUniversalIdentifier'
   | 'coreWorkflowUniversalIdentifier'
   | 'workflowId'
+  | 'triggers'
   | 'steps'
   | 'createdAt'
   | 'updatedAt'
 > & {
   id: string;
-  trigger: WorkflowTrigger;
+  triggers: WorkflowTrigger[];
 }): UniversalFlatWorkflowVersion & { id: string } => ({
   ...version,
   isSystemSideEffect: true,
   status: WorkflowVersionStatus.ACTIVE,
-  triggers: [trigger],
+  triggers,
 });
 
 export const fromWorkflowManifestToUniversalFlatWorkflowOrThrow = ({
@@ -90,16 +93,22 @@ export const fromWorkflowManifestToUniversalFlatWorkflowOrThrow = ({
     fromWorkflowStepManifestToActionOrThrow({ step, references }),
   );
 
-  const trigger = fromWorkflowTriggerManifestToTriggerOrThrow({
-    trigger: definition.version.trigger,
-    references,
-  });
+  const manifestTriggers = getWorkflowManifestTriggers(definition.version);
+  const triggers = manifestTriggers.map((trigger) => ({
+    ...fromWorkflowTriggerManifestToTriggerOrThrow({ trigger, references }),
+    ...(definition.version.triggers && { id: trigger.universalIdentifier }),
+  }));
+  const [firstTrigger] = triggers;
+  const synchronizedTriggers = synchronizeWorkflowTriggers(
+    triggers,
+    firstTrigger,
+  );
 
   const keptActiveVersion =
     isDefined(activeVersion) &&
     isSameWorkflowVersionDefinition({
       left: activeVersion,
-      right: { triggers: [trigger], steps },
+      right: { triggers: synchronizedTriggers, steps },
     })
       ? activeVersion
       : undefined;
@@ -117,7 +126,7 @@ export const fromWorkflowManifestToUniversalFlatWorkflowOrThrow = ({
         applicationUniversalIdentifier,
         coreWorkflowUniversalIdentifier: definition.universalIdentifier,
         workflowId: existingWorkflow?.workspaceWorkflowId ?? null,
-        trigger,
+        triggers: synchronizedTriggers,
         steps,
         createdAt: existingVersion?.createdAt ?? now,
         updatedAt: now,
@@ -145,7 +154,15 @@ export const fromWorkflowManifestToUniversalFlatWorkflowOrThrow = ({
     versionDefinitionHash: isDefined(keptActiveVersion)
       ? (existingWorkflow?.versionDefinitionHash ?? null)
       : createHash('sha256')
-          .update(JSON.stringify(sortKeysDeeply({ trigger, steps })))
+          .update(
+            JSON.stringify(
+              sortKeysDeeply(
+                definition.version.triggers
+                  ? { triggers: synchronizedTriggers, steps }
+                  : { trigger: firstTrigger, steps },
+              ),
+            ),
+          )
           .digest('hex'),
     flatUniversalWorkflowVersion,
     ...(isDefined(commandMenuItem)

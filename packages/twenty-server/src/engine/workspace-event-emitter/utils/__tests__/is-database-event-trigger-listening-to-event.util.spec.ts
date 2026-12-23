@@ -20,3 +20,20 @@ describe('isDatabaseEventTriggerListeningToEvent', () => {
     },
   );
 });
+
+it('@custom matches only the selected record events and preserves single-string wildcards', () => {
+  const triggerEventName = ['person.created', 'person.updated'];
+  const matches = (eventName: string) =>
+    isDatabaseEventTriggerListeningToEvent({ triggerEventName, eventName });
+
+  expect(matches('person.created')).toBe(true);
+  expect(matches('person.updated')).toBe(true);
+  expect(matches('person.deleted')).toBe(false);
+  expect(matches('company.created')).toBe(false);
+  expect(
+    isDatabaseEventTriggerListeningToEvent({
+      triggerEventName: 'person.*',
+      eventName: 'person.created',
+    }),
+  ).toBe(true);
+});

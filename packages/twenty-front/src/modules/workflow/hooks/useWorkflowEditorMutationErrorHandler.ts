@@ -27,7 +27,8 @@ export const useWorkflowEditorMutationErrorHandler = (instanceId?: string) => {
       store.set(
         diagramState,
         generateWorkflowDiagram({
-          trigger: flow.trigger ?? undefined,
+          trigger: flow.triggers[0] ?? undefined,
+          triggers: flow.triggers,
           steps: flow.steps ?? [],
           workflowContext: 'workflow',
         }),

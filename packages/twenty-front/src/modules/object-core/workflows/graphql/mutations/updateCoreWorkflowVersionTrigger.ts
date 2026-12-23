@@ -8,6 +8,7 @@ export const UPDATE_CORE_WORKFLOW_VERSION_TRIGGER = gql`
       input: $input
     ) {
       trigger
+      triggers
     }
   }
 `;

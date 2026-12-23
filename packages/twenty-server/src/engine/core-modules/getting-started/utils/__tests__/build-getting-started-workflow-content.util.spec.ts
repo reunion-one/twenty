@@ -55,7 +55,9 @@ describe('buildGettingStartedWorkflowContent', () => {
         (manifestStep) => manifestStep.universalIdentifier,
       );
 
-      expect(trigger.nextStepIds).toEqual(stepUniversalIdentifiers.slice(0, 1));
+      expect(trigger?.nextStepIds).toEqual(
+        stepUniversalIdentifiers.slice(0, 1),
+      );
       steps.forEach((manifestStep, index) => {
         expect(manifestStep.nextStepIds).toEqual(
           stepUniversalIdentifiers.slice(index + 1, index + 2),
@@ -96,7 +98,7 @@ describe('buildGettingStartedWorkflowContent', () => {
         throw new Error('The handover step has no workflow');
       }
 
-      const { trigger } = handoverWorkflow.manifest.version;
+      const trigger = handoverWorkflow.manifest.version.trigger!;
 
       if (trigger.type !== 'DATABASE_EVENT') {
         throw new Error('The handover workflow starts on a record event');
