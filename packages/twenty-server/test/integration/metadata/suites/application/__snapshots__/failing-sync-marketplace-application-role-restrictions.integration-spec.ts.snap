@@ -41,185 +41,48 @@ exports[`Marketplace application roles on dev sync of a LOCAL application refuse
   "extensions": {
     "code": "METADATA_VALIDATION_FAILED",
     "errors": {
-      "fieldPermission": [
+      "rowLevelPermissionPredicate": [
         {
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
             "universalIdentifier": Any<String>,
           },
-          "metadataName": "fieldPermission",
+          "metadataName": "rowLevelPermissionPredicate",
+          "status": "fail",
+          "type": "create",
+        },
+      ],
+      "rowLevelPermissionRule": [
+        {
+          "errors": [
+            {
+              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
+            },
+          ],
+          "flatEntityMinimalInformation": {
+            "universalIdentifier": Any<String>,
+          },
+          "metadataName": "rowLevelPermissionRule",
           "status": "fail",
           "type": "create",
         },
       ],
     },
-    "message": "Validation failed for 1 fieldPermission",
+    "message": "Validation failed for 1 rowLevelPermissionPredicate, 1 rowLevelPermissionRule",
     "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
+      "rowLevelPermissionPredicate": 1,
+      "rowLevelPermissionRule": 1,
+      "totalErrors": 2,
     },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-  },
-  "message": "Validation errors occurred while syncing application manifest metadata",
-  "name": "GraphQLError",
-}
-`;
-
-exports[`Marketplace application roles on dev sync of a LOCAL application with field permissions in recordsPermissions refuses them on the agent role and writes nothing 1`] = `
-{
-  "extensions": {
-    "code": "METADATA_VALIDATION_FAILED",
-    "errors": {
-      "fieldPermission": [
-        {
-          "errors": [
-            {
-              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-            },
-          ],
-          "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
-            "universalIdentifier": Any<String>,
-          },
-          "metadataName": "fieldPermission",
-          "status": "fail",
-          "type": "create",
-        },
-      ],
-    },
-    "message": "Validation failed for 1 fieldPermission",
-    "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
-    },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-  },
-  "message": "Validation errors occurred while syncing application manifest metadata",
-  "name": "GraphQLError",
-}
-`;
-
-exports[`Marketplace application roles on dev sync of a LOCAL application with field permissions in recordsPermissions refuses them on the application role and writes nothing 1`] = `
-{
-  "extensions": {
-    "code": "METADATA_VALIDATION_FAILED",
-    "errors": {
-      "fieldPermission": [
-        {
-          "errors": [
-            {
-              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-            },
-          ],
-          "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
-            "universalIdentifier": Any<String>,
-          },
-          "metadataName": "fieldPermission",
-          "status": "fail",
-          "type": "create",
-        },
-      ],
-    },
-    "message": "Validation failed for 1 fieldPermission",
-    "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
-    },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-  },
-  "message": "Validation errors occurred while syncing application manifest metadata",
-  "name": "GraphQLError",
-}
-`;
-
-exports[`Marketplace application roles on dev sync of a LOCAL application with legacy field permissions refuses them on the agent role and writes nothing 1`] = `
-{
-  "extensions": {
-    "code": "METADATA_VALIDATION_FAILED",
-    "errors": {
-      "fieldPermission": [
-        {
-          "errors": [
-            {
-              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-            },
-          ],
-          "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
-            "universalIdentifier": Any<String>,
-          },
-          "metadataName": "fieldPermission",
-          "status": "fail",
-          "type": "create",
-        },
-      ],
-    },
-    "message": "Validation failed for 1 fieldPermission",
-    "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
-    },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-  },
-  "message": "Validation errors occurred while syncing application manifest metadata",
-  "name": "GraphQLError",
-}
-`;
-
-exports[`Marketplace application roles on dev sync of a LOCAL application with legacy field permissions refuses them on the application role and writes nothing 1`] = `
-{
-  "extensions": {
-    "code": "METADATA_VALIDATION_FAILED",
-    "errors": {
-      "fieldPermission": [
-        {
-          "errors": [
-            {
-              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-            },
-          ],
-          "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
-            "universalIdentifier": Any<String>,
-          },
-          "metadataName": "fieldPermission",
-          "status": "fail",
-          "type": "create",
-        },
-      ],
-    },
-    "message": "Validation failed for 1 fieldPermission",
-    "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
-    },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+    "userFriendlyMessage": "Many validation errors",
   },
   "message": "Validation errors occurred while syncing application manifest metadata",
   "name": "GraphQLError",
@@ -236,8 +99,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with l
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -253,8 +116,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with l
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -289,8 +152,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with l
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -306,8 +169,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with l
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -342,8 +205,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with r
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -359,8 +222,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with r
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -395,8 +258,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with r
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -412,8 +275,8 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with r
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -438,82 +301,6 @@ exports[`Marketplace application roles on dev sync of a LOCAL application with r
 }
 `;
 
-exports[`Marketplace application roles on install of a tarball application refuses field permissions in recordsPermissions and installs no role 1`] = `
-{
-  "extensions": {
-    "code": "METADATA_VALIDATION_FAILED",
-    "errors": {
-      "fieldPermission": [
-        {
-          "errors": [
-            {
-              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-            },
-          ],
-          "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
-            "universalIdentifier": Any<String>,
-          },
-          "metadataName": "fieldPermission",
-          "status": "fail",
-          "type": "create",
-        },
-      ],
-    },
-    "message": "Validation failed for 1 fieldPermission",
-    "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
-    },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-  },
-  "message": "Validation errors occurred while syncing application manifest metadata",
-  "name": "GraphQLError",
-}
-`;
-
-exports[`Marketplace application roles on install of a tarball application refuses legacy field permissions and installs no role 1`] = `
-{
-  "extensions": {
-    "code": "METADATA_VALIDATION_FAILED",
-    "errors": {
-      "fieldPermission": [
-        {
-          "errors": [
-            {
-              "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-            },
-          ],
-          "flatEntityMinimalInformation": {
-            "fieldMetadataUniversalIdentifier": Any<String>,
-            "objectMetadataUniversalIdentifier": Any<String>,
-            "roleUniversalIdentifier": Any<String>,
-            "universalIdentifier": Any<String>,
-          },
-          "metadataName": "fieldPermission",
-          "status": "fail",
-          "type": "create",
-        },
-      ],
-    },
-    "message": "Validation failed for 1 fieldPermission",
-    "summary": {
-      "fieldPermission": 1,
-      "totalErrors": 1,
-    },
-    "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
-  },
-  "message": "Validation errors occurred while syncing application manifest metadata",
-  "name": "GraphQLError",
-}
-`;
-
 exports[`Marketplace application roles on install of a tarball application refuses legacy row-level predicates and installs no role 1`] = `
 {
   "extensions": {
@@ -524,8 +311,8 @@ exports[`Marketplace application roles on install of a tarball application refus
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -541,8 +328,8 @@ exports[`Marketplace application roles on install of a tarball application refus
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -577,8 +364,8 @@ exports[`Marketplace application roles on install of a tarball application refus
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {
@@ -594,8 +381,8 @@ exports[`Marketplace application roles on install of a tarball application refus
           "errors": [
             {
               "code": "MARKETPLACE_APPLICATION_ROLE_RESTRICTION",
-              "message": "A marketplace application cannot declare row-level rules or field permissions",
-              "userFriendlyMessage": "A marketplace application cannot declare row-level rules or field permissions.",
+              "message": "A marketplace application cannot declare row-level rules",
+              "userFriendlyMessage": "A marketplace application cannot declare row-level rules.",
             },
           ],
           "flatEntityMinimalInformation": {

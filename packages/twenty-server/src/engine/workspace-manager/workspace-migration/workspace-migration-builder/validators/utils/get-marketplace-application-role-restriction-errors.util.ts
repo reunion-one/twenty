@@ -17,8 +17,8 @@ export const getMarketplaceApplicationRoleRestrictionErrors = ({
     ? [
         {
           code: PermissionsExceptionCode.MARKETPLACE_APPLICATION_ROLE_RESTRICTION,
-          message: t`A marketplace application cannot declare row-level rules or field permissions`,
-          userFriendlyMessage: msg`A marketplace application cannot declare row-level rules or field permissions.`,
+          message: t`A marketplace application cannot declare row-level rules`,
+          userFriendlyMessage: msg`A marketplace application cannot declare row-level rules.`,
         },
       ]
     : [];

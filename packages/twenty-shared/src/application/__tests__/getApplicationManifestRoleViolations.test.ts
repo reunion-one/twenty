@@ -98,7 +98,7 @@ describe('getApplicationManifestRoleViolations', () => {
     ).toEqual([]);
   });
 
-  it('should report a standalone role assignable to members, and its permissions', () => {
+  it('should report a standalone role assignable to members', () => {
     expect(
       getViolations({
         roles: [
@@ -119,13 +119,6 @@ describe('getApplicationManifestRoleViolations', () => {
         kind: 'standaloneRole',
         roleUniversalIdentifier: 'member-role',
         roleLabel: 'member-role',
-      },
-      {
-        kind: 'fieldPermissions',
-        roleUniversalIdentifier: 'member-role',
-        roleLabel: 'member-role',
-        roleKinds: [],
-        objectUniversalIdentifiers: ['company'],
       },
     ]);
   });
@@ -245,7 +238,7 @@ describe('getApplicationManifestRoleViolations', () => {
     ]);
   });
 
-  it('should report field permissions declared on an object or on one of its rules in recordsPermissions', () => {
+  it('should allow unreadable and uneditable fields on a marketplace application role @custom', () => {
     expect(
       getViolations({
         roles: [
@@ -254,72 +247,15 @@ describe('getApplicationManifestRoleViolations', () => {
               objects: [
                 {
                   objectUniversalIdentifier: 'company',
-                  uneditableFields: ['secret'],
-                },
-                {
-                  objectUniversalIdentifier: 'person',
-                  rowLevelRecordsPermissions: [
-                    { ...RULE, unreadableFields: ['email'] },
-                  ],
+                  unreadableFields: ['address'],
+                  uneditableFields: ['linkedinLink'],
                 },
               ],
             },
           }),
         ],
-      }).filter(({ kind }) => kind === 'fieldPermissions'),
-    ).toEqual([
-      {
-        kind: 'fieldPermissions',
-        roleUniversalIdentifier: REQUESTED_ROLE,
-        roleLabel: REQUESTED_ROLE,
-        roleKinds: ['requested'],
-        objectUniversalIdentifiers: ['company', 'person'],
-      },
-    ]);
-  });
-
-  it('should report field permissions declared with the legacy fieldPermissions', () => {
-    expect(
-      getViolations({
-        roles: [
-          role(REQUESTED_ROLE, {
-            fieldPermissions: [
-              {
-                objectUniversalIdentifier: 'company',
-                fieldUniversalIdentifier: 'secret',
-                canUpdateFieldValue: false,
-              },
-            ],
-          }),
-        ],
-        agents: [agent(REQUESTED_ROLE)],
       }),
-    ).toEqual([
-      {
-        kind: 'fieldPermissions',
-        roleUniversalIdentifier: REQUESTED_ROLE,
-        roleLabel: REQUESTED_ROLE,
-        roleKinds: ['requested', 'agent'],
-        objectUniversalIdentifiers: ['company'],
-      },
-    ]);
-  });
-  it('should report a legacy field permission that only carries its identifier', () => {
-    expect(
-      getViolations({
-        roles: [
-          role(REQUESTED_ROLE, {
-            fieldPermissions: [
-              {
-                universalIdentifier: 'field-permission',
-                objectUniversalIdentifier: 'company',
-                fieldUniversalIdentifier: 'secret',
-              },
-            ],
-          }),
-        ],
-      }).map(({ kind }) => kind),
-    ).toEqual(['fieldPermissions']);
+    ).toEqual([]);
   });
 });
 
@@ -327,14 +263,14 @@ describe('formatApplicationManifestRoleViolation', () => {
   it('should name the role, its kinds and what it declares', () => {
     expect(
       formatApplicationManifestRoleViolation({
-        kind: 'fieldPermissions',
+        kind: 'rowLevelRules',
         roleUniversalIdentifier: REQUESTED_ROLE,
         roleLabel: 'Requested',
         roleKinds: ['requested', 'agent'],
         objectUniversalIdentifiers: ['company'],
       }),
     ).toBe(
-      'Role "Requested" (requested-role), the application and agent role, declares field permissions on objects company. Marketplace applications cannot declare field permissions: the workspace configures them.',
+      'Role "Requested" (requested-role), the application and agent role, declares row-level rules on objects company. Marketplace applications cannot declare row-level rules: the workspace configures them.',
     );
   });
 });

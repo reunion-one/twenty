@@ -63,21 +63,23 @@ people's workspaces, so its roles only describe what the app and its agents can 
   and the roles of your [agents](#agent-roles) with `canBeAssignedToUsers` and
   `canBeAssignedToApiKeys` set to `false`, whatever the source says. Any other `defineRole()` must
   set both to `false` itself.
-- **No field or row-level permissions.** `unreadableFields`, `uneditableFields`,
-  `rowLevelRecordsPermissions` and their deprecated forms (`fieldPermissions`,
-  `rowLevelPermissionPredicates`, `rowLevelPermissionPredicateGroups`) are refused. The workspace
-  configures them on its own roles.
+- **No row-level rules.** `rowLevelRecordsPermissions` and its deprecated forms
+  (`rowLevelPermissionPredicates` and `rowLevelPermissionPredicateGroups`) are refused.
+  The workspace configures row-level rules on its own roles.
+
+An app role can limit single fields with `unreadableFields` and `uneditableFields`. An app update
+changes its field access as soon as it is applied, without an approval.
 
 `twenty app build` and `dev` report a role that breaks these rules as a warning. `plan`, `apply`
 and `dev` then fail unless the target is the workspace Custom application, and `publish` always
 fails. A sync sent straight to the API is refused with `MARKETPLACE_APPLICATION_ROLE_ASSIGNABILITY`
 or `MARKETPLACE_APPLICATION_ROLE_RESTRICTION`. An installed app that predates these rules can
-upgrade by removing what they refuse: turning a flag off or dropping a field or row-level
+upgrade by removing what they refuse: turning a flag off or dropping a row-level
 permission is accepted.
 
 The workspace Custom application, the project `twenty app pull` creates for a workspace (see
 [Pulling an installed app back to source](/developers/extend/apps/operations/sync-and-recovery#pulling-an-installed-app-back-to-source)),
-is the place for roles meant for workspace members or API keys, and for the field and row-level
+is the place for roles meant for workspace members or API keys, and for the row-level
 permissions described below.
 
 <Note>
@@ -93,7 +95,7 @@ permissions described below.
 ## Row-level security
 
 <Note>
-  Only the workspace Custom application can declare row-level and field permissions. See
+  Only the workspace Custom application can declare row-level rules. See
   [Roles outside the workspace Custom application](#roles-outside-the-workspace-custom-application).
 </Note>
 

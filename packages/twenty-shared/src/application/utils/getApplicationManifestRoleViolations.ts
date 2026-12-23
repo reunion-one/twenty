@@ -20,22 +20,13 @@ type ApplicationManifestRoleReference = {
 export type ApplicationManifestRoleViolation =
   | (ApplicationManifestRoleReference & { kind: 'standaloneRole' })
   | (ApplicationManifestRoleReference & {
-      kind: 'rowLevelRules' | 'fieldPermissions';
+      kind: 'rowLevelRules';
       roleKinds: ApplicationManifestRoleKind[];
       objectUniversalIdentifiers: string[];
     });
 
 const hasRowLevelRules = (object: ObjectRecordsPermissionsManifest) =>
   isNonEmptyArray(object.rowLevelRecordsPermissions);
-
-// A legacy field permission granting nothing still becomes a stored row through its identifier
-const hasFieldPermissions = (object: ObjectRecordsPermissionsManifest) =>
-  [object, ...(object.rowLevelRecordsPermissions ?? [])].some(
-    ({ unreadableFields, uneditableFields, fieldPermissionIdentifiers }) =>
-      isNonEmptyArray(unreadableFields) ||
-      isNonEmptyArray(uneditableFields) ||
-      isNonEmptyArray(fieldPermissionIdentifiers),
-  );
 
 // Both flags default to true when omitted; the server makes requested and agent roles agent-only
 const isAssignableToMembersOrApiKeys = ({
@@ -79,22 +70,22 @@ export const getApplicationManifestRoleViolations = ({
       applicationUniversalIdentifier: manifest.application.universalIdentifier,
     }).recordsPermissions;
 
+    const objectUniversalIdentifiers = objects
+      .filter(hasRowLevelRules)
+      .map((object) => object.objectUniversalIdentifier);
+
+    if (!isNonEmptyArray(objectUniversalIdentifiers)) {
+      return standaloneRoleViolations;
+    }
+
     return [
       ...standaloneRoleViolations,
-      ...(
-        [
-          ['rowLevelRules', hasRowLevelRules],
-          ['fieldPermissions', hasFieldPermissions],
-        ] as const
-      ).flatMap(([kind, isDeclaredOnObject]) => {
-        const objectUniversalIdentifiers = objects
-          .filter(isDeclaredOnObject)
-          .map((object) => object.objectUniversalIdentifier);
-
-        return isNonEmptyArray(objectUniversalIdentifiers)
-          ? [{ ...roleReference, kind, roleKinds, objectUniversalIdentifiers }]
-          : [];
-      }),
+      {
+        ...roleReference,
+        kind: 'rowLevelRules',
+        roleKinds,
+        objectUniversalIdentifiers,
+      },
     ];
   });
 };
@@ -112,11 +103,6 @@ export const formatApplicationManifestRoleViolation = (
     );
   }
 
-  const declared =
-    violation.kind === 'rowLevelRules'
-      ? 'row-level rules'
-      : 'field permissions';
-
   const roleKinds = isNonEmptyArray(violation.roleKinds)
     ? violation.roleKinds
         .map((roleKind) => (roleKind === 'requested' ? 'application' : 'agent'))
@@ -124,6 +110,6 @@ export const formatApplicationManifestRoleViolation = (
     : 'standalone';
 
   return doNotTranslate(
-    `${role}, the ${roleKinds} role, declares ${declared} on objects ${violation.objectUniversalIdentifiers.join(', ')}. Marketplace applications cannot declare ${declared}: the workspace configures them.`,
+    `${role}, the ${roleKinds} role, declares row-level rules on objects ${violation.objectUniversalIdentifiers.join(', ')}. Marketplace applications cannot declare row-level rules: the workspace configures them.`,
   );
 };

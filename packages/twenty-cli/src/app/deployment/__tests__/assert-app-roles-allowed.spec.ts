@@ -78,7 +78,7 @@ describe('assertMarketplaceAppRolesOrThrow', () => {
     ).not.toThrow();
   });
 
-  it('refuses field permissions on the application role', () => {
+  it('accepts field permissions on the application role @custom', () => {
     expect(() =>
       assertMarketplaceAppRolesOrThrow({
         build: buildWithRoles([
@@ -95,7 +95,7 @@ describe('assertMarketplaceAppRolesOrThrow', () => {
           },
         ]),
       }),
-    ).toThrow(/declares field permissions on objects company/);
+    ).not.toThrow();
   });
 });
 

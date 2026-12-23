@@ -174,7 +174,7 @@ const getPermissionsExceptionUserFriendlyMessage = (
     case PermissionsExceptionCode.MARKETPLACE_APPLICATION_ROLE_ASSIGNABILITY:
       return msg`A marketplace application role can only be assigned to agents.`;
     case PermissionsExceptionCode.MARKETPLACE_APPLICATION_ROLE_RESTRICTION:
-      return msg`A marketplace application cannot declare row-level rules or field permissions.`;
+      return msg`A marketplace application cannot declare row-level rules.`;
     case PermissionsExceptionCode.RLS_VALIDATION_FAILED:
       return msg`Record does not satisfy security constraints.`;
     case PermissionsExceptionCode.RLS_PREDICATE_FIELD_NOT_FOUND:

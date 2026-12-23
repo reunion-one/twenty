@@ -27,7 +27,7 @@ const UNRESTRICTED_BUILDS = [
 ];
 
 describe('getMarketplaceApplicationRoleRestrictionErrors', () => {
-  it('refuses any row-level rule or field permission on a marketplace application', () => {
+  it('refuses row-level rules on a marketplace application', () => {
     expect(
       getMarketplaceApplicationRoleRestrictionErrors({
         buildOptions: MARKETPLACE_BUILD,

@@ -55,18 +55,6 @@ const RESTRICTIONS_BY_FORMAT: {
     },
   },
   {
-    title: 'legacy field permissions',
-    restrictions: {
-      fieldPermissions: [
-        {
-          objectUniversalIdentifier: COMPANY.universalIdentifier,
-          fieldUniversalIdentifier: COMPANY.fields.name.universalIdentifier,
-          canUpdateFieldValue: false,
-        },
-      ],
-    },
-  },
-  {
     title: 'row-level rules in recordsPermissions',
     restrictions: {
       recordsPermissions: {
@@ -88,20 +76,6 @@ const RESTRICTIONS_BY_FORMAT: {
                 ],
               },
             ],
-          },
-        ],
-      },
-    },
-  },
-  {
-    title: 'field permissions in recordsPermissions',
-    restrictions: {
-      recordsPermissions: {
-        objects: [
-          {
-            objectUniversalIdentifier: COMPANY.universalIdentifier,
-            canReadAllRecords: true,
-            unreadableFields: [COMPANY.fields.name.universalIdentifier],
           },
         ],
       },

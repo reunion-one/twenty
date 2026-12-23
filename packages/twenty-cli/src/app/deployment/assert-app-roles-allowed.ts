@@ -35,7 +35,7 @@ const throwRoleViolations = ({
   throw new CliError({
     code: 'INVALID_INPUT',
     message: `${build.application.displayName} declares roles a marketplace app cannot declare:\n${violations.map((violation) => `- ${formatApplicationManifestRoleViolation(violation)}`).join('\n')}`,
-    hint: 'Keep only the application role and the roles of your agents, without row-level rules or field permissions. The workspace custom app configures those.',
+    hint: 'Keep only the application role and the roles of your agents, without row-level rules. The workspace custom app configures those.',
   });
 };
 
