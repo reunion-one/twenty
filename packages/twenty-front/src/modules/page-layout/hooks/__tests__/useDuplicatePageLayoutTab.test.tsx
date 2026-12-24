@@ -163,7 +163,7 @@ describe('useDuplicatePageLayoutTab', () => {
     jest.clearAllMocks();
   });
 
-  it('should clone record-table widget views when duplicating a tab', () => {
+  it('should clone record-table widget views when duplicating a tab @custom', () => {
     const uuidModule = require('uuid');
     uuidModule.v4
       .mockReturnValueOnce('new-tab-id')
@@ -176,7 +176,12 @@ describe('useDuplicatePageLayoutTab', () => {
 
     store.set(
       getPageLayoutDraftAtom(),
-      makeDraftPageLayout([makeSourceTab([recordTableWidget])]),
+      makeDraftPageLayout([
+        {
+          ...makeSourceTab([recordTableWidget]),
+          positionFormula: '0',
+        },
+      ]),
     );
     store.set(getPageLayoutCurrentLayoutsAtom(), {
       [SOURCE_TAB_ID]: {
@@ -212,6 +217,11 @@ describe('useDuplicatePageLayoutTab', () => {
       getRecordTableWidgetViewDraftAtom(),
     );
 
+    expect(duplicatedTab?.positionFormula).toBeNull();
+    expect(
+      pageLayoutDraft.tabs.find(({ id }) => id === SOURCE_TAB_ID)
+        ?.positionFormula,
+    ).toBe('0');
     expect(duplicatedWidget?.id).toBe('new-widget-id');
     expect(duplicatedWidget?.configuration).toMatchObject({
       viewId: 'new-view-id',

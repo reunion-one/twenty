@@ -734,10 +734,12 @@ export type Mutation = {
   grantWorkspaceCredits: AdminPanelWorkspaceCreditGrant;
   refreshUpgradeStatus: InstanceAndAllWorkspacesUpgradeStatus;
   removeAiProvider: Scalars['Boolean']['output'];
+  removeCustomBuiltInProvider: Scalars['Boolean']['output'];
   removeModelFromProvider: Scalars['Boolean']['output'];
   retryJobs: RetryJobsResponse;
   revokeSigningKey: SigningKeyDto;
   revokeWorkspaceCreditGrant: AdminPanelWorkspaceCreditGrant;
+  saveCustomBuiltInProvider: Scalars['Boolean']['output'];
   setAdminAiModelEnabled: Scalars['Boolean']['output'];
   setAdminAiModelsEnabled: Scalars['Boolean']['output'];
   setAdminDefaultAiModel: Scalars['Boolean']['output'];
@@ -840,6 +842,11 @@ export type MutationRemoveAiProviderArgs = {
 };
 
 
+export type MutationRemoveCustomBuiltInProviderArgs = {
+  providerKey: Scalars['String']['input'];
+};
+
+
 export type MutationRemoveModelFromProviderArgs = {
   modelName: Scalars['String']['input'];
   providerName: Scalars['String']['input'];
@@ -860,6 +867,11 @@ export type MutationRevokeSigningKeyArgs = {
 export type MutationRevokeWorkspaceCreditGrantArgs = {
   creditGrantId: Scalars['UUID']['input'];
   workspaceId: Scalars['UUID']['input'];
+};
+
+
+export type MutationSaveCustomBuiltInProviderArgs = {
+  input: SaveCustomBuiltInProviderInput;
 };
 
 
@@ -943,6 +955,9 @@ export type Query = {
   getAiProviders: Scalars['JSON']['output'];
   getConfigVariablesGrouped: ConfigVariables;
   getCustomAiProviderAccess: CustomAiProviderAccessDto;
+  getCustomBuiltInProviderModelSuggestions: Array<Scalars['String']['output']>;
+  getCustomBuiltInProviderModelsDevProviders: Array<Scalars['String']['output']>;
+  getCustomBuiltInProviders: Scalars['JSON']['output'];
   getDatabaseConfigVariable: ConfigVariable;
   getIndicatorHealthStatus: AdminPanelHealthServiceData;
   getInstanceAndAllWorkspacesUpgradeStatus: InstanceAndAllWorkspacesUpgradeStatus;
@@ -1035,6 +1050,11 @@ export type QueryGetAdminChatThreadMessagesArgs = {
 
 export type QueryGetAdminWorkspaceChatThreadsArgs = {
   workspaceId: Scalars['UUID']['input'];
+};
+
+
+export type QueryGetCustomBuiltInProviderModelSuggestionsArgs = {
+  modelsDevProvider: Scalars['String']['input'];
 };
 
 
@@ -1167,6 +1187,17 @@ export type RetryJobsResponse = {
   __typename?: 'RetryJobsResponse';
   results: Array<JobOperationResult>;
   retriedCount: Scalars['Int']['output'];
+};
+
+export type SaveCustomBuiltInProviderInput = {
+  apiKey?: InputMaybe<Scalars['String']['input']>;
+  baseUrl?: InputMaybe<Scalars['String']['input']>;
+  label: Scalars['String']['input'];
+  models: Array<Scalars['String']['input']>;
+  modelsDevProvider?: InputMaybe<Scalars['String']['input']>;
+  providerKey?: InputMaybe<Scalars['String']['input']>;
+  providerType: Scalars['String']['input'];
+  region?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ServerAdmin = {

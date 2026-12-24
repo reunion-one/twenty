@@ -3,6 +3,7 @@ import {
   type PageLayoutWidgetManifest,
 } from 'twenty-shared/application';
 import {
+  FieldMetadataType,
   PageLayoutTabLayoutMode,
   PageLayoutType,
   WidgetType,
@@ -11,6 +12,7 @@ import {
 import { fromFlatPageLayoutTabToPageLayoutTabManifest } from 'src/engine/core-modules/application/application-manifest/converters/from-flat-page-layout-tab-to-page-layout-tab-manifest.util';
 import { fromFlatPageLayoutTabToStandalonePageLayoutTabManifest } from 'src/engine/core-modules/application/application-manifest/converters/from-flat-page-layout-tab-to-standalone-page-layout-tab-manifest.util';
 import { fromPageLayoutTabManifestToUniversalFlatPageLayoutTab } from 'src/engine/core-modules/application/application-manifest/converters/from-page-layout-tab-manifest-to-universal-flat-page-layout-tab.util';
+import { resolvePageLayoutTabPositionOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/resolve-page-layout-tab-position-or-throw.util';
 import { compareTwoFlatEntity } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/compare-two-universal-flat-entity.util';
 import { normalizePageLayoutTabManifestOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/__tests__/normalize-page-layout-tab-manifest-or-throw.test-util';
 
@@ -47,16 +49,45 @@ const MINIMAL_TAB_MANIFEST: PageLayoutTabManifest = {
 const forward = (
   pageLayoutTabManifest: PageLayoutTabManifest,
   pageLayoutType?: PageLayoutType,
-) =>
-  fromPageLayoutTabManifestToUniversalFlatPageLayoutTab({
-    pageLayoutTabManifest: normalizePageLayoutTabManifestOrThrow({
-      pageLayoutTabManifest,
-      pageLayoutType,
-    }),
+) => {
+  const field = {
+    universalIdentifier: 'status-field',
+    name: 'status',
+    type: FieldMetadataType.TEXT,
+    objectMetadataUniversalIdentifier: 'object',
+    universalSettings: null,
+    relationTargetObjectMetadataUniversalIdentifier: null,
+    isActive: true,
+  };
+  const { position, positionFormula } = resolvePageLayoutTabPositionOrThrow({
+    tab: pageLayoutTabManifest,
+    pageLayout: {
+      type: PageLayoutType.RECORD_PAGE,
+      objectMetadataUniversalIdentifier: 'object',
+    },
+    lookup: {
+      objectMaps: [],
+      fieldMaps: [
+        { byUniversalIdentifier: { [field.universalIdentifier]: field } },
+      ],
+    },
+    now: NOW,
+  });
+
+  return fromPageLayoutTabManifestToUniversalFlatPageLayoutTab({
+    pageLayoutTabManifest: {
+      ...normalizePageLayoutTabManifestOrThrow({
+        pageLayoutTabManifest,
+        pageLayoutType,
+      }),
+      position,
+    },
+    positionFormula,
     pageLayoutUniversalIdentifier: PAGE_LAYOUT_UID,
     applicationUniversalIdentifier: APP_UID,
     now: NOW,
   });
+};
 
 describe('fromFlatPageLayoutTabToPageLayoutTabManifest', () => {
   it('should reproduce the manifest after a forward then an inverse conversion', () => {
@@ -115,5 +146,41 @@ describe('fromFlatPageLayoutTabToPageLayoutTabManifest', () => {
       ['universalIdentifier', TAB_UID],
       ['pageLayoutUniversalIdentifier', PAGE_LAYOUT_UID],
     ]);
+  });
+});
+
+describe('@custom tab position formula export', () => {
+  const manifest = {
+    ...TAB_MANIFEST,
+    position: 'if(status == "CLOSED", 5, 50)',
+  };
+  const field = {
+    universalIdentifier: 'status-field',
+    type: FieldMetadataType.TEXT,
+    name: 'status',
+  };
+
+  it('round trips the formula for nested and standalone tabs', () => {
+    const flatPageLayoutTab = forward(manifest);
+    const args = { flatPageLayoutTab, objectFields: [field] };
+    const exported = fromFlatPageLayoutTabToPageLayoutTabManifest(args);
+
+    expect(exported).toEqual(manifest);
+    expect(forward(exported)).toEqual(flatPageLayoutTab);
+    expect(
+      fromFlatPageLayoutTabToStandalonePageLayoutTabManifest(args),
+    ).toEqual({
+      ...manifest,
+      pageLayoutUniversalIdentifier: PAGE_LAYOUT_UID,
+    });
+  });
+
+  it('prints the current name of a renamed field', () => {
+    expect(
+      fromFlatPageLayoutTabToPageLayoutTabManifest({
+        flatPageLayoutTab: forward(manifest),
+        objectFields: [{ ...field, name: 'stage' }],
+      }).position,
+    ).toBe('if(stage == "CLOSED", 5, 50)');
   });
 });

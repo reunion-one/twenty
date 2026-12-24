@@ -1942,7 +1942,7 @@ input CreatePageLayoutInput {
 input CreatePageLayoutTabInput {
   layoutMode: PageLayoutTabLayoutMode = GRID
   pageLayoutId: UUID!
-  position: Float
+  position: PageLayoutTabPosition
   title: String!
 }
 
@@ -4295,7 +4295,7 @@ type PageLayoutTab {
   isSystemSideEffect: Boolean!
   layoutMode: PageLayoutTabLayoutMode
   pageLayoutId: UUID!
-  position: Float!
+  position: PageLayoutTabPosition!
   title: String!
   universalIdentifier: UUID!
   updatedAt: DateTime!
@@ -4307,6 +4307,8 @@ enum PageLayoutTabLayoutMode {
   GRID
   VERTICAL_LIST
 }
+
+scalar PageLayoutTabPosition
 
 enum PageLayoutType {
   DASHBOARD
@@ -5853,7 +5855,7 @@ input UpdatePageLayoutInput {
 input UpdatePageLayoutTabInput {
   icon: String
   layoutMode: PageLayoutTabLayoutMode
-  position: Float
+  position: PageLayoutTabPosition
   title: String
 }
 
@@ -5861,7 +5863,7 @@ input UpdatePageLayoutTabWithWidgetsInput {
   icon: String
   id: UUID!
   layoutMode: PageLayoutTabLayoutMode = GRID
-  position: Float!
+  position: PageLayoutTabPosition!
   title: String!
   widgets: [UpdatePageLayoutWidgetWithIdInput!]!
 }

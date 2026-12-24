@@ -1,3 +1,4 @@
+import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { findUnconfiguredFieldsGroupFromRelationWidget } from '@/page-layout/widgets/fields-group-from-relation/utils/findUnconfiguredFieldsGroupFromRelationWidget';
 import { useSaveCommandMenuItemsDraft } from '@/command-menu-item/edit/hooks/useSaveCommandMenuItemsDraft';
 import { useCommandMenuItemsDraftState } from '@/command-menu-item/hooks/useCommandMenuItemsDraftState';
@@ -34,6 +35,7 @@ export const useSaveLayoutCustomization = () => {
   const { updateOneObjectMetadataItem, refetchCommandMenuItems } =
     useUpdateOneObjectMetadataItem();
   const [isSaving, setIsSaving] = useState(false);
+  const { objectMetadataItems } = useObjectMetadataItems();
   const store = useStore();
   const { t } = useLingui();
 
@@ -176,8 +178,10 @@ export const useSaveLayoutCustomization = () => {
               result.response.data?.updatePageLayoutWithTabsAndWidgets;
 
             if (isDefined(updatedPageLayout)) {
-              const persistedLayout: PageLayout =
-                transformPageLayout(updatedPageLayout);
+              const persistedLayout: PageLayout = transformPageLayout(
+                updatedPageLayout,
+                objectMetadataItems,
+              );
 
               store.set(
                 pageLayoutPersistedComponentState.atomFamily({
@@ -221,6 +225,7 @@ export const useSaveLayoutCustomization = () => {
       setIsSaving(false);
     }
   }, [
+    objectMetadataItems,
     updateOneObjectMetadataItem,
     refetchCommandMenuItems,
     saveDraft,

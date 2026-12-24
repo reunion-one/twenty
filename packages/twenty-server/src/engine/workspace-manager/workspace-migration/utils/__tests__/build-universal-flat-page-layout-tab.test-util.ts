@@ -14,6 +14,7 @@ export const buildUniversalFlatPageLayoutTab = ({
   applicationUniversalIdentifier: 'application',
   title: 'Tab',
   position: 0,
+  positionFormula: null,
   icon: null,
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
   overrides: null,

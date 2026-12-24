@@ -57,6 +57,9 @@ import {
 } from 'src/engine/core-modules/application/application.exception';
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { assertAppEventIsDeclaredOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/assert-app-event-is-declared-or-throw.util';
+import { type DatabaseEventTriggerManifestLookup } from 'src/engine/core-modules/application/application-manifest/types/database-event-trigger-manifest-lookup.type';
+import { resolvePageLayoutTabPositionOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/resolve-page-layout-tab-position-or-throw.util';
+import { type UniversalFlatPageLayout } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-page-layout.type';
 import { buildDatabaseEventTriggerManifestLookup } from 'src/engine/core-modules/application/application-manifest/utils/build-database-event-trigger-manifest-lookup.util';
 import { resolveAgentTriggerManifestsOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/resolve-agent-trigger-manifests-or-throw.util';
 import { resolveDatabaseEventTriggerManifestSettingsOrThrow } from 'src/engine/core-modules/application/application-manifest/utils/resolve-database-event-trigger-manifest-settings-or-throw.util';
@@ -709,12 +712,14 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
     }
 
     for (const pageLayoutManifest of manifest.pageLayouts ?? []) {
+      const pageLayout = fromPageLayoutManifestToUniversalFlatPageLayout({
+        pageLayoutManifest,
+        applicationUniversalIdentifier,
+        now,
+      });
+
       addUniversalFlatEntityToUniversalFlatEntityMapsThroughMutationOrThrow({
-        universalFlatEntity: fromPageLayoutManifestToUniversalFlatPageLayout({
-          pageLayoutManifest,
-          applicationUniversalIdentifier,
-          now,
-        }),
+        universalFlatEntity: pageLayout,
         universalFlatEntityMapsToMutate:
           allUniversalFlatEntityMaps.flatPageLayoutMaps,
       });
@@ -724,6 +729,8 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
           pageLayoutTabManifest,
           pageLayoutUniversalIdentifier: pageLayoutManifest.universalIdentifier,
           pageLayoutType: pageLayoutManifest.type,
+          pageLayout,
+          lookup: databaseEventTriggerManifestLookup,
           applicationUniversalIdentifier,
           now,
           allUniversalFlatEntityMaps,
@@ -744,11 +751,21 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
           pageLayoutTabManifest.pageLayoutUniversalIdentifier,
       );
 
+      const pageLayout =
+        allUniversalFlatEntityMaps.flatPageLayoutMaps.byUniversalIdentifier[
+          pageLayoutTabManifest.pageLayoutUniversalIdentifier
+        ] ??
+        existingAllFlatEntityMaps.flatPageLayoutMaps.byUniversalIdentifier[
+          pageLayoutTabManifest.pageLayoutUniversalIdentifier
+        ];
+
       this.addPageLayoutTab({
         pageLayoutTabManifest,
         pageLayoutUniversalIdentifier:
           pageLayoutTabManifest.pageLayoutUniversalIdentifier,
         pageLayoutType: referencedPageLayoutManifest?.type,
+        pageLayout,
+        lookup: databaseEventTriggerManifestLookup,
         applicationUniversalIdentifier,
         now,
         allUniversalFlatEntityMaps,
@@ -930,6 +947,8 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
     pageLayoutTabManifest,
     pageLayoutUniversalIdentifier,
     pageLayoutType,
+    pageLayout,
+    lookup,
     applicationUniversalIdentifier,
     now,
     allUniversalFlatEntityMaps,
@@ -937,6 +956,8 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
     pageLayoutTabManifest: PageLayoutTabManifest;
     pageLayoutUniversalIdentifier: string;
     pageLayoutType: PageLayoutManifest['type'] | undefined;
+    pageLayout: UniversalFlatPageLayout | undefined;
+    lookup: DatabaseEventTriggerManifestLookup;
     applicationUniversalIdentifier: string;
     now: string;
     allUniversalFlatEntityMaps: AllFlatEntityMaps;
@@ -954,11 +975,18 @@ export class ComputeApplicationManifestAllUniversalFlatEntityMapsService {
     }
 
     const { pageLayoutTab } = result;
+    const { position, positionFormula } = resolvePageLayoutTabPositionOrThrow({
+      tab: pageLayoutTab,
+      pageLayout,
+      lookup,
+      now,
+    });
 
     addUniversalFlatEntityToUniversalFlatEntityMapsThroughMutationOrThrow({
       universalFlatEntity:
         fromPageLayoutTabManifestToUniversalFlatPageLayoutTab({
-          pageLayoutTabManifest: pageLayoutTab,
+          pageLayoutTabManifest: { ...pageLayoutTab, position },
+          positionFormula,
           pageLayoutUniversalIdentifier,
           applicationUniversalIdentifier,
           now,

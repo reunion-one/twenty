@@ -106,4 +106,38 @@ describe('reorderTabInDraft', () => {
       reorderTabInDraft(draft, { tabId: 'tab-a', beforeTabId: 'missing' }),
     ).toBe(draft);
   });
+
+  it('@custom updates only the moved tab when a tab has a formula', () => {
+    const draft = makeDraft([
+      makeTab('a', [], 10),
+      makeTab('b', [], 20, undefined, { positionFormula: '20' }),
+      makeTab('c', [], 50, undefined, { positionFormula: '50' }),
+    ]);
+
+    const result = reorderTabInDraft(draft, { tabId: 'c', beforeTabId: 'b' });
+
+    expect(result.tabs.map(({ position }) => position)).toEqual([10, 20, 15]);
+    expect(result.tabs.map(({ positionFormula }) => positionFormula)).toEqual([
+      undefined,
+      '20',
+      null,
+    ]);
+  });
+
+  it('@custom renumbers the active tabs when the new neighbors have equal positions', () => {
+    const draft = makeDraft([
+      makeTab('a', [], 0, undefined, { positionFormula: '0' }),
+      makeTab('b', [], 0, undefined, { positionFormula: '0' }),
+      makeTab('c', [], 50, undefined, { positionFormula: '50' }),
+    ]);
+
+    const result = reorderTabInDraft(draft, { tabId: 'c', beforeTabId: 'b' });
+
+    expect(result.tabs.map(({ position }) => position)).toEqual([0, 2, 1]);
+    expect(result.tabs.map(({ positionFormula }) => positionFormula)).toEqual([
+      '0',
+      null,
+      null,
+    ]);
+  });
 });

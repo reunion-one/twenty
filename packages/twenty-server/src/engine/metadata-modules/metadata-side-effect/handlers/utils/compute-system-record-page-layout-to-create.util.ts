@@ -100,6 +100,7 @@ export const computeSystemRecordPageLayoutToCreate = ({
       applicationUniversalIdentifier,
       title: tabProps.title,
       position: tabProps.position,
+      positionFormula: null,
       pageLayoutUniversalIdentifier,
       widgetUniversalIdentifiers: [widgetUniversalIdentifier],
       isActive: true,

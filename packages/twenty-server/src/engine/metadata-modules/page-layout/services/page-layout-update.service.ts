@@ -45,6 +45,10 @@ import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspa
 import { DashboardSyncService } from 'src/modules/dashboard-sync/services/dashboard-sync.service';
 import { dispatchIsActiveUpdateToAuthoredOverride } from 'src/engine/metadata-modules/overrides/utils/dispatch-is-active-update-to-authored-override.util';
 import { resolveEffectiveFlatEntityProperty } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-flat-entity-property.util';
+import { type PageLayoutTabPositionMaps } from 'src/engine/metadata-modules/page-layout-tab/utils/get-tab-position-fields.util';
+import { resolvePageLayoutTabInputPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/resolve-page-layout-tab-input-position.util';
+import { getEffectivePageLayoutTabPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/get-effective-page-layout-tab-position.util';
+import { sanitizePageLayoutTabInput } from 'src/engine/metadata-modules/page-layout-tab/utils/sanitize-page-layout-tab-input.util';
 
 type UpdatePageLayoutWithTabsParams = {
   id: string;
@@ -121,17 +125,6 @@ export class PageLayoutUpdateService {
       updatedAt: new Date().toISOString(),
     };
 
-    const { tabsToCreate, tabsToUpdate, tabsToDelete } =
-      this.computeTabOperations({
-        existingPageLayout,
-        tabs,
-        flatPageLayoutTabMaps,
-        workspaceId,
-        workspaceCustomApplicationId: workspaceCustomFlatApplication.id,
-        workspaceCustomApplicationUniversalIdentifier:
-          workspaceCustomFlatApplication.universalIdentifier,
-      });
-
     const {
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
@@ -153,6 +146,18 @@ export class PageLayoutUpdateService {
           ],
         },
       );
+
+    const { tabsToCreate, tabsToUpdate, tabsToDelete } =
+      this.computeTabOperations({
+        existingPageLayout,
+        positionMaps: { flatObjectMetadataMaps, flatFieldMetadataMaps },
+        tabs,
+        flatPageLayoutTabMaps,
+        workspaceId,
+        workspaceCustomApplicationId: workspaceCustomFlatApplication.id,
+        workspaceCustomApplicationUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+      });
 
     const optimisticFlatPageLayoutTabMaps = tabsToCreate.reduce(
       (maps, tab) =>
@@ -262,11 +267,17 @@ export class PageLayoutUpdateService {
         flatPageLayoutTabMaps: recomputedFlatPageLayoutTabMaps,
         flatPageLayoutWidgetMaps: recomputedFlatPageLayoutWidgetMaps,
       }),
+      {
+        flatPageLayoutMaps: recomputedFlatPageLayoutMaps,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      },
     );
   }
 
   private computeTabOperations({
     existingPageLayout,
+    positionMaps,
     tabs,
     flatPageLayoutTabMaps,
     workspaceId,
@@ -274,6 +285,10 @@ export class PageLayoutUpdateService {
     workspaceCustomApplicationUniversalIdentifier,
   }: {
     existingPageLayout: FlatPageLayout;
+    positionMaps: Pick<
+      PageLayoutTabPositionMaps,
+      'flatObjectMetadataMaps' | 'flatFieldMetadataMaps'
+    >;
     tabs: UpdatePageLayoutTabWithWidgetsInput[];
     flatPageLayoutTabMaps: FlatPageLayoutTabMaps;
     workspaceId: string;
@@ -290,29 +305,52 @@ export class PageLayoutUpdateService {
       .filter(isDefined)
       .filter((tab) => tab.pageLayoutId === existingPageLayout.id);
 
-    const resolvedExistingTabs = existingTabs.map((tab) =>
-      resolveEffectiveFlatEntity({
+    const now = new Date().toISOString();
+    const resolvedExistingTabs = existingTabs.map((tab) => ({
+      ...resolveEffectiveFlatEntity({
         metadataName: 'pageLayoutTab',
         flatEntity: tab,
       }),
+      ...getEffectivePageLayoutTabPosition(tab),
+    }));
+    const resolvedTabsById = new Map(
+      resolvedExistingTabs.map((tab) => [tab.id, tab]),
     );
+
+    const resolvedInputs = tabs.map((tab) => {
+      const existingTab = findFlatEntityByIdInFlatEntityMaps({
+        flatEntityId: tab.id,
+        flatEntityMaps: flatPageLayoutTabMaps,
+      });
+      const effectiveTab = resolvedTabsById.get(tab.id);
+      const position = resolvePageLayoutTabInputPosition({
+        tab: {
+          ...tab,
+          universalIdentifier: existingTab?.universalIdentifier ?? tab.id,
+        },
+        pageLayout: existingPageLayout,
+        maps: positionMaps,
+        now,
+        previousPositions:
+          isDefined(effectiveTab) && isDefined(existingTab)
+            ? [effectiveTab, existingTab]
+            : [],
+      });
+
+      return { ...tab, ...position };
+    });
 
     const {
       toCreate: entitiesToCreate,
       toUpdate: entitiesToUpdate,
       toRestoreAndUpdate: entitiesToRestoreAndUpdate,
       idsToRemove,
-    } = computeDiffBetweenObjects<
-      FlatPageLayoutTab,
-      UpdatePageLayoutTabWithWidgetsInput
-    >({
+    } = computeDiffBetweenObjects({
       existingObjects: resolvedExistingTabs,
-      receivedObjects: tabs,
+      receivedObjects: resolvedInputs,
       propertiesToCompare: FLAT_PAGE_LAYOUT_TAB_EDITABLE_PROPERTIES,
       isEntityIncluded: (entity) => entity.isActive,
     });
-
-    const now = new Date();
 
     const tabsToCreate: FlatPageLayoutTab[] = entitiesToCreate.map(
       (tabInput) => {
@@ -322,11 +360,12 @@ export class PageLayoutUpdateService {
           id: tabId,
           title: tabInput.title,
           position: tabInput.position,
+          positionFormula: tabInput.positionFormula,
           pageLayoutId: existingPageLayout.id,
           pageLayoutUniversalIdentifier: existingPageLayout.universalIdentifier,
           workspaceId,
-          createdAt: now.toISOString(),
-          updatedAt: now.toISOString(),
+          createdAt: now,
+          updatedAt: now,
           deletedAt: null,
           universalIdentifier: tabId,
           applicationId: workspaceCustomApplicationId,
@@ -343,99 +382,56 @@ export class PageLayoutUpdateService {
       },
     );
 
-    const tabsToUpdate: FlatPageLayoutTab[] = entitiesToUpdate.map(
-      (tabInput) => {
-        const existingTab = findFlatEntityByIdInFlatEntityMapsOrThrow({
-          flatEntityId: tabInput.id,
-          flatEntityMaps: flatPageLayoutTabMaps,
-        });
-
-        const shouldOverride = isCallerOverridingEntity({
-          callerApplicationUniversalIdentifier:
-            workspaceCustomApplicationUniversalIdentifier,
-          entityApplicationUniversalIdentifier:
-            existingTab.applicationUniversalIdentifier,
-          workspaceCustomApplicationUniversalIdentifier,
-          isSystemSideEffect: existingTab.isSystemSideEffect,
-        });
-
-        const editableProperties = {
-          title: tabInput.title,
-          position: tabInput.position,
-          ...(tabInput.icon !== undefined && { icon: tabInput.icon }),
-          layoutMode: tabInput.layoutMode ?? existingTab.layoutMode,
-        };
-
-        const { overrides, updatedEditableProperties } =
-          sanitizeOverridableEntityInput({
-            metadataName: 'pageLayoutTab',
-            existingFlatEntity: existingTab,
-            updatedEditableProperties: editableProperties,
-            shouldOverride,
-            callerApplicationUniversalIdentifier:
-              workspaceCustomApplicationUniversalIdentifier,
-            workspaceCustomApplicationUniversalIdentifier,
-          });
-
-        return {
-          ...existingTab,
-          ...updatedEditableProperties,
-          overrides,
-          updatedAt: now.toISOString(),
-        };
-      },
-    );
-
-    const tabsToRestoreAndUpdate: FlatPageLayoutTab[] =
-      entitiesToRestoreAndUpdate.map((tabInput) => {
-        const existingTab = findFlatEntityByIdInFlatEntityMapsOrThrow({
-          flatEntityId: tabInput.id,
-          flatEntityMaps: flatPageLayoutTabMaps,
-        });
-
-        const shouldOverride = isCallerOverridingEntity({
-          callerApplicationUniversalIdentifier:
-            workspaceCustomApplicationUniversalIdentifier,
-          entityApplicationUniversalIdentifier:
-            existingTab.applicationUniversalIdentifier,
-          workspaceCustomApplicationUniversalIdentifier,
-          isSystemSideEffect: existingTab.isSystemSideEffect,
-        });
-
-        const editableProperties = {
-          title: tabInput.title,
-          position: tabInput.position,
-          ...(tabInput.icon !== undefined && { icon: tabInput.icon }),
-          layoutMode: tabInput.layoutMode ?? existingTab.layoutMode,
-        };
-
-        const { overrides, updatedEditableProperties } =
-          sanitizeOverridableEntityInput({
-            metadataName: 'pageLayoutTab',
-            existingFlatEntity: existingTab,
-            updatedEditableProperties: editableProperties,
-            shouldOverride,
-            callerApplicationUniversalIdentifier:
-              workspaceCustomApplicationUniversalIdentifier,
-            workspaceCustomApplicationUniversalIdentifier,
-          });
-
-        return {
-          ...dispatchIsActiveUpdateToAuthoredOverride({
-            metadataName: 'pageLayoutTab',
-            flatEntity: {
-              ...existingTab,
-              ...updatedEditableProperties,
-              overrides,
-            },
-            isActive: true,
-            authorUniversalIdentifier:
-              workspaceCustomApplicationUniversalIdentifier,
-            workspaceCustomApplicationUniversalIdentifier,
-          }),
-          updatedAt: now.toISOString(),
-        };
+    const updateTab = (
+      tabInput: (typeof resolvedInputs)[number],
+    ): FlatPageLayoutTab => {
+      const existingTab = findFlatEntityByIdInFlatEntityMapsOrThrow({
+        flatEntityId: tabInput.id,
+        flatEntityMaps: flatPageLayoutTabMaps,
       });
+      const shouldOverride = isCallerOverridingEntity({
+        callerApplicationUniversalIdentifier:
+          workspaceCustomApplicationUniversalIdentifier,
+        entityApplicationUniversalIdentifier:
+          existingTab.applicationUniversalIdentifier,
+        workspaceCustomApplicationUniversalIdentifier,
+        isSystemSideEffect: existingTab.isSystemSideEffect,
+      });
+      const { overrides, updatedEditableProperties } =
+        sanitizePageLayoutTabInput({
+          existingFlatEntity: existingTab,
+          updatedEditableProperties: {
+            title: tabInput.title,
+            position: tabInput.position,
+            positionFormula: tabInput.positionFormula,
+            ...(tabInput.icon !== undefined && { icon: tabInput.icon }),
+            layoutMode: tabInput.layoutMode ?? existingTab.layoutMode,
+          },
+          shouldOverride,
+          callerApplicationUniversalIdentifier:
+            workspaceCustomApplicationUniversalIdentifier,
+          workspaceCustomApplicationUniversalIdentifier,
+        });
+
+      return {
+        ...existingTab,
+        ...updatedEditableProperties,
+        overrides,
+        updatedAt: now,
+      };
+    };
+
+    const tabsToUpdate = entitiesToUpdate.map(updateTab);
+    const tabsToRestoreAndUpdate = entitiesToRestoreAndUpdate.map((tabInput) =>
+      dispatchIsActiveUpdateToAuthoredOverride({
+        metadataName: 'pageLayoutTab',
+        flatEntity: updateTab(tabInput),
+        isActive: true,
+        authorUniversalIdentifier:
+          workspaceCustomApplicationUniversalIdentifier,
+        workspaceCustomApplicationUniversalIdentifier,
+      }),
+    );
 
     const tabsToRemove = idsToRemove
       .map((tabId) =>
@@ -450,7 +446,7 @@ export class PageLayoutUpdateService {
       metadataName: 'pageLayoutTab',
       entitiesToRemove: tabsToRemove,
       workspaceCustomApplicationUniversalIdentifier,
-      now: now.toISOString(),
+      now,
     });
 
     return {

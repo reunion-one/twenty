@@ -44,6 +44,7 @@ export const computeSystemRecordFormPageLayoutToCreate = ({
     applicationUniversalIdentifier,
     title: RECORD_FORM_TAB_PROPS.title,
     position: RECORD_FORM_TAB_PROPS.position,
+    positionFormula: null,
     pageLayoutUniversalIdentifier,
     widgetUniversalIdentifiers: [],
     isActive: true,

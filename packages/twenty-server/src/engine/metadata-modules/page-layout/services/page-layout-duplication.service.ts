@@ -95,6 +95,9 @@ export class PageLayoutDuplicationService {
       this.createDuplicatedTabs({
         originalTabs: originalTabsWithWidgets.map(({ tab }) => tab),
         newPageLayoutId: newFlatPageLayout.id,
+        isSameObject:
+          originalFlatLayout.objectMetadataId ===
+          newFlatPageLayout.objectMetadataId,
         workspaceId,
         flatApplication: workspaceCustomFlatApplication,
         flatPageLayoutMaps: optimisticFlatPageLayoutMaps,
@@ -157,6 +160,8 @@ export class PageLayoutDuplicationService {
     }
 
     const {
+      flatObjectMetadataMaps: recomputedFlatObjectMetadataMaps,
+      flatFieldMetadataMaps: recomputedFlatFieldMetadataMaps,
       flatPageLayoutMaps: recomputedFlatPageLayoutMaps,
       flatPageLayoutTabMaps: recomputedFlatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps: recomputedFlatPageLayoutWidgetMaps,
@@ -174,6 +179,11 @@ export class PageLayoutDuplicationService {
 
     return fromFlatPageLayoutWithTabsAndWidgetsToPageLayoutDto(
       newFlatLayoutWithTabsAndWidgets,
+      {
+        flatPageLayoutMaps: recomputedFlatPageLayoutMaps,
+        flatObjectMetadataMaps: recomputedFlatObjectMetadataMaps,
+        flatFieldMetadataMaps: recomputedFlatFieldMetadataMaps,
+      },
     );
   }
 
@@ -255,12 +265,14 @@ export class PageLayoutDuplicationService {
   private createDuplicatedTabs({
     originalTabs,
     newPageLayoutId,
+    isSameObject,
     workspaceId,
     flatApplication,
     flatPageLayoutMaps,
   }: {
     originalTabs: FlatPageLayoutTab[];
     newPageLayoutId: string;
+    isSameObject: boolean;
     workspaceId: string;
     flatApplication: FlatApplication;
     flatPageLayoutMaps: AllFlatEntityMaps['flatPageLayoutMaps'];
@@ -275,8 +287,11 @@ export class PageLayoutDuplicationService {
         fromCreatePageLayoutTabInputToFlatPageLayoutTabToCreate({
           createPageLayoutTabInput: {
             title: originalTab.title,
-            position: originalTab.position,
             pageLayoutId: newPageLayoutId,
+          },
+          position: {
+            position: originalTab.position,
+            positionFormula: isSameObject ? originalTab.positionFormula : null,
           },
           workspaceId,
           flatApplication,

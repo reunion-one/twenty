@@ -26,7 +26,7 @@ export type StandalonePageLayoutWidgetManifest = PageLayoutWidgetManifest & {
 
 export type PageLayoutTabManifest = SyncableEntityOptions & {
   title: string;
-  position: number;
+  position: number | string;
   icon?: string;
   layoutMode?: PageLayoutTabLayoutMode;
   widgets?: PageLayoutWidgetManifest[];

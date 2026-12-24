@@ -85,8 +85,10 @@ export const useSavePageLayout = (pageLayoutIdFromProps: string) => {
         result.response.data?.updatePageLayoutWithTabsAndWidgets;
 
       if (isDefined(updatedPageLayout)) {
-        const persistedLayout: PageLayout =
-          transformPageLayout(updatedPageLayout);
+        const persistedLayout: PageLayout = transformPageLayout(
+          updatedPageLayout,
+          objectMetadataItems,
+        );
 
         store.set(pageLayoutPersistedCallbackState, persistedLayout);
         store.set(

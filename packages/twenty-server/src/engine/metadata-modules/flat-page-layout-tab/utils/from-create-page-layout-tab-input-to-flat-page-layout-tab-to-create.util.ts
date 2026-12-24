@@ -9,13 +9,15 @@ import { type FlatPageLayoutTab } from 'src/engine/metadata-modules/flat-page-la
 import { type CreatePageLayoutTabInput } from 'src/engine/metadata-modules/page-layout-tab/dtos/inputs/create-page-layout-tab.input';
 
 export type FromCreatePageLayoutTabInputToFlatPageLayoutTabToCreateArgs = {
-  createPageLayoutTabInput: CreatePageLayoutTabInput;
+  createPageLayoutTabInput: Omit<CreatePageLayoutTabInput, 'position'>;
+  position: Pick<FlatPageLayoutTab, 'position' | 'positionFormula'>;
   workspaceId: string;
   flatApplication: FlatApplication;
 } & Pick<AllFlatEntityMaps, 'flatPageLayoutMaps'>;
 
 export const fromCreatePageLayoutTabInputToFlatPageLayoutTabToCreate = ({
   createPageLayoutTabInput: rawCreatePageLayoutTabInput,
+  position,
   workspaceId,
   flatApplication,
   flatPageLayoutMaps,
@@ -43,7 +45,7 @@ export const fromCreatePageLayoutTabInputToFlatPageLayoutTabToCreate = ({
   return {
     id: pageLayoutTabId,
     title: createPageLayoutTabInput.title,
-    position: createPageLayoutTabInput.position ?? 0,
+    ...position,
     isActive: true,
     isSystemSideEffect: false,
     pageLayoutId: createPageLayoutTabInput.pageLayoutId,

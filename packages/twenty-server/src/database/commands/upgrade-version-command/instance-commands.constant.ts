@@ -368,6 +368,7 @@ import { AddSplitViewObjectOpenRecordInFastInstanceCommand } from 'src/database/
 import { SetLogicFunctionRuntimeDefaultToNodejs26FastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-instance-command-fast-1796055516864-set-logic-function-runtime-default-to-nodejs26';
 import { AddAppEventTriggerSettingsToLogicFunctionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-instance-command-fast-1796070784495-add-app-event-trigger-settings-to-logic-function';
 import { RenameFieldsGroupFromRelationWidgetFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-instance-command-fast-1796453896911-rename-fields-group-from-relation-widget';
+import { AddPageLayoutTabPositionFormulaFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-instance-command-fast-1798089595522-add-page-layout-tab-position-formula';
 
 export const INSTANCE_COMMANDS = [
   AddViewFieldGroupIdIndexOnViewFieldFastInstanceCommand,
@@ -738,4 +739,5 @@ export const INSTANCE_COMMANDS = [
   SetLogicFunctionRuntimeDefaultToNodejs26FastInstanceCommand,
   AddAppEventTriggerSettingsToLogicFunctionFastInstanceCommand,
   RenameFieldsGroupFromRelationWidgetFastInstanceCommand,
+  AddPageLayoutTabPositionFormulaFastInstanceCommand,
 ];

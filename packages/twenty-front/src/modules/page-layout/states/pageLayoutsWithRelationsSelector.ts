@@ -1,3 +1,5 @@
+import { objectMetadataItemsWithFieldsSelector } from '@/object-metadata/states/objectMetadataItemsWithFieldsSelector';
+import { transformPageLayout } from '@/page-layout/utils/transformPageLayout';
 import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
 import { type FlatPageLayout } from '@/metadata-store/types/FlatPageLayout';
 import { type FlatPageLayoutTab } from '@/metadata-store/types/FlatPageLayoutTab';
@@ -29,14 +31,27 @@ export const pageLayoutsWithRelationsSelector = createAtomSelector<
       }
     }
 
-    return flatPageLayouts.map((flatPageLayout) => ({
-      ...flatPageLayout,
-      tabs: (tabsByPageLayoutId.get(flatPageLayout.id) ?? []).map((tab) => ({
-        ...tab,
-        widgets: (widgetsByTabId.get(tab.id) ?? []).filter(
-          (widget) => widget.isActive,
-        ),
-      })),
-    }));
+    const objectMetadataItems = allFlatTabs.some(
+      ({ position }) => typeof position === 'string',
+    )
+      ? get(objectMetadataItemsWithFieldsSelector)
+      : [];
+
+    return flatPageLayouts.map((flatPageLayout) =>
+      transformPageLayout(
+        {
+          ...flatPageLayout,
+          tabs: (tabsByPageLayoutId.get(flatPageLayout.id) ?? []).map(
+            (tab) => ({
+              ...tab,
+              widgets: (widgetsByTabId.get(tab.id) ?? []).filter(
+                (widget) => widget.isActive,
+              ),
+            }),
+          ),
+        },
+        objectMetadataItems,
+      ),
+    );
   },
 });

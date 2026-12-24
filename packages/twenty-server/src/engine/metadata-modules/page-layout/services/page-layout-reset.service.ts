@@ -348,11 +348,16 @@ export class PageLayoutResetService {
       workspaceId,
     });
 
-    const { flatPageLayoutTabMaps: recomputedTabMaps } =
+    const { flatPageLayoutTabMaps: recomputedTabMaps, ...positionMaps } =
       await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
         {
           workspaceId,
-          flatMapsKeys: ['flatPageLayoutTabMaps'],
+          flatMapsKeys: [
+            'flatPageLayoutTabMaps',
+            'flatPageLayoutMaps',
+            'flatObjectMetadataMaps',
+            'flatFieldMetadataMaps',
+          ],
         },
       );
 
@@ -367,7 +372,7 @@ export class PageLayoutResetService {
       updatedAt: new Date(now),
     });
 
-    return fromFlatPageLayoutTabToPageLayoutTabDto(updatedTab);
+    return fromFlatPageLayoutTabToPageLayoutTabDto(updatedTab, positionMaps);
   }
 
   async resetPageLayoutToDefault({
@@ -546,11 +551,14 @@ export class PageLayoutResetService {
       flatPageLayoutMaps: recomputedLayoutMaps,
       flatPageLayoutTabMaps: recomputedTabMaps,
       flatPageLayoutWidgetMaps: recomputedWidgetMaps,
+      ...positionMaps
     } = await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
       {
         workspaceId,
         flatMapsKeys: [
           'flatPageLayoutMaps',
+          'flatObjectMetadataMaps',
+          'flatFieldMetadataMaps',
           'flatPageLayoutTabMaps',
           'flatPageLayoutWidgetMaps',
         ],
@@ -576,6 +584,7 @@ export class PageLayoutResetService {
         flatPageLayoutTabMaps: recomputedTabMaps,
         flatPageLayoutWidgetMaps: recomputedWidgetMaps,
       }),
+      { ...positionMaps, flatPageLayoutMaps: recomputedLayoutMaps },
     );
   }
 

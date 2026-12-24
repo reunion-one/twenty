@@ -1,3 +1,4 @@
+import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { recordPageLayoutFromIdFamilySelector } from '@/page-layout/states/selectors/recordPageLayoutFromIdFamilySelector';
 import { type PageLayout } from '@/page-layout/types/PageLayout';
 import { transformPageLayout } from '@/page-layout/utils/transformPageLayout';
@@ -9,6 +10,7 @@ import { FindOnePageLayoutDocument } from '~/generated-metadata/graphql';
 export const useBasePageLayout = (
   pageLayoutId: string,
 ): PageLayout | undefined => {
+  const { objectMetadataItems } = useObjectMetadataItems();
   const cachedRecordPageLayout = useAtomFamilySelectorValue(
     recordPageLayoutFromIdFamilySelector,
     { pageLayoutId },
@@ -28,7 +30,7 @@ export const useBasePageLayout = (
   }
 
   if (isDefined(data?.getPageLayout)) {
-    return transformPageLayout(data.getPageLayout);
+    return transformPageLayout(data.getPageLayout, objectMetadataItems);
   }
 
   return undefined;

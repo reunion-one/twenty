@@ -27,7 +27,9 @@ export const useSetAsPinnedTab = (pageLayoutIdFromProps?: string) => {
           ...prev,
           isFirstTabPinned: true,
           tabs: prev.tabs.map((t) =>
-            t.id === tabId ? { ...t, position: minPosition - 1 } : t,
+            t.id === tabId
+              ? { ...t, position: minPosition - 1, positionFormula: null }
+              : t,
           ),
         };
       });

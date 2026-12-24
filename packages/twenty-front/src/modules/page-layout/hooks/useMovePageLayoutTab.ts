@@ -1,10 +1,12 @@
 import { PageLayoutComponentInstanceContext } from '@/page-layout/states/contexts/PageLayoutComponentInstanceContext';
 import { pageLayoutDraftComponentState } from '@/page-layout/states/pageLayoutDraftComponentState';
+import { reorderTabInDraft } from '@/page-layout/utils/reorderTabInDraft';
 import { sortTabsByPosition } from '@/page-layout/utils/sortTabsByPosition';
 import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { useAtomComponentStateCallbackState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateCallbackState';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
+import { isDefined } from 'twenty-shared/utils';
 
 export const useMovePageLayoutTab = (pageLayoutIdFromProps?: string) => {
   const pageLayoutId = useAvailableComponentInstanceIdOrThrow(
@@ -38,6 +40,16 @@ export const useMovePageLayoutTab = (pageLayoutIdFromProps?: string) => {
         }
 
         const neighborTab = sortedActiveTabs[neighborIndex];
+        if (prev.tabs.some((tab) => isDefined(tab.positionFormula))) {
+          return reorderTabInDraft(prev, {
+            tabId,
+            beforeTabId:
+              offset === -1
+                ? neighborTab.id
+                : (sortedActiveTabs[neighborIndex + 1]?.id ?? null),
+          });
+        }
+
         const currentPosition = sortedActiveTabs[index].position;
 
         return {

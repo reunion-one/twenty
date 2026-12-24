@@ -1,9 +1,8 @@
-import { Field, Float, InputType } from '@nestjs/graphql';
+import { Field, InputType } from '@nestjs/graphql';
 
 import {
   IsEnum,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -11,6 +10,11 @@ import {
 import { PageLayoutTabLayoutMode } from 'twenty-shared/types';
 
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
+import { IsPageLayoutTabPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/is-page-layout-tab-position.decorator';
+import {
+  PageLayoutTabPositionScalarType,
+  type PageLayoutTabPosition,
+} from 'src/engine/metadata-modules/page-layout-tab/page-layout-tab-position.scalar';
 
 @InputType()
 export class CreatePageLayoutTabInput {
@@ -19,10 +23,10 @@ export class CreatePageLayoutTabInput {
   @IsNotEmpty()
   title: string;
 
-  @Field(() => Float, { nullable: true })
-  @IsNumber()
+  @Field(() => PageLayoutTabPositionScalarType, { nullable: true })
+  @IsPageLayoutTabPosition()
   @IsOptional()
-  position?: number;
+  position?: PageLayoutTabPosition;
 
   @Field(() => UUIDScalarType, { nullable: false })
   @IsUUID()

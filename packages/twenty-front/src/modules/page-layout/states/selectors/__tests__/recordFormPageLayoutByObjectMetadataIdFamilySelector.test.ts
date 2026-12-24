@@ -1,3 +1,4 @@
+import { FieldMetadataType } from 'twenty-shared/types';
 import { createStore } from 'jotai';
 
 import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
@@ -64,5 +65,58 @@ describe('recordFormPageLayoutByObjectMetadataIdFamilySelector', () => {
     expect(
       pageLayoutWithRelations.tabs[0].widgets?.map(({ id }) => id),
     ).toEqual(['visible-widget']);
+  });
+
+  it('@custom sorts the related tabs by their normal numeric positions', () => {
+    const store = createStore();
+
+    store.set(metadataStoreState.atomFamily('pageLayouts'), {
+      current: [
+        {
+          id: 'layout',
+          objectMetadataId: OBJECT_METADATA_ID,
+          type: PageLayoutType.RECORD_PAGE,
+        },
+      ],
+      draft: [],
+      status: 'up-to-date',
+    });
+    store.set(metadataStoreState.atomFamily('pageLayoutTabs'), {
+      current: [
+        {
+          id: 'formula',
+          pageLayoutId: 'layout',
+          position: 'if(status == "CLOSED", 0, 50)',
+        },
+        { id: 'fixed', pageLayoutId: 'layout', position: 20 },
+      ],
+      draft: [],
+      status: 'up-to-date',
+    });
+    store.set(metadataStoreState.atomFamily('objectMetadataItems'), {
+      current: [{ id: OBJECT_METADATA_ID }],
+      draft: [],
+      status: 'up-to-date',
+    });
+    store.set(metadataStoreState.atomFamily('fieldMetadataItems'), {
+      current: [
+        {
+          id: 'stage',
+          objectMetadataId: OBJECT_METADATA_ID,
+          name: 'status',
+          type: FieldMetadataType.TEXT,
+          isActive: true,
+        },
+      ],
+      draft: [],
+      status: 'up-to-date',
+    });
+
+    const [layout] = store.get(pageLayoutsWithRelationsSelector.atom);
+
+    expect(layout.tabs.map(({ id, position }) => [id, position])).toEqual([
+      ['fixed', 20],
+      ['formula', 50],
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { fieldsWidgetEditorModePersistedComponentState } from '@/page-layout/states/fieldsWidgetEditorModePersistedComponentState';
 import { fieldsWidgetUngroupedFieldsPersistedComponentState } from '@/page-layout/states/fieldsWidgetUngroupedFieldsPersistedComponentState';
 import { fieldsWidgetGroupsPersistedComponentState } from '@/page-layout/states/fieldsWidgetGroupsPersistedComponentState';
@@ -33,6 +34,7 @@ export const useRefreshPageLayoutAfterReset = (
   );
 
   const client = useApolloClient();
+  const { objectMetadataItems } = useObjectMetadataItems();
   const store = useStore();
 
   const { setIsPageLayoutInEditMode } =
@@ -85,7 +87,10 @@ export const useRefreshPageLayoutAfterReset = (
     });
 
     if (isDefined(data?.getPageLayout)) {
-      const freshLayout = transformPageLayout(data.getPageLayout);
+      const freshLayout = transformPageLayout(
+        data.getPageLayout,
+        objectMetadataItems,
+      );
 
       store.set(pageLayoutPersistedState, freshLayout);
       store.set(pageLayoutDraftState, toDraftPageLayout(freshLayout));
@@ -122,6 +127,7 @@ export const useRefreshPageLayoutAfterReset = (
     exitLayoutCustomizationMode();
     invalidateMetadataStore();
   }, [
+    objectMetadataItems,
     client,
     pageLayoutId,
     store,

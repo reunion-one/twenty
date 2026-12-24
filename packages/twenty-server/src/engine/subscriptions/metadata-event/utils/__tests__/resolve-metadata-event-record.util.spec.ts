@@ -53,6 +53,26 @@ describe('resolveMetadataEventRecord', () => {
     expect(resolved.title).toBe('Accueil maison');
   });
 
+  it('delivers the effective formula as position @custom', () => {
+    const resolved = resolveMetadataEventRecord({
+      metadataName: 'pageLayoutTab',
+      record: {
+        position: 50,
+        positionFormula: { type: 'LITERAL', value: 50 },
+        overrides: {
+          'workspace-custom-application-universal-identifier': {
+            position: 5,
+            positionFormula: { type: 'LITERAL', value: 5 },
+          },
+        },
+      },
+      i18nContext: buildI18nContext(),
+    });
+
+    expect(resolved.position).toBe('5');
+    expect(resolved).not.toHaveProperty('positionFormula');
+  });
+
   it('should strip overrides from the delivered record', () => {
     const resolved = resolveMetadataEventRecord({
       metadataName: 'pageLayoutTab',

@@ -52,9 +52,16 @@ export const SettingsLayoutPageLayoutDetail = () => {
       ]
     : [];
 
-  const sortedTabs = [...(pageLayout?.tabs ?? [])].sort(
-    (a, b) => a.position - b.position,
-  );
+  const sortedTabs = [...(pageLayout?.tabs ?? [])].sort((a, b) => {
+    if (typeof a.position === 'number' && typeof b.position === 'number') {
+      return a.position - b.position;
+    }
+
+    return (
+      Number(typeof a.position === 'string') -
+      Number(typeof b.position === 'string')
+    );
+  });
 
   return (
     <SettingsLayoutDetailScaffold

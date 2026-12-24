@@ -85,6 +85,7 @@ export const createStandardPageLayoutTabFlatMetadata = ({
     workspaceId,
     title,
     position,
+    positionFormula: null,
     pageLayoutId: layoutIds.id,
     pageLayoutUniversalIdentifier: layout.universalIdentifier,
     widgetIds,

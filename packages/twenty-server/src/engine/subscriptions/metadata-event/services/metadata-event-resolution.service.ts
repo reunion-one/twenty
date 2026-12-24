@@ -64,15 +64,33 @@ export class MetadataEventResolutionService {
         },
       );
 
-    const flatObjectMetadataMaps = metadataEvents.some(
-      (metadataEvent) => metadataEvent.metadataName === 'commandMenuItem',
-    )
-      ? (
-          await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
-            { workspaceId, flatMapsKeys: ['flatObjectMetadataMaps'] },
-          )
-        ).flatObjectMetadataMaps
+    const hasPageLayoutTab = metadataEvents.some(
+      ({ metadataName }) => metadataName === 'pageLayoutTab',
+    );
+    const pageLayoutTabPositionMaps = hasPageLayoutTab
+      ? await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
+          {
+            workspaceId,
+            flatMapsKeys: [
+              'flatPageLayoutMaps',
+              'flatObjectMetadataMaps',
+              'flatFieldMetadataMaps',
+            ],
+          },
+        )
       : undefined;
+
+    const flatObjectMetadataMaps =
+      pageLayoutTabPositionMaps?.flatObjectMetadataMaps ??
+      (metadataEvents.some(
+        (metadataEvent) => metadataEvent.metadataName === 'commandMenuItem',
+      )
+        ? (
+            await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
+              { workspaceId, flatMapsKeys: ['flatObjectMetadataMaps'] },
+            )
+          ).flatObjectMetadataMaps
+        : undefined);
 
     return metadataEvents.map((metadataEvent) => {
       const { metadataName } = metadataEvent;
@@ -88,6 +106,7 @@ export class MetadataEventResolutionService {
         const resolvedRecord = resolveMetadataEventRecord({
           metadataName,
           record,
+          pageLayoutTabPositionMaps,
           i18nContext: buildI18nContext(readRecordApplicationId(record)),
         });
 

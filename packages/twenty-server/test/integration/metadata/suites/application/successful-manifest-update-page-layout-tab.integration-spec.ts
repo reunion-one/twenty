@@ -1,10 +1,16 @@
+import { createOnePageLayoutTab } from 'test/integration/metadata/suites/page-layout-tab/utils/create-one-page-layout-tab.util';
+import { destroyOnePageLayoutTab } from 'test/integration/metadata/suites/page-layout-tab/utils/destroy-one-page-layout-tab.util';
 import { buildBaseManifest } from 'test/integration/metadata/suites/application/utils/build-base-manifest.util';
 import { cleanupApplicationAndAppRegistration } from 'test/integration/metadata/suites/application/utils/cleanup-application-and-app-registration.util';
+import { exportApplication } from 'test/integration/metadata/suites/application/utils/export-application.util';
 import { setupApplicationForSync } from 'test/integration/metadata/suites/application/utils/setup-application-for-sync.util';
 import { syncApplication } from 'test/integration/metadata/suites/application/utils/sync-application.util';
 import { findPageLayoutTabs } from 'test/integration/metadata/suites/page-layout-tab/utils/find-page-layout-tabs.util';
+import { updateOnePageLayoutTab } from 'test/integration/metadata/suites/page-layout-tab/utils/update-one-page-layout-tab.util';
 import { findPageLayoutWidgets } from 'test/integration/metadata/suites/page-layout-widget/utils/find-page-layout-widgets.util';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
+import gql from 'graphql-tag';
 import { type Manifest } from 'twenty-shared/application';
 import { STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS } from 'twenty-shared/metadata';
 import { PageLayoutTabLayoutMode, WidgetType } from 'twenty-shared/types';
@@ -182,6 +188,140 @@ describe('Manifest update - page layout tabs (standalone)', () => {
       position: 1500,
     });
   }, 60000);
+
+  it('should sync, override, reset and export a position formula @custom', async () => {
+    const position = 'if(jobTitle == "CEO", 5, 1000)';
+
+    await syncApplication({
+      manifest: buildManifest({
+        pageLayoutTabs: [
+          {
+            universalIdentifier: TEST_TAB_ID,
+            pageLayoutUniversalIdentifier:
+              STANDARD_PERSON_PAGE_LAYOUT_UNIVERSAL_ID,
+            title: 'Insights',
+            position,
+            layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
+          },
+        ],
+      }),
+      expectToFail: false,
+    });
+
+    const [syncedTab] = await findStandardPersonPageLayoutTabs();
+
+    expect(syncedTab.position).toBe(position);
+
+    const { data: exported } = await exportApplication({
+      universalIdentifier: TEST_APP_ID,
+    });
+
+    expect(
+      exported.exportApplication.manifest.pageLayoutTabs?.[0].position,
+    ).toBe(position);
+
+    await updateOnePageLayoutTab({
+      input: { id: syncedTab.id, title: 'Renamed' },
+      expectToFail: false,
+    });
+
+    const [renamedTab] = await findStandardPersonPageLayoutTabs();
+
+    expect(renamedTab).toMatchObject({
+      title: 'Renamed',
+      position,
+    });
+
+    await updateOnePageLayoutTab({
+      input: { id: syncedTab.id, position: 15 },
+      expectToFail: false,
+    });
+
+    const [movedTab] = await findStandardPersonPageLayoutTabs();
+
+    expect(movedTab).toMatchObject({ position: 15 });
+
+    const overridePosition = 'if(jobTitle == "CEO", 2, 1000)';
+
+    await updateOnePageLayoutTab({
+      input: { id: syncedTab.id, position: overridePosition },
+      expectToFail: false,
+    });
+
+    const [overriddenTab] = await findStandardPersonPageLayoutTabs();
+
+    expect(overriddenTab.position).toBe(overridePosition);
+
+    await makeMetadataApiRequest({
+      query: gql`
+        mutation ResetPageLayoutTabToDefault($id: String!) {
+          resetPageLayoutTabToDefault(id: $id) {
+            id
+          }
+        }
+      `,
+      variables: { id: syncedTab.id },
+    });
+
+    const [resetTab] = await findStandardPersonPageLayoutTabs();
+
+    expect(resetTab.position).toBe(position);
+  }, 60000);
+
+  it('creates and updates a tab with formula text and reads it back @custom', async () => {
+    const position = 'if(jobTitle == "CEO", 5, 50)';
+    const { data: created } = await createOnePageLayoutTab({
+      input: {
+        title: 'Formula tab',
+        pageLayoutId: standardPersonPageLayoutId,
+        position,
+      },
+      gqlFields: PAGE_LAYOUT_TAB_GQL_FIELDS,
+      expectToFail: false,
+    });
+    const { id } = created.createPageLayoutTab;
+
+    try {
+      expect(created.createPageLayoutTab.position).toBe(position);
+
+      const updatedPosition = 'if(jobTitle == "CEO", -5, 50)';
+      const { data: updated } = await updateOnePageLayoutTab({
+        input: { id, position: updatedPosition },
+        expectToFail: false,
+      });
+
+      expect(updated.updatePageLayoutTab.position).toBe(updatedPosition);
+
+      const { data } = await findPageLayoutTabs({
+        input: { pageLayoutId: standardPersonPageLayoutId },
+        gqlFields: PAGE_LAYOUT_TAB_GQL_FIELDS,
+        expectToFail: false,
+      });
+
+      expect(
+        data.getPageLayoutTabs.find((tab) => tab.id === id)?.position,
+      ).toBe(updatedPosition);
+    } finally {
+      await destroyOnePageLayoutTab({ input: { id }, expectToFail: false });
+    }
+  });
+
+  it('reports an invalid position formula as bad user input @custom', async () => {
+    const { errors } = await createOnePageLayoutTab({
+      input: {
+        title: 'Invalid formula tab',
+        pageLayoutId: standardPersonPageLayoutId,
+        position: 'if(jobTitle == "CEO", "first", 50)',
+      },
+      expectToFail: true,
+    });
+
+    expect(errors).toEqual([
+      expect.objectContaining({
+        extensions: expect.objectContaining({ code: 'BAD_USER_INPUT' }),
+      }),
+    ]);
+  });
 
   describe.each(['nested', 'standalone'])('invalid %s tab', (location) => {
     it.each([

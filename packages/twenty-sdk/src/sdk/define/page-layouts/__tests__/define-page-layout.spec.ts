@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { definePageLayout } from '@/sdk/define';
+import {
+  definePageLayout,
+  definePageLayoutTab,
+  ruleExpression,
+} from '@/sdk/define';
 
 const makePageLayoutConfig = (
   headerCommandMenuItemUniversalIdentifiers?: string[],
@@ -58,6 +62,43 @@ describe('definePageLayout', () => {
     );
     expect(result.errors).toContain(
       'PageLayoutWidget header command menu item universalIdentifiers must be unique',
+    );
+  });
+});
+
+describe('@custom tab position formulas', () => {
+  const tab = {
+    universalIdentifier: 'tab',
+    title: 'Closure',
+    pageLayoutUniversalIdentifier: 'layout',
+  };
+  const layout = {
+    universalIdentifier: 'layout',
+    name: 'Record',
+    type: 'RECORD_PAGE' as const,
+  };
+
+  it('uses the same manifest for text and a RuleExpression', () => {
+    const expression = ruleExpression.if(
+      ruleExpression.field('isUrgent'),
+      5,
+      50,
+    );
+    const textTab = { ...tab, position: expression.source };
+    const expressionTab = { ...tab, position: expression };
+
+    expect(definePageLayoutTab(expressionTab).config).toEqual(textTab);
+    expect(
+      definePageLayout({ ...layout, tabs: [expressionTab] }).config,
+    ).toEqual(definePageLayout({ ...layout, tabs: [textTab] }).config);
+  });
+
+  it('refuses blank formulas', () => {
+    const blankTab = { ...tab, position: '  ' };
+
+    expect(definePageLayoutTab(blankTab).success).toBe(false);
+    expect(definePageLayout({ ...layout, tabs: [blankTab] }).success).toBe(
+      false,
     );
   });
 });

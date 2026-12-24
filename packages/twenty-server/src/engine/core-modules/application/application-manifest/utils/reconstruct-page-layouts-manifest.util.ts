@@ -27,6 +27,7 @@ import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/
 import { type FlatPageLayoutTab } from 'src/engine/metadata-modules/flat-page-layout-tab/types/flat-page-layout-tab.type';
 import { type FlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget.type';
 import { type FlatPageLayout } from 'src/engine/metadata-modules/flat-page-layout/types/flat-page-layout.type';
+import { getTabPositionFields } from 'src/engine/metadata-modules/page-layout-tab/utils/get-tab-position-fields.util';
 
 type FlatPageLayoutChild = FlatChild & {
   pageLayoutUniversalIdentifier: string;
@@ -245,6 +246,10 @@ export const reconstructPageLayoutsManifest = ({
     tabs.push(
       fromFlatPageLayoutTabToPageLayoutTabManifest({
         flatPageLayoutTab,
+        objectFields: getTabPositionFields(
+          flatPageLayoutTab,
+          allFlatEntityMaps,
+        ),
         widgets: widgetsByPageLayoutTabUniversalIdentifier.get(
           flatPageLayoutTab.universalIdentifier,
         ),
@@ -274,6 +279,7 @@ export const reconstructPageLayoutsManifest = ({
   const pageLayoutTabs = standaloneFlatPageLayoutTabs.map((flatPageLayoutTab) =>
     fromFlatPageLayoutTabToStandalonePageLayoutTabManifest({
       flatPageLayoutTab,
+      objectFields: getTabPositionFields(flatPageLayoutTab, allFlatEntityMaps),
       widgets: widgetsByPageLayoutTabUniversalIdentifier.get(
         flatPageLayoutTab.universalIdentifier,
       ),

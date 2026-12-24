@@ -1,6 +1,5 @@
 import {
   Field,
-  Float,
   HideField,
   ObjectType,
   registerEnumType,
@@ -11,6 +10,10 @@ import { type AuthoredOverrides } from 'src/engine/metadata-modules/overrides/ty
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { type PageLayoutTabOverrides } from 'src/engine/metadata-modules/page-layout-tab/entities/page-layout-tab.entity';
 import { PageLayoutWidgetDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/page-layout-widget.dto';
+import {
+  PageLayoutTabPositionScalarType,
+  type PageLayoutTabPosition,
+} from 'src/engine/metadata-modules/page-layout-tab/page-layout-tab-position.scalar';
 
 registerEnumType(PageLayoutTabLayoutMode, {
   name: 'PageLayoutTabLayoutMode',
@@ -39,8 +42,11 @@ export class PageLayoutTabDTO {
   @Field({ nullable: false })
   title: string;
 
-  @Field(() => Float, { nullable: false, defaultValue: 0 })
-  position: number;
+  @Field(() => PageLayoutTabPositionScalarType, {
+    nullable: false,
+    defaultValue: 0,
+  })
+  position: PageLayoutTabPosition;
 
   @Field(() => UUIDScalarType, { nullable: false })
   pageLayoutId: string;

@@ -4,7 +4,6 @@ import { splitObjectMetadataGqlResponse } from '@/metadata-store/utils/splitObje
 import { splitPageLayoutWithRelated } from '@/metadata-store/utils/splitPageLayoutWithRelated';
 import { splitViewWithRelated } from '@/metadata-store/utils/splitViewWithRelated';
 import { FIND_MANY_OBJECT_METADATA_ITEMS } from '@/object-metadata/graphql/queries';
-import { transformPageLayout } from '@/page-layout/utils/transformPageLayout';
 import { useApolloClient } from '@apollo/client/react';
 import { useCallback } from 'react';
 import { isDefined } from 'twenty-shared/utils';
@@ -163,13 +162,11 @@ export const useLoadStaleMetadataEntities = () => {
               ...(recordFormResult.data?.getPageLayouts ?? []),
             ];
 
-            const transformed = allPageLayouts.map(transformPageLayout);
-
             const {
               flatPageLayouts,
               flatPageLayoutTabs,
               flatPageLayoutWidgets,
-            } = splitPageLayoutWithRelated(transformed);
+            } = splitPageLayoutWithRelated(allPageLayouts);
 
             replaceDraft('pageLayouts', flatPageLayouts);
             replaceDraft('pageLayoutTabs', flatPageLayoutTabs);

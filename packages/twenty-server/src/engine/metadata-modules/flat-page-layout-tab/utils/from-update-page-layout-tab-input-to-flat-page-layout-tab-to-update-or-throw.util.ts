@@ -14,8 +14,11 @@ import {
   PageLayoutTabExceptionCode,
 } from 'src/engine/metadata-modules/page-layout-tab/exceptions/page-layout-tab.exception';
 import { isCallerOverridingEntity } from 'src/engine/metadata-modules/overrides/utils/is-caller-overriding-entity.util';
-import { sanitizeOverridableEntityInput } from 'src/engine/metadata-modules/overrides/utils/sanitize-overridable-entity-input.util';
 import { mergeUpdateInExistingRecord } from 'src/utils/merge-update-in-existing-record.util';
+import { type PageLayoutTabPositionMaps } from 'src/engine/metadata-modules/page-layout-tab/utils/get-tab-position-fields.util';
+import { resolvePageLayoutTabInputPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/resolve-page-layout-tab-input-position.util';
+import { getEffectivePageLayoutTabPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/get-effective-page-layout-tab-position.util';
+import { sanitizePageLayoutTabInput } from 'src/engine/metadata-modules/page-layout-tab/utils/sanitize-page-layout-tab-input.util';
 
 export type UpdatePageLayoutTabInputWithId = {
   id: string;
@@ -27,12 +30,13 @@ export const fromUpdatePageLayoutTabInputToFlatPageLayoutTabToUpdateOrThrow = ({
   flatPageLayoutTabMaps,
   callerApplicationUniversalIdentifier,
   workspaceCustomApplicationUniversalIdentifier,
+  ...maps
 }: {
   updatePageLayoutTabInput: UpdatePageLayoutTabInputWithId;
   flatPageLayoutTabMaps: FlatPageLayoutTabMaps;
   callerApplicationUniversalIdentifier: string;
   workspaceCustomApplicationUniversalIdentifier: string;
-}): FlatPageLayoutTab => {
+} & PageLayoutTabPositionMaps): FlatPageLayoutTab => {
   const { id: pageLayoutTabToUpdateId } = extractAndSanitizeObjectStringFields(
     rawUpdatePageLayoutTabInput,
     ['id'],
@@ -50,10 +54,29 @@ export const fromUpdatePageLayoutTabInputToFlatPageLayoutTabToUpdateOrThrow = ({
     );
   }
 
-  const editableProperties = extractAndSanitizeObjectStringFields(
-    rawUpdatePageLayoutTabInput.update,
-    FLAT_PAGE_LAYOUT_TAB_EDITABLE_PROPERTIES,
-  );
+  const existingTab = existingFlatPageLayoutTabToUpdate;
+  const { position, ...update } = rawUpdatePageLayoutTabInput.update;
+  const editableProperties = {
+    ...extractAndSanitizeObjectStringFields(update, [
+      'title',
+      'icon',
+      'layoutMode',
+    ]),
+    ...(isDefined(position) &&
+      resolvePageLayoutTabInputPosition({
+        tab: { ...existingTab, position },
+        pageLayout:
+          maps.flatPageLayoutMaps.byUniversalIdentifier[
+            existingTab.pageLayoutUniversalIdentifier
+          ],
+        maps,
+        now: new Date().toISOString(),
+        previousPositions: [
+          getEffectivePageLayoutTabPosition(existingTab),
+          existingTab,
+        ],
+      })),
+  };
 
   const shouldOverride = isCallerOverridingEntity({
     callerApplicationUniversalIdentifier,
@@ -63,15 +86,13 @@ export const fromUpdatePageLayoutTabInputToFlatPageLayoutTabToUpdateOrThrow = ({
     isSystemSideEffect: existingFlatPageLayoutTabToUpdate.isSystemSideEffect,
   });
 
-  const { overrides, updatedEditableProperties } =
-    sanitizeOverridableEntityInput({
-      metadataName: 'pageLayoutTab',
-      existingFlatEntity: existingFlatPageLayoutTabToUpdate,
-      updatedEditableProperties: editableProperties,
-      shouldOverride,
-      callerApplicationUniversalIdentifier,
-      workspaceCustomApplicationUniversalIdentifier,
-    });
+  const { overrides, updatedEditableProperties } = sanitizePageLayoutTabInput({
+    existingFlatEntity: existingFlatPageLayoutTabToUpdate,
+    updatedEditableProperties: editableProperties,
+    shouldOverride,
+    callerApplicationUniversalIdentifier,
+    workspaceCustomApplicationUniversalIdentifier,
+  });
 
   return {
     ...mergeUpdateInExistingRecord({

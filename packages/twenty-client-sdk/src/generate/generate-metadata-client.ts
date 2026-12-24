@@ -34,6 +34,7 @@ export const generateMetadataClient = async ({
     scalarTypes: {
       ...COMMON_SCALAR_TYPES,
       Upload: 'File',
+      PageLayoutTabPosition: 'number | string',
     },
   });
 

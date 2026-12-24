@@ -65,6 +65,7 @@ module.exports = {
     defaultScalarType: 'any',
     scalars: {
       DateTime: 'string',
+      PageLayoutTabPosition: 'number | string',
       UUID: 'string',
     },
     namingConvention: { enumValues: 'keep' },

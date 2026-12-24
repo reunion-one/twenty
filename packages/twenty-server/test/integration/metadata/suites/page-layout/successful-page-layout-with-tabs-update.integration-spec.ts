@@ -236,6 +236,66 @@ describe('Page layout with tabs update should succeed', () => {
     },
   );
 
+  it('keeps a tab unchanged when saving its returned formula @custom', async () => {
+    await destroyOnePageLayout({
+      expectToFail: false,
+      input: { id: testPageLayoutId },
+    });
+
+    const { data: layoutData } = await createOnePageLayout({
+      expectToFail: false,
+      input: {
+        name: 'Formula tab layout',
+        type: PageLayoutType.RECORD_PAGE,
+        objectMetadataId: testFieldMetadataIds.objectMetadataId,
+      },
+    });
+
+    testPageLayoutId = layoutData.createPageLayout.id;
+
+    const input = {
+      id: testPageLayoutId,
+      name: 'Formula tab layout',
+      type: PageLayoutType.RECORD_PAGE,
+      objectMetadataId: testFieldMetadataIds.objectMetadataId,
+      tabs: [
+        {
+          id: v4(),
+          title: 'Tab 1',
+          position: '5 + 10',
+          widgets: [],
+        },
+      ],
+    };
+
+    const { data } = await updateOnePageLayoutWithTabsAndWidgets({
+      expectToFail: false,
+      input,
+    });
+    const [savedTab] = data.updatePageLayoutWithTabsAndWidgets.tabs ?? [];
+
+    expect(savedTab?.position).toBe('5 + 10');
+
+    const { data: resaved } = await updateOnePageLayoutWithTabsAndWidgets({
+      expectToFail: false,
+      input: {
+        ...input,
+        tabs: [
+          {
+            id: savedTab!.id,
+            title: savedTab!.title,
+            position: savedTab!.position,
+            icon: savedTab!.icon,
+            layoutMode: savedTab!.layoutMode,
+            widgets: [],
+          },
+        ],
+      },
+    });
+
+    expect(resaved.updatePageLayoutWithTabsAndWidgets.tabs).toEqual([savedTab]);
+  });
+
   it('should move a widget to another tab when saving layout tabs and widgets', async () => {
     const widgetId = v4();
 

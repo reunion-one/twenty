@@ -221,14 +221,14 @@ const PAGE_LAYOUT_WIDGET_MANIFEST: NormalizedPageLayoutWidgetManifest = {
   },
 };
 
-const PAGE_LAYOUT_TAB_MANIFEST: NormalizedPageLayoutTabManifest = {
+const PAGE_LAYOUT_TAB_MANIFEST = {
   universalIdentifier: PAGE_LAYOUT_TAB_UID,
   title: 'Overview',
   position: 0,
   icon: 'IconHome',
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
   widgets: [PAGE_LAYOUT_WIDGET_MANIFEST],
-};
+} satisfies NormalizedPageLayoutTabManifest;
 
 const PAGE_LAYOUT_MANIFEST: PageLayoutManifest = {
   universalIdentifier: PAGE_LAYOUT_UID,
@@ -708,7 +708,7 @@ const EXPORTED_KINDS: ExportedKind[] = [
         widgets: [PAGE_LAYOUT_WIDGET_MANIFEST],
       }),
     ),
-    renamedProperties: {},
+    renamedProperties: { positionFormula: 'position' },
     workspaceLocalProperties: ['isActive', 'overrides'],
     knownGaps: PAGE_LAYOUT_KIND_GAPS,
   },

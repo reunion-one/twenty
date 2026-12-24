@@ -6,7 +6,6 @@ import { ApplicationService } from 'src/engine/core-modules/application/applicat
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
-import { FlatPageLayoutTabMaps } from 'src/engine/metadata-modules/flat-page-layout-tab/types/flat-page-layout-tab-maps.type';
 import { fromCreatePageLayoutTabInputToFlatPageLayoutTabToCreate } from 'src/engine/metadata-modules/flat-page-layout-tab/utils/from-create-page-layout-tab-input-to-flat-page-layout-tab-to-create.util';
 import { fromDestroyPageLayoutTabInputToFlatPageLayoutTabOrThrow } from 'src/engine/metadata-modules/flat-page-layout-tab/utils/from-destroy-page-layout-tab-input-to-flat-page-layout-tab-or-throw.util';
 import {
@@ -14,7 +13,6 @@ import {
   type UpdatePageLayoutTabInputWithId,
 } from 'src/engine/metadata-modules/flat-page-layout-tab/utils/from-update-page-layout-tab-input-to-flat-page-layout-tab-to-update-or-throw.util';
 import { reconstructFlatPageLayoutTabWithWidgets } from 'src/engine/metadata-modules/flat-page-layout-tab/utils/reconstruct-flat-page-layout-tab-with-widgets.util';
-import { FlatPageLayoutWidgetMaps } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget-maps.type';
 import { CreatePageLayoutTabInput } from 'src/engine/metadata-modules/page-layout-tab/dtos/inputs/create-page-layout-tab.input';
 import { UpdatePageLayoutTabInput } from 'src/engine/metadata-modules/page-layout-tab/dtos/inputs/update-page-layout-tab.input';
 import { type PageLayoutTabDTO } from 'src/engine/metadata-modules/page-layout-tab/dtos/page-layout-tab.dto';
@@ -29,6 +27,7 @@ import { fromFlatPageLayoutTabWithWidgetsToPageLayoutTabDto } from 'src/engine/m
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import { DashboardSyncService } from 'src/modules/dashboard-sync/services/dashboard-sync.service';
+import { resolvePageLayoutTabInputPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/resolve-page-layout-tab-input-position.util';
 
 @Injectable()
 export class PageLayoutTabService {
@@ -46,8 +45,8 @@ export class PageLayoutTabService {
     workspaceId: string;
     pageLayoutId: string;
   }): Promise<PageLayoutTabDTO[]> {
-    const { flatPageLayoutTabMaps, flatPageLayoutWidgetMaps } =
-      await this.getPageLayoutTabFlatEntityMaps(workspaceId);
+    const maps = await this.getPageLayoutTabFlatEntityMaps(workspaceId);
+    const { flatPageLayoutTabMaps, flatPageLayoutWidgetMaps } = maps;
 
     return Object.values(flatPageLayoutTabMaps.byUniversalIdentifier)
       .filter(isDefined)
@@ -64,6 +63,7 @@ export class PageLayoutTabService {
             tab,
             flatPageLayoutWidgetMaps,
           }),
+          maps,
         ),
       );
   }
@@ -75,8 +75,8 @@ export class PageLayoutTabService {
     id: string;
     workspaceId: string;
   }): Promise<PageLayoutTabDTO> {
-    const { flatPageLayoutTabMaps, flatPageLayoutWidgetMaps } =
-      await this.getPageLayoutTabFlatEntityMaps(workspaceId);
+    const maps = await this.getPageLayoutTabFlatEntityMaps(workspaceId);
+    const { flatPageLayoutTabMaps, flatPageLayoutWidgetMaps } = maps;
 
     const flatTab = findFlatEntityByIdInFlatEntityMaps({
       flatEntityId: id,
@@ -98,17 +98,21 @@ export class PageLayoutTabService {
         tab: flatTab,
         flatPageLayoutWidgetMaps,
       }),
+      maps,
     );
   }
 
-  private async getPageLayoutTabFlatEntityMaps(workspaceId: string): Promise<{
-    flatPageLayoutTabMaps: FlatPageLayoutTabMaps;
-    flatPageLayoutWidgetMaps: FlatPageLayoutWidgetMaps;
-  }> {
+  private async getPageLayoutTabFlatEntityMaps(workspaceId: string) {
     return this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
       {
         workspaceId,
-        flatMapsKeys: ['flatPageLayoutTabMaps', 'flatPageLayoutWidgetMaps'],
+        flatMapsKeys: [
+          'flatPageLayoutTabMaps',
+          'flatPageLayoutWidgetMaps',
+          'flatPageLayoutMaps',
+          'flatObjectMetadataMaps',
+          'flatFieldMetadataMaps',
+        ],
       },
     );
   }
@@ -143,21 +147,41 @@ export class PageLayoutTabService {
         { workspaceId },
       );
 
-    const { flatPageLayoutMaps: existingFlatPageLayoutMaps } =
+    const maps =
       await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
         {
           workspaceId,
-          flatMapsKeys: ['flatPageLayoutMaps'],
+          flatMapsKeys: [
+            'flatPageLayoutMaps',
+            'flatObjectMetadataMaps',
+            'flatFieldMetadataMaps',
+          ],
         },
       );
-
-    const flatPageLayoutTabToCreate =
-      fromCreatePageLayoutTabInputToFlatPageLayoutTabToCreate({
+    const tabToCreate = fromCreatePageLayoutTabInputToFlatPageLayoutTabToCreate(
+      {
         createPageLayoutTabInput,
+        position: { position: 0, positionFormula: null },
         workspaceId,
         flatApplication: workspaceCustomFlatApplication,
-        flatPageLayoutMaps: existingFlatPageLayoutMaps,
-      });
+        flatPageLayoutMaps: maps.flatPageLayoutMaps,
+      },
+    );
+    const flatPageLayoutTabToCreate = {
+      ...tabToCreate,
+      ...resolvePageLayoutTabInputPosition({
+        tab: {
+          ...tabToCreate,
+          position: createPageLayoutTabInput.position ?? 0,
+        },
+        pageLayout:
+          maps.flatPageLayoutMaps.byUniversalIdentifier[
+            tabToCreate.pageLayoutUniversalIdentifier
+          ],
+        maps,
+        now: tabToCreate.createdAt,
+      }),
+    };
 
     const validateAndBuildResult =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigration(
@@ -202,7 +226,7 @@ export class PageLayoutTabService {
       updatedAt: new Date(createdTab.updatedAt),
     });
 
-    return fromFlatPageLayoutTabToPageLayoutTabDto(createdTab);
+    return fromFlatPageLayoutTabToPageLayoutTabDto(createdTab, maps);
   }
 
   async update({
@@ -219,11 +243,16 @@ export class PageLayoutTabService {
         { workspaceId },
       );
 
-    const { flatPageLayoutTabMaps: existingFlatPageLayoutTabMaps } =
+    const maps =
       await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
         {
           workspaceId,
-          flatMapsKeys: ['flatPageLayoutTabMaps'],
+          flatMapsKeys: [
+            'flatPageLayoutTabMaps',
+            'flatPageLayoutMaps',
+            'flatObjectMetadataMaps',
+            'flatFieldMetadataMaps',
+          ],
         },
       );
 
@@ -235,7 +264,7 @@ export class PageLayoutTabService {
     const flatPageLayoutTabToUpdate =
       fromUpdatePageLayoutTabInputToFlatPageLayoutTabToUpdateOrThrow({
         updatePageLayoutTabInput,
-        flatPageLayoutTabMaps: existingFlatPageLayoutTabMaps,
+        ...maps,
         callerApplicationUniversalIdentifier:
           workspaceCustomFlatApplication.universalIdentifier,
         workspaceCustomApplicationUniversalIdentifier:
@@ -285,7 +314,7 @@ export class PageLayoutTabService {
       updatedAt: new Date(updatedTab.updatedAt),
     });
 
-    return fromFlatPageLayoutTabToPageLayoutTabDto(updatedTab);
+    return fromFlatPageLayoutTabToPageLayoutTabDto(updatedTab, maps);
   }
 
   async destroy({

@@ -1,11 +1,20 @@
-import { type DefineEntity } from '@/sdk/define/common/types/define-entity.type';
+import { type PageLayoutTabManifest } from 'twenty-shared/application';
+
+import { type LooseEnumValues } from '@/sdk/define/common/types/loose-enum-values.type';
+import { type ValidationResult } from '@/sdk/define/common/types/define-entity.type';
 import { createValidationResult } from '@/sdk/define/common/utils/create-validation-result';
 import { type PageLayoutTabConfig } from '@/sdk/define/page-layouts/page-layout-tab-config';
 import { validatePageLayoutWidget } from '@/sdk/define/page-layouts/validate-page-layout-widget';
+import { resolvePageLayoutTabPosition } from '@/sdk/define/page-layouts/resolve-page-layout-tab-position';
 
-export const definePageLayoutTab: DefineEntity<PageLayoutTabConfig> = (
-  config,
-) => {
+export const definePageLayoutTab = (
+  config: LooseEnumValues<PageLayoutTabConfig>,
+): ValidationResult<
+  LooseEnumValues<
+    PageLayoutTabManifest &
+      Pick<PageLayoutTabConfig, 'pageLayoutUniversalIdentifier'>
+  >
+> => {
   const errors: string[] = [];
 
   if (!config.universalIdentifier) {
@@ -26,5 +35,11 @@ export const definePageLayoutTab: DefineEntity<PageLayoutTabConfig> = (
     errors.push(...validatePageLayoutWidget(widget));
   }
 
-  return createValidationResult({ config, errors });
+  return createValidationResult({
+    config: {
+      ...config,
+      position: resolvePageLayoutTabPosition(config, errors),
+    },
+    errors,
+  });
 };

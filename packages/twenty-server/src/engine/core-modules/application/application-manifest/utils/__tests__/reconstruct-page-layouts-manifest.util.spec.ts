@@ -207,14 +207,17 @@ const buildFlatPageLayoutTab = ({
   pageLayoutUniversalIdentifier,
   ...flatPageLayoutTabProperties
 }: {
-  pageLayoutTabManifest: PageLayoutTabManifest;
+  pageLayoutTabManifest: PageLayoutTabManifest & { position: number };
   pageLayoutUniversalIdentifier: string;
 } & Partial<FlatPageLayoutTab>): FlatPageLayoutTab => ({
   ...fromPageLayoutTabManifestToUniversalFlatPageLayoutTab({
-    pageLayoutTabManifest: normalizePageLayoutTabManifestOrThrow({
-      pageLayoutTabManifest,
-      pageLayoutType: PageLayoutType.RECORD_PAGE,
-    }),
+    pageLayoutTabManifest: {
+      ...normalizePageLayoutTabManifestOrThrow({
+        pageLayoutTabManifest,
+        pageLayoutType: PageLayoutType.RECORD_PAGE,
+      }),
+      position: pageLayoutTabManifest.position,
+    },
     pageLayoutUniversalIdentifier,
     applicationUniversalIdentifier: APP_UID,
     now: NOW,
@@ -342,20 +345,20 @@ const ENGINE_PAGE_MANIFEST: PageLayoutManifest = {
   objectUniversalIdentifier: PET_UID,
 };
 
-const OVERVIEW_TAB_MANIFEST: PageLayoutTabManifest = {
+const OVERVIEW_TAB_MANIFEST = {
   universalIdentifier: OVERVIEW_TAB_UID,
   title: 'Overview',
   position: 0,
   icon: 'IconHome',
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
-};
+} satisfies PageLayoutTabManifest;
 
-const DETAILS_TAB_MANIFEST: PageLayoutTabManifest = {
+const DETAILS_TAB_MANIFEST = {
   universalIdentifier: DETAILS_TAB_UID,
   title: 'Details',
   position: 10,
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
-};
+} satisfies PageLayoutTabManifest;
 
 const buildNotesWidgetManifest = (
   universalIdentifier: string,

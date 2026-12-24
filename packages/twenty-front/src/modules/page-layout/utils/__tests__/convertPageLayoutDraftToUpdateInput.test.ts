@@ -430,4 +430,20 @@ describe('convertPageLayoutDraftToUpdateInput', () => {
       columnSpan: 6,
     });
   });
+
+  it.each([
+    ['5 + 10', '5 + 10'],
+    [null, 15],
+  ])(
+    '@custom saves a tab with formula %s as %s',
+    (positionFormula, position) => {
+      const draft = makeDraft([
+        makeTab('tab-1', [], undefined, { position: 15, positionFormula }),
+      ]);
+
+      expect(convertPageLayoutDraftToUpdateInput(draft).tabs[0].position).toBe(
+        position,
+      );
+    },
+  );
 });

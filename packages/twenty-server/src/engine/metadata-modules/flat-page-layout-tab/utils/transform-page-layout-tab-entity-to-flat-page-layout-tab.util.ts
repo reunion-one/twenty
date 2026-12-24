@@ -41,6 +41,7 @@ export const transformPageLayoutTabEntityToFlatPageLayoutTab = ({
     id: pageLayoutTabEntity.id,
     title: pageLayoutTabEntity.title,
     position: pageLayoutTabEntity.position,
+    positionFormula: pageLayoutTabEntity.positionFormula ?? null,
     isActive: pageLayoutTabEntity.isActive,
     isSystemSideEffect: pageLayoutTabEntity.isSystemSideEffect,
     pageLayoutId: pageLayoutTabEntity.pageLayoutId,

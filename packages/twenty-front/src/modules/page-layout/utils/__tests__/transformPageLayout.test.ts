@@ -1,3 +1,6 @@
+import { splitPageLayoutTabPosition } from '@/page-layout/utils/splitPageLayoutTabPosition';
+import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { FieldMetadataType } from 'twenty-shared/types';
 import { transformPageLayout } from '@/page-layout/utils/transformPageLayout';
 import {
   type PageLayout,
@@ -21,7 +24,7 @@ describe('transformPageLayout', () => {
   it('should default tabs to empty array when null', () => {
     const layout = makePageLayout({ tabs: null as any });
 
-    const result = transformPageLayout(layout);
+    const result = transformPageLayout(layout, []);
 
     expect(result.tabs).toEqual([]);
   });
@@ -52,7 +55,7 @@ describe('transformPageLayout', () => {
       ] as any,
     });
 
-    const result = transformPageLayout(layout);
+    const result = transformPageLayout(layout, []);
 
     expect(result.tabs[0].id).toBe('tab-1');
     expect(result.tabs[1].id).toBe('tab-2');
@@ -75,7 +78,7 @@ describe('transformPageLayout', () => {
       ] as any,
     });
 
-    const result = transformPageLayout(layout);
+    const result = transformPageLayout(layout, []);
 
     expect(result.tabs[0].widgets).toEqual([]);
   });
@@ -103,9 +106,69 @@ describe('transformPageLayout', () => {
       ] as any,
     });
 
-    const result = transformPageLayout(layout);
+    const result = transformPageLayout(layout, []);
 
     expect(result.tabs[0].widgets).toHaveLength(1);
     expect(result.tabs[0].widgets[0].id).toBe('w1');
+  });
+
+  it('@custom orders a formula tab by its normal position and uses the layout object', () => {
+    const layout = makePageLayout({
+      objectMetadataId: 'object',
+      tabs: [
+        { id: 'formula', position: 'if(status == "CLOSED", 5, 50)' },
+        { id: 'numeric', position: 20 },
+      ] as PageLayout['tabs'],
+    });
+    const objects = [
+      {
+        id: 'object',
+        fields: [
+          {
+            id: 'status-id',
+            name: 'status',
+            type: FieldMetadataType.TEXT,
+            isActive: true,
+          },
+        ],
+      },
+    ] as EnrichedObjectMetadataItem[];
+
+    expect(
+      transformPageLayout(layout, objects).tabs.map(({ id, position }) => [
+        id,
+        position,
+      ]),
+    ).toEqual([
+      ['numeric', 20],
+      ['formula', 50],
+    ]);
+  });
+});
+
+describe('splitPageLayoutTabPosition', () => {
+  const now = '2026-12-24T00:00:00Z';
+
+  it('@custom keeps a numeric position', () => {
+    expect(splitPageLayoutTabPosition(-5, [], now)).toEqual({
+      position: -5,
+      positionFormula: null,
+    });
+  });
+
+  it('@custom evaluates the formula with empty page variables', () => {
+    const formula = 'if(currentDevice == "" and currentRole == "", 40, 5)';
+
+    expect(splitPageLayoutTabPosition(formula, [], now)).toEqual({
+      position: 40,
+      positionFormula: formula,
+    });
+  });
+
+  it('@custom falls back to zero when the formula gives no number', () => {
+    expect(splitPageLayoutTabPosition('1 / 0', [], now)).toEqual({
+      position: 0,
+      positionFormula: '1 / 0',
+    });
   });
 });

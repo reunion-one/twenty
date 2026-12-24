@@ -137,6 +137,7 @@ export const useDuplicatePageLayoutTab = ({
         id: newTabId,
         title: appendCopySuffix(sourceTab.title),
         position: newTabPosition,
+        positionFormula: null,
         widgets: clonedWidgets,
         ...generateDuplicatedTimestamps(),
       };

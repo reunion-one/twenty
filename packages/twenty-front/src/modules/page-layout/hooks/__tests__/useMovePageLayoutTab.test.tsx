@@ -1,3 +1,4 @@
+import { useSetAsPinnedTab } from '@/page-layout/hooks/useSetAsPinnedTab';
 import { useMovePageLayoutTab } from '@/page-layout/hooks/useMovePageLayoutTab';
 import { pageLayoutDraftComponentState } from '@/page-layout/states/pageLayoutDraftComponentState';
 import {
@@ -24,24 +25,28 @@ const renderUseMovePageLayoutTab = (tabs: ReturnType<typeof makeTab>[]) => {
     makeDraft(tabs),
   );
 
-  const { result } = renderHook(() => useMovePageLayoutTab(), {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <PageLayoutTestWrapper store={store}>{children}</PageLayoutTestWrapper>
-    ),
-  });
+  const { result } = renderHook(
+    () => ({ ...useMovePageLayoutTab(), ...useSetAsPinnedTab() }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <PageLayoutTestWrapper store={store}>{children}</PageLayoutTestWrapper>
+      ),
+    },
+  );
+
+  const getTabs = () =>
+    store.get(
+      pageLayoutDraftComponentState.atomFamily({
+        instanceId: PAGE_LAYOUT_TEST_INSTANCE_ID,
+      }),
+    ).tabs;
 
   const getActiveTabIds = () =>
-    sortTabsByPosition(
-      store
-        .get(
-          pageLayoutDraftComponentState.atomFamily({
-            instanceId: PAGE_LAYOUT_TEST_INSTANCE_ID,
-          }),
-        )
-        .tabs.filter((tab) => tab.isActive),
-    ).map((tab) => tab.id);
+    sortTabsByPosition(getTabs().filter((tab) => tab.isActive)).map(
+      (tab) => tab.id,
+    );
 
-  return { result, getActiveTabIds };
+  return { result, getActiveTabIds, getTabs };
 };
 
 describe('useMovePageLayoutTab', () => {
@@ -89,5 +94,49 @@ describe('useMovePageLayoutTab', () => {
     act(() => result.current.moveRight('tab-2'));
 
     expect(getActiveTabIds()).toEqual(['tab-1', 'tab-2']);
+  });
+
+  it('@custom move right updates only the moved tab when a tab has a formula', () => {
+    const { result, getTabs } = renderUseMovePageLayoutTab([
+      makeTab('a', [], 10, undefined, { positionFormula: '10' }),
+      makeTab('b', [], 20, undefined, { positionFormula: '20' }),
+      makeTab('c', [], 50),
+    ]);
+
+    act(() => result.current.moveRight('a'));
+
+    expect(getTabs().map(({ position }) => position)).toEqual([35, 20, 50]);
+    expect(getTabs().map(({ positionFormula }) => positionFormula)).toEqual([
+      null,
+      '20',
+      undefined,
+    ]);
+  });
+
+  it('@custom move left renumbers when the new neighbors have equal positions', () => {
+    const { result, getTabs } = renderUseMovePageLayoutTab([
+      makeTab('a', [], 10),
+      makeTab('b', [], 10, undefined, { positionFormula: '20' }),
+      makeTab('c', [], 50),
+    ]);
+
+    act(() => result.current.moveLeft('c'));
+
+    expect(getTabs().map(({ position }) => position)).toEqual([0, 2, 1]);
+  });
+
+  it('@custom clears only the pinned tab formula', () => {
+    const { result, getTabs, getActiveTabIds } = renderUseMovePageLayoutTab([
+      makeTab('a', [], 10, undefined, { positionFormula: '10' }),
+      makeTab('b', [], 20, undefined, { positionFormula: '20' }),
+    ]);
+
+    act(() => result.current.setAsPinnedTab('b'));
+
+    expect(getActiveTabIds()).toEqual(['b', 'a']);
+    expect(getTabs().map(({ positionFormula }) => positionFormula)).toEqual([
+      '10',
+      null,
+    ]);
   });
 });

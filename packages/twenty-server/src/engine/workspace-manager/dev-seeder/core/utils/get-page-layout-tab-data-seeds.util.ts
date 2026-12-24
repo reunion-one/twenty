@@ -28,6 +28,7 @@ export const getPageLayoutTabFlatEntitySeeds = ({
     workspaceId,
     title,
     position,
+    positionFormula: null,
     pageLayoutId: generateSeedId(workspaceId, pageLayoutSeed),
     pageLayoutUniversalIdentifier: generateSeedId(workspaceId, pageLayoutSeed),
     widgetIds: [],

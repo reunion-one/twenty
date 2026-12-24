@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,6 +11,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { generateCoreClientFromSchema } from '../generate-core-client';
+import { generateMetadataClient } from '../generate-metadata-client';
 
 // Exercises a client produced by the vendored genql codegen end to end: the
 // real runtime builds the GraphQL operation from a selection, posts it through
@@ -114,6 +115,22 @@ const inputs = [
     );
 
     expect(diagnostics).toEqual([]);
+  });
+
+  it('maps the tab position scalar to numbers and formula text @custom', async () => {
+    const outputPath = join(temporaryDir, 'metadata');
+
+    await generateMetadataClient({
+      schema: `
+        scalar PageLayoutTabPosition
+        type Query { position: PageLayoutTabPosition! }
+      `,
+      outputPath,
+    });
+
+    expect(await readFile(join(outputPath, 'schema.ts'), 'utf-8')).toMatch(
+      /PageLayoutTabPosition: number \| string/,
+    );
   });
 
   it('builds a GraphQL query from a selection and returns parsed data', async () => {

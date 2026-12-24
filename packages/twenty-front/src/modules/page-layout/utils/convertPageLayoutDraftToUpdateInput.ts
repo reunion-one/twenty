@@ -63,7 +63,7 @@ export const convertPageLayoutDraftToUpdateInput = (
         return {
           id: tab.id,
           title: tab.title,
-          position: tab.position,
+          position: tab.positionFormula ?? tab.position,
           icon: tab.icon ?? null,
           layoutMode: tab.layoutMode,
           widgets: tab.widgets.map((widget, widgetIndex) => ({

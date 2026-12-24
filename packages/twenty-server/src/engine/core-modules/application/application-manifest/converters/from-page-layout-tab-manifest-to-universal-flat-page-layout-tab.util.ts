@@ -7,8 +7,10 @@ export const fromPageLayoutTabManifestToUniversalFlatPageLayoutTab = ({
   pageLayoutUniversalIdentifier,
   applicationUniversalIdentifier,
   now,
+  positionFormula = null,
 }: {
-  pageLayoutTabManifest: NormalizedPageLayoutTabManifest;
+  pageLayoutTabManifest: NormalizedPageLayoutTabManifest & { position: number };
+  positionFormula?: UniversalFlatPageLayoutTab['positionFormula'];
   pageLayoutUniversalIdentifier: string;
   applicationUniversalIdentifier: string;
   now: string;
@@ -18,6 +20,7 @@ export const fromPageLayoutTabManifestToUniversalFlatPageLayoutTab = ({
     applicationUniversalIdentifier,
     title: pageLayoutTabManifest.title,
     position: pageLayoutTabManifest.position,
+    positionFormula,
     pageLayoutUniversalIdentifier,
     icon: pageLayoutTabManifest.icon ?? null,
     layoutMode: pageLayoutTabManifest.layoutMode,

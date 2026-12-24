@@ -1,5 +1,6 @@
 import { type DraftPageLayout } from '@/page-layout/types/DraftPageLayout';
 import { sortTabsByPosition } from '@/page-layout/utils/sortTabsByPosition';
+import { calculateNewPosition } from '@/ui/layout/draggable-list/utils/calculateNewPosition';
 import { isDefined } from 'twenty-shared/utils';
 
 type ReorderTabInDraftParams = {
@@ -12,9 +13,10 @@ export const reorderTabInDraft = (
   draft: DraftPageLayout,
   { tabId, beforeTabId }: ReorderTabInDraftParams,
 ): DraftPageLayout => {
-  const orderedIds = sortTabsByPosition(
+  const orderedTabs = sortTabsByPosition(
     draft.tabs.filter((tab) => tab.isActive),
-  ).map((tab) => tab.id);
+  );
+  const orderedIds = orderedTabs.map((tab) => tab.id);
 
   if (!orderedIds.includes(tabId)) {
     return draft;
@@ -38,14 +40,41 @@ export const reorderTabInDraft = (
     return draft;
   }
 
-  const newPositionById = new Map(reorderedIds.map((id, index) => [id, index]));
+  const otherTabs = orderedTabs.filter((tab) => tab.id !== tabId);
+  const leftNeighbor = otherTabs[insertIndex - 1];
+  const rightNeighbor = otherTabs[insertIndex];
+  const newPositionById =
+    draft.tabs.some((tab) => isDefined(tab.positionFormula)) &&
+    !(
+      isDefined(leftNeighbor) &&
+      leftNeighbor.position === rightNeighbor?.position
+    )
+      ? new Map([
+          [
+            tabId,
+            calculateNewPosition({
+              destinationIndex: insertIndex,
+              sourceIndex: orderedIds.indexOf(tabId),
+              items: otherTabs,
+            }),
+          ],
+        ])
+      : new Map(reorderedIds.map((id, index) => [id, index]));
 
   return {
     ...draft,
     tabs: draft.tabs.map((tab) => {
       const newPosition = newPositionById.get(tab.id);
 
-      return isDefined(newPosition) ? { ...tab, position: newPosition } : tab;
+      return isDefined(newPosition)
+        ? {
+            ...tab,
+            position: newPosition,
+            ...((tab.id === tabId || tab.position !== newPosition) && {
+              positionFormula: null,
+            }),
+          }
+        : tab;
     }),
   };
 };

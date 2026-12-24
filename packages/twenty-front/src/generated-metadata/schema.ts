@@ -12,6 +12,7 @@ export type Scalars = {
   DateTime: { input: string; output: string; }
   JSON: { input: any; output: any; }
   JSONObject: { input: any; output: any; }
+  PageLayoutTabPosition: { input: number | string; output: number | string; }
   UUID: { input: string; output: string; }
   Upload: { input: any; output: any; }
 };
@@ -2066,7 +2067,7 @@ export type CreatePageLayoutInput = {
 export type CreatePageLayoutTabInput = {
   layoutMode?: InputMaybe<PageLayoutTabLayoutMode>;
   pageLayoutId: Scalars['UUID']['input'];
-  position?: InputMaybe<Scalars['Float']['input']>;
+  position?: InputMaybe<Scalars['PageLayoutTabPosition']['input']>;
   title: Scalars['String']['input'];
 };
 
@@ -6130,7 +6131,7 @@ export type PageLayoutTab = {
   isSystemSideEffect: Scalars['Boolean']['output'];
   layoutMode?: Maybe<PageLayoutTabLayoutMode>;
   pageLayoutId: Scalars['UUID']['output'];
-  position: Scalars['Float']['output'];
+  position: Scalars['PageLayoutTabPosition']['output'];
   title: Scalars['String']['output'];
   universalIdentifier: Scalars['UUID']['output'];
   updatedAt: Scalars['DateTime']['output'];
@@ -8352,7 +8353,7 @@ export type UpdatePageLayoutInput = {
 export type UpdatePageLayoutTabInput = {
   icon?: InputMaybe<Scalars['String']['input']>;
   layoutMode?: InputMaybe<PageLayoutTabLayoutMode>;
-  position?: InputMaybe<Scalars['Float']['input']>;
+  position?: InputMaybe<Scalars['PageLayoutTabPosition']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -8360,7 +8361,7 @@ export type UpdatePageLayoutTabWithWidgetsInput = {
   icon?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['UUID']['input'];
   layoutMode?: InputMaybe<PageLayoutTabLayoutMode>;
-  position: Scalars['Float']['input'];
+  position: Scalars['PageLayoutTabPosition']['input'];
   title: Scalars['String']['input'];
   widgets: Array<UpdatePageLayoutWidgetWithIdInput>;
 };

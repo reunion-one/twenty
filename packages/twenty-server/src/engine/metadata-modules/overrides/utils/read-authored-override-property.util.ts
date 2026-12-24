@@ -9,7 +9,7 @@ import { type OverrideAuthorReadContext } from 'src/engine/metadata-modules/over
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   isDefined(value) && typeof value === 'object';
 
-const listAuthoredOverrideEntries = ({
+export const listAuthoredOverrideEntries = ({
   metadataName,
   overrides,
   authorContext,

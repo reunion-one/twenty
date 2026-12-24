@@ -287,6 +287,7 @@ export type {
   PageLayoutTabManifest,
   PageLayoutManifest,
 } from './pageLayoutManifestType';
+export { PAGE_LAYOUT_TAB_POSITION_FIELDS } from './pageLayoutTabPositionFields';
 export type {
   PermissionFlagPermissionType,
   PermissionFlagManifest,

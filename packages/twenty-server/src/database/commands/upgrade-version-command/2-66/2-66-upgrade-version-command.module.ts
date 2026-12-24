@@ -16,10 +16,12 @@ import { RenameAgentChatObjectsToInboxCommand } from 'src/database/commands/upgr
 import { MoveMarketplaceApplicationRoleHoldersToClonedRolesCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796139072228-move-marketplace-application-role-holders-to-cloned-roles.command';
 import { AddLakhAndCroreNumberFormatOptionCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796648886617-add-lakh-and-crore-number-format-option.command';
 import { RemoveMessageRawContentObjectCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1796812598279-remove-message-raw-content-object.command';
+import { EnsurePageLayoutTabPositionFormulaColumnCommand } from 'src/database/commands/upgrade-version-command/2-66/2-66-workspace-command-1798089595525-ensure-page-layout-tab-position-formula-column.command';
 import { ApplicationGrantRoleModule } from 'src/engine/core-modules/application/application-grant-role/application-grant-role.module';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { CoreEntityCacheModule } from 'src/engine/core-entity-cache/core-entity-cache.module';
 import { FeatureFlagModule } from 'src/engine/core-modules/feature-flag/feature-flag.module';
+import { UpgradeStatusModule } from 'src/engine/core-modules/upgrade/upgrade-status.module';
 import { CalendarChannelEntity } from 'src/engine/metadata-modules/calendar-channel/entities/calendar-channel.entity';
 import { WorkspaceMetadataVersionModule } from 'src/engine/metadata-modules/workspace-metadata-version/workspace-metadata-version.module';
 import { WorkspaceSchemaManagerModule } from 'src/engine/twenty-orm/workspace-schema-manager/workspace-schema-manager.module';
@@ -34,6 +36,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     CoreEntityCacheModule,
     FeatureFlagModule,
     TypeOrmModule.forFeature([CalendarChannelEntity]),
+    UpgradeStatusModule,
     WorkspaceCacheModule,
     WorkspaceIteratorModule,
     WorkspaceMetadataVersionModule,
@@ -56,6 +59,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     MoveMarketplaceApplicationRoleHoldersToClonedRolesCommand,
     AddLakhAndCroreNumberFormatOptionCommand,
     RemoveMessageRawContentObjectCommand,
+    EnsurePageLayoutTabPositionFormulaColumnCommand,
   ],
 })
 export class V2_66_UpgradeVersionCommandModule {}

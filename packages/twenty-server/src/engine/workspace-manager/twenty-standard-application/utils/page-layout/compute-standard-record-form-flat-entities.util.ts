@@ -177,6 +177,7 @@ export const computeStandardRecordFormFlatEntities = ({
       workspaceId,
       title: STANDARD_RECORD_FORM_TAB_TITLE,
       position: RECORD_FORM_TAB_PROPS.position,
+      positionFormula: null,
       pageLayoutId,
       pageLayoutUniversalIdentifier,
       widgetIds: objectFlatPageLayoutWidgets.map(

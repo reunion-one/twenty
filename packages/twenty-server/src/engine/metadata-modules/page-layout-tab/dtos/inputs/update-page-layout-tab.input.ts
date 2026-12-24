@@ -1,7 +1,13 @@
-import { Field, Float, InputType } from '@nestjs/graphql';
+import { Field, InputType } from '@nestjs/graphql';
 
-import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { PageLayoutTabLayoutMode } from 'twenty-shared/types';
+
+import { IsPageLayoutTabPosition } from 'src/engine/metadata-modules/page-layout-tab/utils/is-page-layout-tab-position.decorator';
+import {
+  PageLayoutTabPositionScalarType,
+  type PageLayoutTabPosition,
+} from 'src/engine/metadata-modules/page-layout-tab/page-layout-tab-position.scalar';
 
 @InputType()
 export class UpdatePageLayoutTabInput {
@@ -10,10 +16,10 @@ export class UpdatePageLayoutTabInput {
   @IsOptional()
   title?: string;
 
-  @Field(() => Float, { nullable: true })
-  @IsNumber()
+  @Field(() => PageLayoutTabPositionScalarType, { nullable: true })
+  @IsPageLayoutTabPosition()
   @IsOptional()
-  position?: number;
+  position?: PageLayoutTabPosition;
 
   @Field(() => String, { nullable: true })
   @IsString()

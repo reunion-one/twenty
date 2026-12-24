@@ -53,11 +53,12 @@ export class PageLayoutService {
   ) {}
 
   async findByWorkspaceId(workspaceId: string): Promise<PageLayoutDTO[]> {
+    const maps = await this.getPageLayoutFlatEntityMaps(workspaceId);
     const {
       flatPageLayoutMaps,
       flatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps,
-    } = await this.getPageLayoutFlatEntityMaps(workspaceId);
+    } = maps;
 
     const activeLayouts = Object.values(
       flatPageLayoutMaps.byUniversalIdentifier,
@@ -73,6 +74,7 @@ export class PageLayoutService {
           flatPageLayoutTabMaps,
           flatPageLayoutWidgetMaps,
         }),
+        maps,
       ),
     );
   }
@@ -87,12 +89,13 @@ export class PageLayoutService {
       pageLayoutType?: PageLayoutType;
     };
   }): Promise<PageLayoutDTO[]> {
+    const maps = await this.getPageLayoutFlatEntityMaps(workspaceId);
     const {
-      flatObjectMetadataMaps,
       flatPageLayoutMaps,
       flatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps,
-    } = await this.getPageLayoutFlatEntityMaps(workspaceId);
+      flatObjectMetadataMaps,
+    } = maps;
 
     const activeLayouts = this.findActiveFlatPageLayouts({
       objectMetadataId,
@@ -108,6 +111,7 @@ export class PageLayoutService {
           flatPageLayoutTabMaps,
           flatPageLayoutWidgetMaps,
         }),
+        maps,
       ),
     );
   }
@@ -123,12 +127,13 @@ export class PageLayoutService {
     pageLayoutType?: PageLayoutType;
     pagination: MetadataCursorPagination;
   }): Promise<MetadataCursorPage<PageLayoutDTO> & { totalCount: number }> {
+    const maps = await this.getPageLayoutFlatEntityMaps(workspaceId);
     const {
-      flatObjectMetadataMaps,
       flatPageLayoutMaps,
       flatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps,
-    } = await this.getPageLayoutFlatEntityMaps(workspaceId);
+      flatObjectMetadataMaps,
+    } = maps;
     const activeLayouts = this.findActiveFlatPageLayouts({
       objectMetadataId,
       pageLayoutType,
@@ -148,6 +153,7 @@ export class PageLayoutService {
             flatPageLayoutTabMaps,
             flatPageLayoutWidgetMaps,
           }),
+          maps,
         ),
       ),
       totalCount: activeLayouts.length,
@@ -161,11 +167,12 @@ export class PageLayoutService {
     id: string;
     workspaceId: string;
   }): Promise<PageLayoutDTO> {
+    const maps = await this.getPageLayoutFlatEntityMaps(workspaceId);
     const {
       flatPageLayoutMaps,
       flatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps,
-    } = await this.getPageLayoutFlatEntityMaps(workspaceId);
+    } = maps;
 
     const flatLayout = findFlatEntityByIdInFlatEntityMaps({
       flatEntityId: id,
@@ -191,11 +198,13 @@ export class PageLayoutService {
         flatPageLayoutTabMaps,
         flatPageLayoutWidgetMaps,
       }),
+      maps,
     );
   }
 
   private async getPageLayoutFlatEntityMaps(workspaceId: string): Promise<{
     flatObjectMetadataMaps: AllFlatEntityMaps['flatObjectMetadataMaps'];
+    flatFieldMetadataMaps: AllFlatEntityMaps['flatFieldMetadataMaps'];
     flatPageLayoutMaps: FlatPageLayoutMaps;
     flatPageLayoutTabMaps: FlatPageLayoutTabMaps;
     flatPageLayoutWidgetMaps: FlatPageLayoutWidgetMaps;
@@ -205,6 +214,7 @@ export class PageLayoutService {
         workspaceId,
         flatMapsKeys: [
           'flatObjectMetadataMaps',
+          'flatFieldMetadataMaps',
           'flatPageLayoutMaps',
           'flatPageLayoutTabMaps',
           'flatPageLayoutWidgetMaps',

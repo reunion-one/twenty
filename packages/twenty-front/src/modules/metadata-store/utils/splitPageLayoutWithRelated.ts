@@ -1,7 +1,7 @@
 import { type FlatPageLayout } from '@/metadata-store/types/FlatPageLayout';
 import { type FlatPageLayoutTab } from '@/metadata-store/types/FlatPageLayoutTab';
 import { type FlatPageLayoutWidget } from '@/metadata-store/types/FlatPageLayoutWidget';
-import { type PageLayout } from '@/page-layout/types/PageLayout';
+import { type PageLayout } from '~/generated-metadata/graphql';
 
 type SplitResult = {
   flatPageLayouts: FlatPageLayout[];
@@ -17,19 +17,19 @@ export const splitPageLayoutWithRelated = (
   const flatPageLayoutWidgets: FlatPageLayoutWidget[] = [];
 
   for (const pageLayout of pageLayouts) {
-    const { tabs = [], ...pageLayoutProperties } = pageLayout;
+    const { tabs, ...pageLayoutProperties } = pageLayout;
 
     flatPageLayouts.push(pageLayoutProperties);
 
-    for (const tab of tabs) {
-      const { widgets = [], ...tabProperties } = tab;
+    for (const tab of tabs ?? []) {
+      const { widgets, ...tabProperties } = tab;
 
       flatPageLayoutTabs.push({
         ...tabProperties,
         pageLayoutId: pageLayout.id,
       });
 
-      for (const widget of widgets) {
+      for (const widget of widgets ?? []) {
         flatPageLayoutWidgets.push({
           ...widget,
           pageLayoutTabId: tab.id,

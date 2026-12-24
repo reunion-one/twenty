@@ -18,7 +18,7 @@ const TAB_OVERRIDE_GQL_FIELDS = `
 describe('Page layout tab override behavior', () => {
   let seededTabId: string;
   let seededTabOriginalTitle: string;
-  let seededTabOriginalPosition: number;
+  let seededTabOriginalPosition: number | string;
   let seededTabOriginalIcon: string | null;
   let seededPageLayoutId: string;
 

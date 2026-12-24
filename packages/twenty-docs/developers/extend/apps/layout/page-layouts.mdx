@@ -193,6 +193,22 @@ export default definePageLayoutTab({
 - Use this instead of `definePageLayout` when you only want to add to an existing layout. Use `definePageLayout` when you own the entire layout.
 - `twenty app pull` writes a tab you added to a page layout you do not own back as a `definePageLayoutTab()` file, with its widgets inline, under the same limits as widgets of a `definePageLayout()`.
 
+### Conditional tab position
+
+On record pages, `position` can be a number, a formula string, or a `ruleExpression` in either `definePageLayoutTab()` or an inline tab in `definePageLayout()`.
+
+```ts
+position: "if(status == 'CLOSED', 5, 50)",
+```
+
+A formula can read the record's fields, composite subfields such as `amount.amountMicros`, loaded related-record titles such as `company.name`, and `now` in UTC. It can also read `currentDevice` (`DESKTOP` or `MOBILE`, including the side panel) and `currentRole` (the user's role universal identifier). An object field with the same name takes precedence.
+
+The formula runs once, when the page opens. Tabs don't move while the page stays open.
+
+Every branch must return a number. Sync evaluates the formula on an empty record, and the result becomes the tab's normal position. The layout editor uses it, and so does the page when the formula gives no number or reads a field that is hidden from the user or not loaded. Write the usual place as the last value: `if(status != 'OPEN', 5, 50)` has a normal position of 5, because an empty status is also not `OPEN`.
+
+If a user moves the tab in the layout editor, their place wins until the tab or the layout is reset.
+
 ## definePageLayoutWidget
 
 Use this when you only want to **add** a widget to a tab that already exists — for example, a front component on the Home tab of the standard Company page, or a chart on the Home tab of your own object's record page.
